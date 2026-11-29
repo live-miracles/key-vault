@@ -174,7 +174,9 @@ export async function deleteKeyById(keyId: string | undefined) {
     await actions.removeKey(key.id);
 }
 
-// ===== The menu that copies a destination's links (double-click or hold a card) =====
+// ===== The menu that copies from a destination =====
+// Opened by the card's "more" button, and as a shortcut by double-clicking or holding the card.
+// It copies the name, or one link as the {name, url} JSON that bunryu takes when pasted.
 
 let menuKeyId: string | null = null;
 
@@ -182,9 +184,21 @@ export function hideLinksMenu() {
     $('#key-links-menu')?.classList.add('hidden');
 }
 
+// The "more" button: opens the menu under the button, or closes it if it is already open there.
+export function toggleKeyMenu(button: HTMLElement, keyId: string | undefined) {
+    const menu = $('#key-links-menu');
+    if (!menu.classList.contains('hidden') && menuKeyId === keyId) return hideLinksMenu();
+    showLinksMenu(
+        { clientX: 0, clientY: 0, preventDefault() {} },
+        keyId,
+        button.getBoundingClientRect(),
+    );
+}
+
 function showLinksMenu(
     event: Pick<MouseEvent, 'clientX' | 'clientY' | 'preventDefault'>,
     keyId: string | undefined,
+    anchor?: DOMRect,
 ) {
     event.preventDefault();
     const key = app.data.keys.find((k) => k.id === keyId);
@@ -194,14 +208,15 @@ function showLinksMenu(
     hideRoleContextMenu();
 
     const copyActions = [
-        { type: 'main', label: 'Main', url: mainUrl(key) },
-        { type: 'backup', label: 'Backup', url: backupUrl(key) },
+        { type: 'name', label: 'Copy name', show: Boolean(key.name) },
+        { type: 'main', label: 'Copy Main for bunryu', show: Boolean(mainUrl(key)) },
+        { type: 'backup', label: 'Copy Backup for bunryu', show: Boolean(backupUrl(key)) },
     ]
-        .filter((action) => action.url)
+        .filter((action) => action.show)
         .map(
             (action) => `
                 <li>
-                    <button type="button" data-action="copy-selected-key-url" data-action-type="${escapeHtml(action.type)}">
+                    <button type="button" data-action="copy-selected-key-item" data-action-type="${escapeHtml(action.type)}">
                         ${iconSvg('copy')}
                         <span>${escapeHtml(action.label)}</span>
                     </button>
@@ -215,22 +230,34 @@ function showLinksMenu(
     menu.classList.remove('hidden');
     const rect = menu.getBoundingClientRect();
     const margin = 8;
-    let x = event.clientX;
-    let y = event.clientY - rect.height / 2;
-    if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - margin;
-    if (y < margin || y + rect.height > window.innerHeight - margin) {
-        if (event.clientY + rect.height + margin <= window.innerHeight) y = event.clientY;
-        else if (event.clientY - rect.height - margin >= 0) y = event.clientY - rect.height;
-        else y = Math.min(window.innerHeight - rect.height - margin, Math.max(margin, y));
+    let x: number;
+    let y: number;
+    if (anchor) {
+        // Under the button, its right edge lined up; above it when there is no room below.
+        x = anchor.right - rect.width;
+        y = anchor.bottom + 4;
+        if (y + rect.height > window.innerHeight - margin) y = anchor.top - rect.height - 4;
+    } else {
+        x = event.clientX;
+        y = event.clientY - rect.height / 2;
+        if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - margin;
+        if (y < margin || y + rect.height > window.innerHeight - margin) {
+            if (event.clientY + rect.height + margin <= window.innerHeight) y = event.clientY;
+            else if (event.clientY - rect.height - margin >= 0) y = event.clientY - rect.height;
+            else y = Math.min(window.innerHeight - rect.height - margin, Math.max(margin, y));
+        }
     }
+    x = Math.min(x, window.innerWidth - rect.width - margin);
+    y = Math.min(y, window.innerHeight - rect.height - margin);
     menu.style.left = `${Math.max(margin, x)}px`;
     menu.style.top = `${Math.max(margin, y)}px`;
 }
 
-export async function copySelectedKeyUrl(type: string | undefined) {
+export async function copySelectedKeyItem(type: string | undefined) {
     hideLinksMenu();
     const key = app.data.keys.find((k) => k.id === menuKeyId);
     if (!key) return;
+    if (type === 'name') return copyTextValue(key.name);
     const url = type === 'backup' ? backupUrl(key) : mainUrl(key);
     if (!url) return;
     await copyTextValue(JSON.stringify({ name: key.name, url }));

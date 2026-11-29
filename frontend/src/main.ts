@@ -15,10 +15,11 @@ import {
 import { initControls, refreshDataBtn, toggleProfileMenu } from './controls.ts';
 import {
     deleteKeyById,
-    copySelectedKeyUrl,
+    copySelectedKeyItem,
     hideLinksMenu,
     renderDestinations,
     setDestinationSearch,
+    toggleKeyMenu,
 } from './destinations.ts';
 import {
     addKeyBtn,
@@ -174,7 +175,8 @@ function handleClick(event: MouseEvent) {
         'pick-platform': () => pickPlatform(target.dataset.server),
         'paste-stream-key': () => pasteStreamKey(target.dataset.suffix || ''),
         'copy-text': () => copyTextValue(target.dataset.copyValue),
-        'copy-selected-key-url': () => copySelectedKeyUrl(target.dataset.actionType),
+        'show-key-menu': () => toggleKeyMenu(target, keyId),
+        'copy-selected-key-item': () => copySelectedKeyItem(target.dataset.actionType),
         'clear-destination-search': clearSearch,
         'show-share': () => showShareModal(),
         'add-role': () => addRoleBtn(),
@@ -221,8 +223,14 @@ async function start() {
     initBunryuModal();
 
     document.addEventListener('click', handleClick);
-    document.addEventListener('click', () => {
+    document.addEventListener('click', (event) => {
         hideRoleContextMenu();
+        // The "more" button decides for itself whether its menu opens or closes.
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[data-action="show-key-menu"]')
+        )
+            return;
         hideLinksMenu();
     });
     document.addEventListener('change', (event) => {

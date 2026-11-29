@@ -97,13 +97,14 @@ test('a card shows the name as text, the links as words, and the tools only to t
     assert.match(html, /Backup<\/span>/);
     assert.match(html, /href="https:\/\/example\.test\/watch"/);
     assert.match(html, /data-action="edit-key-by-id"/);
+    assert.match(html, /data-action="show-key-menu"/);
 
     const readOnly = renderCard(key({ canChange: false }), [key()], ctx());
     assert.doesNotMatch(readOnly, /edit-key-by-id|delete-key-by-id/);
 
     const pending = renderCard(key({ pending: true }), [key()], ctx());
     assert.match(pending, /Saving/);
-    assert.doesNotMatch(pending, /edit-key-by-id|copy-text/);
+    assert.doesNotMatch(pending, /edit-key-by-id|copy-text|show-key-menu/);
 });
 
 test('a card shows a dot before Main and before Backup, and none before a link that is not there', () => {

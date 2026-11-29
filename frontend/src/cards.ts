@@ -184,7 +184,7 @@ export function bannerFor(ctx: CardContext, inputId: string) {
 
 // ===== A card =====
 
-// A card: the platform, the status, the name and its copy button on top, then what the status
+// A card: the platform, the status, the name and its "more" button on top, then what the status
 // means, then one row with the links and the edit buttons.
 export function renderCard(key: KeyItem, eventKeys: KeyItem[], ctx: CardContext): string {
     const { data, report, nowMs } = ctx;
@@ -231,16 +231,17 @@ export function renderCard(key: KeyItem, eventKeys: KeyItem[], ctx: CardContext)
         }),
         renderWatchButton(safeUrl(key.link)),
     ].join('');
-    const nameCopyButton = isPending
+    // The "more" button opens the menu that copies the name, or a link for bunryu.
+    const moreButton = isPending
         ? ''
-        : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="Copy the name" aria-label="Copy the name" data-action="copy-text" data-copy-value="${escapeHtml(key.name)}">${iconSvg('copy')}</button>`;
+        : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="Copy options" aria-label="Copy options" aria-haspopup="menu" data-action="show-key-menu">${iconSvg('more')}</button>`;
     return `
                 <article class="dest-card ${tint}" data-key-id="${escapeHtml(key.id)}">
                     <div class="dest-card-head">
                         ${platformLogoHtml(key.platform)}
                         ${keyStatusPillHtml(note, isPending)}
                         <h4 class="dest-card-name" title="${escapeHtml(key.name)}">${escapeHtml(key.name || '(unnamed)')}</h4>
-                        ${nameCopyButton}
+                        ${moreButton}
                     </div>
                     ${keyNoteTextHtml(note)}
                     ${clashes.map(renderClashWarning).join('')}

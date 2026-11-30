@@ -1,6 +1,13 @@
+<img src="frontend/logo.png" alt="Key Vault logo" width="96" align="right" />
+
 # Key Vault
 
 [![Build and deploy](https://github.com/live-miracles/key-vault/actions/workflows/deploy.yml/badge.svg)](https://github.com/live-miracles/key-vault/actions/workflows/deploy.yml)
+[![Node 26 or newer](https://img.shields.io/badge/node-%E2%89%A5%2026-5FA04E?logo=nodedotjs&logoColor=white)](docs/4-development.md)
+[![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 **Add every stream destination for a live event, and see in plain words whether each one is working.**
 

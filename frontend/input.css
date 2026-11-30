@@ -193,6 +193,11 @@
     .btn-square.btn-sm {
         width: 1.75rem;
     }
+    .btn-circle.btn-sm {
+        width: 1.75rem;
+        padding: 0;
+        border-radius: 9999px;
+    }
     .btn-ghost {
         border-color: transparent;
         background: transparent;
@@ -1716,17 +1721,34 @@
     @apply bg-surface-3 text-ink-muted border-hairline-strong pointer-events-none fixed z-[1000] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border px-3 py-2 text-sm leading-snug whitespace-pre-line shadow-lg;
 }
 
-/* Refresh, bunryu's state and the account menu: in the bottom bar on a computer, in the top bar
-   on a phone (moved there by placeAppControls). */
-#top-bar:not(:has(#app-controls)) {
-    display: none;
+/* The top bar, on every screen size: the name, bunryu's state, History and Admins, theme, refresh
+   and the account menu. The event tabs stay in the bottom bar. */
+.top-bar {
+    @apply border-base-300 border-b;
 }
 .app-controls {
-    @apply flex items-center gap-2;
+    @apply flex min-h-11 items-center gap-1 px-3 py-1;
 }
-/* The logo and name only show in the phone top bar; a computer has room for them elsewhere. */
 .app-brand {
-    @apply mr-auto hidden min-w-0 items-center gap-2;
+    @apply mr-auto flex min-w-0 items-center gap-2;
+}
+/* History and Admins say their name on a wide screen, where they have room; on a narrower one they
+   shrink back to an icon (the title and aria-label still name them). */
+.app-action-label {
+    @apply max-md:hidden;
+}
+@media (max-width: 767px) {
+    .app-action {
+        @apply w-7 px-0;
+    }
+}
+/* A thin line between the admin buttons and the three everyone has. It only shows when an admin
+   button does, and the status button's own margin keeps the gap otherwise. */
+.app-controls-divider {
+    @apply bg-base-300 mx-1 hidden h-4 w-px;
+}
+.app-controls:has(.app-action:not([hidden])) .app-controls-divider {
+    @apply block;
 }
 /* The theme button shows the sun in dark mode (press for light) and the moon in light mode. */
 :root[data-theme='light'] .theme-icon-to-light,
@@ -1734,8 +1756,7 @@
     display: none;
 }
 .profile-menu {
-    @apply bg-surface-2 border-hairline-strong absolute right-0 z-60 hidden w-56 flex-col gap-1 rounded-lg border p-3 shadow-lg;
-    bottom: calc(100% + 0.5rem);
+    @apply bg-surface-2 border-hairline-strong absolute top-[calc(100%+0.5rem)] right-0 z-60 hidden w-56 flex-col gap-1 rounded-lg border p-3 shadow-lg;
 }
 .profile-menu.open {
     display: flex;
@@ -1745,19 +1766,6 @@
 }
 
 @media (max-width: 640px) {
-    #top-bar .app-controls {
-        @apply justify-end px-3 py-1.5;
-    }
-
-    #top-bar .app-brand {
-        @apply flex;
-    }
-
-    .profile-menu {
-        top: calc(100% + 0.5rem);
-        bottom: auto;
-    }
-
     #key-table {
         @apply px-2;
     }
@@ -1809,7 +1817,9 @@
         @apply size-10 min-h-10;
     }
     .btn-sm.btn-square,
-    .btn-xs.btn-square {
+    .btn-sm.btn-circle,
+    .btn-xs.btn-square,
+    .app-action {
         min-width: 2.5rem;
     }
     .dest-card-tools {

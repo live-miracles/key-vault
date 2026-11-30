@@ -226,6 +226,14 @@ export function createSupabaseStore(db: SupabaseClient): Store {
             };
         },
 
+        async bunryuSecret(candidate) {
+            return check(await db.rpc('bunryu_secret', { p_candidate: candidate })) as string;
+        },
+
+        async replaceBunryuSecret(secret) {
+            check(await db.rpc('replace_bunryu_secret', { p_secret: secret }));
+        },
+
         async createEvent(name) {
             const row = check(await db.from('events').insert({ name }).select('id, name').single());
             return { id: row.id, name: row.name } as EventRow;

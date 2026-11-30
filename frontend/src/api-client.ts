@@ -27,6 +27,7 @@ const OPERATION_NAMES: Record<OperationName, true> = {
     getAllData: true,
     getStatus: true,
     getBunryuSettings: true,
+    replaceBunryuSecret: true,
     addEvent: true,
     editEvent: true,
     deleteEvent: true,

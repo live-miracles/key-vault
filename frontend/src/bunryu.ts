@@ -3,7 +3,7 @@
 
 import type { Backend } from './api-client.ts';
 import { app } from './app.ts';
-import { $, copyTextValue, showErrorAlert } from './dom.ts';
+import { $, confirmAction, copyTextValue, setSaving, showErrorAlert } from './dom.ts';
 import { describeBunryu, listInstances } from './format.ts';
 import { escapeHtml, iconSvg } from './html.ts';
 
@@ -67,7 +67,11 @@ function renderBunryuSettings() {
                       <td class="w-20"><div class="flex justify-end gap-1">${reveal}<button type="button" class="btn btn-ghost btn-square btn-xs" title="Copy" aria-label="Copy ${escapeHtml(label)}" data-action="copy-bunryu-value" data-field="${field}">${iconSvg('copy')}</button></div></td>
                   </tr>`;
               })
-              .join('')}</tbody></table>`
+              .join('')}</tbody></table>
+              <div class="mt-4 flex items-center justify-between gap-3">
+                  <p class="text-base-content/60 text-xs">If the secret may have leaked, replace it, then enter the new one in every bunryu.</p>
+                  <button type="button" class="btn btn-outline btn-error btn-sm shrink-0" data-action="replace-bunryu-secret">Replace secret</button>
+              </div>`
         : '<span class="loading loading-dots"></span>';
 }
 
@@ -86,6 +90,29 @@ export async function showBunryuModal() {
         return;
     }
     renderBunryuSettings();
+}
+
+// The old secret stops working at once, and every bunryu server is forgotten until it reports
+// with the new one, so the owner is asked first.
+export async function replaceBunryuSecret() {
+    if (!settings || !app.backend) return;
+    const ok = await confirmAction(
+        'Replace the secret? Every bunryu stops reporting until you enter the new secret in it, and until then destinations show "Not set up yet".',
+        'Replace secret',
+    );
+    if (!ok || !settings) return;
+    setSaving(true);
+    try {
+        settings = await app.backend.replaceBunryuSecret();
+    } catch (error) {
+        showErrorAlert(error instanceof Error ? error.message : String(error));
+        return;
+    } finally {
+        setSaving(false);
+    }
+    revealed = true;
+    renderBunryuSettings();
+    void app.refreshStatus();
 }
 
 export function toggleBunryuSecrets() {

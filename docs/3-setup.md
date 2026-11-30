@@ -39,34 +39,32 @@ Note the site's URL (for example `https://your-site.vercel.app`) for the next st
 4. Set the function secrets. Run this from this repository, with the project ref given explicitly (`supabase link` is remembered per directory):
 
     ```bash
-    read -rs SECRET; echo   # paste the secret
     npx supabase secrets set \
       KEY_VAULT_APP_ORIGIN=https://<your-site> \
-      KEY_VAULT_SECRET="$SECRET" \
       KEY_VAULT_OWNER_EMAILS="you@example.com,other@example.com" \
       --project-ref <project-ref>
-    unset SECRET
     npx supabase secrets list --project-ref <project-ref>
     ```
 
     - `KEY_VAULT_APP_ORIGIN` is exactly the site's origin: no trailing slash, no path.
     - `KEY_VAULT_OWNER_EMAILS` is a comma-separated list of Google sign-in addresses. Owners can do everything in every event, and are the only ones who open the bunryu settings; for anyone who needs less, grant a role in the app. These owners are fixed: the app cannot remove them. Once signed in they can add other admins in the **Admins** dialog, who can be removed there and cannot open the bunryu settings. The first owner is how the first event and roles get created.
-    - The `list` should show all three `KEY_VAULT_*` names. Values are not shown afterwards, so keep your copies.
+    - The `list` should show both `KEY_VAULT_*` names.
+    - There is no secret to make for bunryu: Key Vault makes it the first time it is needed and keeps it in the database (step 5).
 
 Check: opening the site shows "Sign in with Google"; signing in with an owner email shows an empty app (no events yet) and no error.
 
 If something is off:
 
-| What you see                                    | Cause                                                                                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Sign-in returns to `http://localhost:3000`      | The Supabase Site URL is still the default (step 4.3).                                                                                                                   |
-| "Failed to fetch" on load                       | `KEY_VAULT_APP_ORIGIN` is not set, or does not match the site's origin exactly, so the browser blocks the call.                                                          |
-| "The server is not configured."                 | `KEY_VAULT_SECRET` (or another `KEY_VAULT_*` secret) is missing, or `KEY_VAULT_SECRET` is shorter than 32 characters; compare `secrets list` with the three names above. |
-| Build fails with "Set KEY_VAULT_SUPABASE_URL …" | The Vercel environment variables are missing; add them and redeploy.                                                                                                     |
+| What you see                                    | Cause                                                                                                           |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Sign-in returns to `http://localhost:3000`      | The Supabase Site URL is still the default (step 4.3).                                                          |
+| "Failed to fetch" on load                       | `KEY_VAULT_APP_ORIGIN` is not set, or does not match the site's origin exactly, so the browser blocks the call. |
+| "The server is not configured."                 | A `KEY_VAULT_*` secret is missing; compare `secrets list` with the two names above.                             |
+| Build fails with "Set KEY_VAULT_SUPABASE_URL …" | The Vercel environment variables are missing; add them and redeploy.                                            |
 
 ## 5. Turn on bunryu
 
-In bunryu open **Settings > Key Vault** and enter the **Link** and the **Secret**, then **Save** and **Send test report**. Signed in as a Key Vault owner, click the bunryu indicator in the Key Vault header: it shows both values with copy buttons. The secret is the `KEY_VAULT_SECRET` from step 4; bunryu derives the token and the hash secret from it, as Key Vault does. If you ever change `KEY_VAULT_SECRET`, enter the new one in bunryu too. bunryu reports under its **Server Name** (Settings > General); give each server its own.
+In bunryu open **Settings > Key Vault** and enter the **Link** and the **Secret**, then **Save** and **Send test report**. Signed in as a Key Vault owner, click the bunryu indicator in the Key Vault header: it shows both values with copy buttons. Key Vault makes the secret the first time it is needed and keeps it in the database; bunryu derives the token and the hash secret from it, as Key Vault does. If the secret may have leaked, click **Replace secret** in the same dialog and enter the new one in every bunryu. The old one stops working at once, every bunryu server is forgotten, and destinations show "Not set up yet" until bunryu reports with the new one. bunryu reports under its **Server Name** (Settings > General); give each server its own.
 
 Check, within two minutes:
 

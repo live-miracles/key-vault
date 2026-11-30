@@ -11,6 +11,7 @@ import {
     showBunryuModal,
     toggleBunryuSecrets,
     copyBunryuValue,
+    replaceBunryuSecret,
 } from './bunryu.ts';
 import { initControls, refreshDataBtn, toggleProfileMenu } from './controls.ts';
 import {
@@ -189,6 +190,7 @@ function handleClick(event: MouseEvent) {
         'show-bunryu': () => showBunryuModal(),
         'toggle-bunryu-secrets': () => toggleBunryuSecrets(),
         'copy-bunryu-value': () => copyBunryuValue(target.dataset.field),
+        'replace-bunryu-secret': () => replaceBunryuSecret(),
         'refresh-data': () => refreshDataBtn(),
         'toggle-theme': () => toggleTheme(),
         'toggle-profile-menu': () => toggleProfileMenu(),

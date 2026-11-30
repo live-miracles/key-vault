@@ -1,10 +1,18 @@
-// Key Vault is configured with one secret, KEY_VAULT_SECRET. The two values bunryu needs
-// are derived from it, each by HMAC-SHA256 under its own label, so they are independent:
-// the ingest token travels in a header on every heartbeat, and learning it reveals nothing
-// about the hash secret (which never leaves bunryu and this server).
+// bunryu is set up with one secret, kept in the database (public.bunryu_secret) and shown to
+// owners in the bunryu dialog. The two values bunryu needs are derived from it, each by
+// HMAC-SHA256 under its own label, so they are independent: the ingest token travels in a
+// header on every heartbeat, and learning it reveals nothing about the hash secret (which
+// never leaves bunryu and this server).
 
-// The shortest accepted secret. `openssl rand -hex 32` gives 64 characters.
+// The shortest accepted secret. newSecret() gives 64 characters.
 export const MIN_SECRET_LENGTH = 32;
+
+// A fresh secret: 32 random bytes as 64 hex characters.
+export function newSecret(): string {
+    return [...crypto.getRandomValues(new Uint8Array(32))]
+        .map((byte) => byte.toString(16).padStart(2, '0'))
+        .join('');
+}
 
 export interface DerivedSecrets {
     ingestToken: string;

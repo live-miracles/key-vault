@@ -51,7 +51,7 @@ Sent by bunryu every 60 s, and immediately on a status change (rate-limited to o
 - **`inputs` is optional** and says whether each pipeline's signal is arriving, with the same four statuses: `running` the signal arrives normally, `warning` it arrives with an alert (low bitrate, packet loss), `error` the pipeline is meant to be live but nothing arrives, `stopped` the pipeline is off or not expected. An older bunryu sends none.
 - **One unusable entry does not fail the report.** An output with a malformed `hash` or an unknown `status`, or an input with a blank `pipeline` or an unknown `status`, is left out and the rest is stored. `ingest` answers `{ ok, stored, skipped }` and logs what it left out (Supabase function logs). A wrong `version`, an invalid `sentAt`, an `outputs` or `inputs` that is not a list, or more than 1000 entries still refuses the whole report with HTTP 400. Long names and messages are cut, not refused.
 - Only the latest heartbeat of each bunryu is kept (`ingest_heartbeat()` replaces an instance's rows in one transaction). An instance silent for 30 days is deleted.
-- **At most 20 bunryu servers are kept.** A report from a Server Name Key Vault already has is always stored. Once 20 are known, a report from a new one is stored too, and the server that has been silent the longest is removed with its statuses; the removal is written to the database log. A removed server that reports again comes back as a new one. Many unknown names at once may mean the ingest token is being misused: replace `KEY_VAULT_SECRET`.
+- **At most 20 bunryu servers are kept.** A report from a Server Name Key Vault already has is always stored. Once 20 are known, a report from a new one is stored too, and the server that has been silent the longest is removed with its statuses; the removal is written to the database log. A removed server that reports again comes back as a new one. Many unknown names at once may mean the ingest token is being misused: replace the secret (bunryu dialog, **Replace secret**), which also forgets every server.
 
 ## Matching
 
@@ -79,13 +79,14 @@ bunryu only runs during events, so silence is normal and never shown as a proble
 
 ## Secrets
 
-One secret, `KEY_VAULT_SECRET` (at least 32 characters). Two values are derived from it, each by HMAC-SHA256 under its own label (`_shared/secrets.ts`): the **ingest token**, which travels in a header on every heartbeat, and the **hash secret**, which never leaves bunryu and the server. Knowing the token reveals nothing about the hash secret. bunryu takes the same `KEY_VAULT_SECRET` (owners copy it, with the link, from the bunryu dialog in the app) and derives both itself; both repositories pin the derivation in tests.
+One secret, 64 hex characters (32 random bytes), kept in the database in `public.bunryu_secret` (one row, service role only). The `api` function makes it the first time it is needed; an owner can replace it from the bunryu dialog, which in the same transaction forgets every bunryu server with its statuses (`replace_bunryu_secret()`). Two values are derived from it, each by HMAC-SHA256 under its own label (`_shared/secrets.ts`): the **ingest token**, which travels in a header on every heartbeat, and the **hash secret**, which never leaves bunryu and the server. Knowing the token reveals nothing about the hash secret. `ingest` reads the secret on every heartbeat, so a replaced one stops working at once. bunryu takes the same secret (owners copy it, with the link, from the bunryu dialog in the app) and derives both itself; both repositories pin the derivation in tests.
 
-| Secret                   | Used by     | Meaning                        |
-| ------------------------ | ----------- | ------------------------------ |
-| `KEY_VAULT_APP_ORIGIN`   | api         | The frontend origin, for CORS  |
-| `KEY_VAULT_OWNER_EMAILS` | api         | Fixed owners (comma separated) |
-| `KEY_VAULT_SECRET`       | api, ingest | The one secret above           |
+The function secrets:
+
+| Secret                   | Used by | Meaning                        |
+| ------------------------ | ------- | ------------------------------ |
+| `KEY_VAULT_APP_ORIGIN`   | api     | The frontend origin, for CORS  |
+| `KEY_VAULT_OWNER_EMAILS` | api     | Fixed owners (comma separated) |
 
 ## bunryu's side
 

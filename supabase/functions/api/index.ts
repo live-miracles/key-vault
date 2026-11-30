@@ -2,7 +2,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { errorResponse, operationFrom, readBody } from '../_shared/http.ts';
 import { verifiedEmail } from '../_shared/identity.ts';
 import { callOperation } from '../_shared/operations.ts';
-import { deriveSecrets } from '../_shared/secrets.ts';
 import { createSupabaseStore } from '../_shared/supabase-store.ts';
 
 // The browser's only way to Key Vault's data. Every call is
@@ -12,8 +11,6 @@ import { createSupabaseStore } from '../_shared/supabase-store.ts';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const appOrigin = Deno.env.get('KEY_VAULT_APP_ORIGIN') || '';
-const secret = Deno.env.get('KEY_VAULT_SECRET') || '';
-const secrets = await deriveSecrets(secret);
 const ownerEmails = new Set(
     (Deno.env.get('KEY_VAULT_OWNER_EMAILS') || '')
         .split(',')
@@ -48,7 +45,7 @@ Deno.serve(async (request) => {
 
     const url = Deno.env.get('SUPABASE_URL') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-    if (!appOrigin || !secrets || !url || !serviceKey) {
+    if (!appOrigin || !url || !serviceKey) {
         console.error('The api function is missing configuration.');
         return fail('unavailable', 'The server is not configured.', 500);
     }
@@ -80,8 +77,6 @@ Deno.serve(async (request) => {
                 email,
                 isAppOwner: ownerEmails.has(email),
                 ownerEmails: [...ownerEmails],
-                hashSecret: secrets.hashSecret,
-                secret,
                 ingestUrl: `${url}/functions/v1/ingest`,
                 nowMs: Date.now(),
             },

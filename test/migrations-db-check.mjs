@@ -457,11 +457,37 @@ try {
     assert.equal(psql(`select count(*) from public.ingest_instances`), '20');
     psql(`delete from public.ingest_instances where instance <> 'prod'`);
 
+    // ---- the bunryu secret ----
+    // Made once from the first candidate, then kept; at most one row; 64 hex characters only.
+    const first = 'a'.repeat(64);
+    assert.equal(psql(`select public.bunryu_secret('${first}')`), first);
+    assert.equal(psql(`select public.bunryu_secret('${'b'.repeat(64)}')`), first);
+    assert.equal(psql(`select count(*) from public.bunryu_secret`), '1');
+    psql(`insert into public.bunryu_secret (id, secret) values (false, '${'c'.repeat(64)}')`, {
+        fail: true,
+    });
+    psql(`select public.replace_bunryu_secret('not-hex')`, { fail: true });
+    // Replacing it forgets every bunryu server, with its statuses, in the same step.
+    assert.notEqual(psql(`select count(*) from public.ingest_instances`), '0');
+    psql(`select public.replace_bunryu_secret('${'d'.repeat(64)}')`);
+    assert.equal(psql(`select secret from public.bunryu_secret`), 'd'.repeat(64));
+    assert.equal(psql(`select count(*) from public.ingest_instances`), '0');
+    assert.equal(psql(`select count(*) from public.stream_outputs`), '0');
+    assert.equal(psql(`select count(*) from public.bunryu_secret`), '1');
+    // Not callable by anyone but the owner of the database (and the service role on Supabase).
+    assert.equal(
+        psql(
+            `select bool_or(has_function_privilege('public', p.oid, 'execute')) from pg_proc p
+             where p.proname in ('bunryu_secret', 'replace_bunryu_secret')`,
+        ),
+        'f',
+    );
+
     // ---- access ----
     assert.equal(
         psql(
             `select bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace
-             and relname in ('events','inputs','roles','keys','changes','ingest_instances','stream_outputs','stream_inputs')`,
+             and relname in ('events','inputs','roles','keys','changes','ingest_instances','stream_outputs','stream_inputs','bunryu_secret')`,
         ),
         't',
     );

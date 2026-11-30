@@ -20,6 +20,8 @@ export interface MemoryState extends Data {
     // The history of changes, oldest first.
     changes: ChangeRow[];
     status: { rows: StatusRow[]; pipelines: PipelineRow[]; instances: InstanceInfo[] };
+    // The secret bunryu is set up with, or null until it is first asked for.
+    bunryuSecret: string | null;
 }
 
 export interface MemoryStore extends Store {
@@ -36,6 +38,7 @@ export function createMemoryStore(initial: Partial<MemoryState> = {}): MemorySto
         trash: [],
         changes: [],
         status: { rows: [], pipelines: [], instances: [] },
+        bunryuSecret: null,
         ...structuredClone(initial),
     };
     const nextId = () => crypto.randomUUID();
@@ -60,6 +63,14 @@ export function createMemoryStore(initial: Partial<MemoryState> = {}): MemorySto
         },
         async loadStatus() {
             return structuredClone(state.status);
+        },
+        async bunryuSecret(candidate) {
+            state.bunryuSecret ??= candidate;
+            return state.bunryuSecret;
+        },
+        async replaceBunryuSecret(secret) {
+            state.bunryuSecret = secret;
+            state.status = { rows: [], pipelines: [], instances: [] };
         },
         async createEvent(name) {
             const event = { id: nextId(), name };

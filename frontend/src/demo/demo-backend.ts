@@ -8,7 +8,7 @@ import type { Context } from '../../../supabase/functions/_shared/operations.ts'
 import type { OperationName } from '../../../supabase/functions/_shared/types.ts';
 import { operationNames } from '../api-client.ts';
 import type { Backend } from '../api-client.ts';
-import { DEMO_EMAIL, DEMO_HASH_SECRET, DEMO_SECRET, buildDemoState } from './demo-data.ts';
+import { DEMO_EMAIL, buildDemoState } from './demo-data.ts';
 
 // A backend that runs the operations on `store` as whoever `context()` says, now.
 export function backendFromOperations(store: MemoryStore, context: () => Context): Backend {
@@ -37,8 +37,6 @@ export async function createDemoBackend(): Promise<Backend & { store: MemoryStor
         email: DEMO_EMAIL,
         isAppOwner: true,
         ownerEmails: [DEMO_EMAIL],
-        hashSecret: DEMO_HASH_SECRET,
-        secret: DEMO_SECRET,
         ingestUrl: 'https://demo.example.org/functions/v1/ingest',
         nowMs: Date.now(),
     }));

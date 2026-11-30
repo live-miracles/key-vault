@@ -5,9 +5,13 @@ import { hashUrl } from '../supabase/functions/_shared/link-hash.ts';
 import { createMemoryStore } from '../supabase/functions/_shared/memory-store.ts';
 import * as ops from '../supabase/functions/_shared/operations.ts';
 import { streamUrl } from '../supabase/functions/_shared/platforms.ts';
+import { deriveSecrets } from '../supabase/functions/_shared/secrets.ts';
 import { ApiError } from '../supabase/functions/_shared/types.ts';
 
 const NOW = Date.parse('2026-11-13T10:00:00Z');
+// The secret the seeded store holds, and the hash secret bunryu would derive from it.
+const SECRET = 'f'.repeat(64);
+const HASH_SECRET = (await deriveSecrets(SECRET)).hashSecret;
 const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 // Two events. The first has English and Hindi, the second its own English.
@@ -60,6 +64,7 @@ function seed() {
         ],
         keys: [key(K1, E1, ENGLISH), key(K2, E1, HINDI), key(K3, E2, ENGLISH2)],
         admins: [{ id: uuid(31), email: 'admin@example.test', addedBy: 'owner@example.test' }],
+        bunryuSecret: SECRET,
     });
 }
 
@@ -67,7 +72,6 @@ const as = (email, isAppOwner = false) => ({
     email,
     isAppOwner,
     ownerEmails: isAppOwner ? [email] : [],
-    hashSecret: 'secret',
     nowMs: NOW,
 });
 const owner = as('owner@example.test', true);
@@ -692,7 +696,7 @@ test("an input of one event cannot be used by another event's destinations or ro
 
 test('getStatus covers only the destinations the user may see', async () => {
     const store = seed();
-    const hash = await hashUrl('secret', streamUrl('yt', 'abcd-22'));
+    const hash = await hashUrl(HASH_SECRET, streamUrl('yt', 'abcd-22'));
     store.state.status = {
         rows: [
             {
@@ -738,7 +742,7 @@ test('getStatus covers only the destinations the user may see', async () => {
 
 test("YouTube's backup is looked for in bunryu too", async () => {
     const store = seed();
-    const hash = await hashUrl('secret', 'rtmp://b.rtmp.youtube.com/live2?backup=1/abcd-21');
+    const hash = await hashUrl(HASH_SECRET, 'rtmp://b.rtmp.youtube.com/live2?backup=1/abcd-21');
     store.state.status = {
         rows: [
             {
@@ -764,23 +768,52 @@ test("YouTube's backup is looked for in bunryu too", async () => {
 
 test('only owners can read the settings bunryu needs', async () => {
     const store = seed();
-    const configured = {
-        secret: 'secret-123',
-        ingestUrl: 'https://x.supabase.co/functions/v1/ingest',
-    };
+    const configured = { ingestUrl: 'https://x.supabase.co/functions/v1/ingest' };
 
     assert.deepEqual(await ops.getBunryuSettings(store, { ...owner, ...configured }), {
         url: 'https://x.supabase.co/functions/v1/ingest',
-        secret: 'secret-123',
+        secret: SECRET,
     });
 
     for (const user of [admin, editor, viewer, stranger]) {
         const error = await failure(ops.getBunryuSettings(store, { ...user, ...configured }));
         assert.equal(error.code, 'denied');
-        assert.ok(!error.message.includes('secret-123'));
+        assert.ok(!error.message.includes(SECRET));
     }
 
     assert.equal(await refused(ops.getBunryuSettings(store, owner)), 'unavailable');
+});
+
+test('the secret is made the first time it is needed, and then kept', async () => {
+    const store = createMemoryStore();
+    const ctx = { ...owner, ingestUrl: 'u' };
+    const first = await ops.getBunryuSettings(store, ctx);
+    assert.match(first.secret, /^[0-9a-f]{64}$/);
+    assert.equal((await ops.getBunryuSettings(store, ctx)).secret, first.secret);
+    assert.equal(store.state.bunryuSecret, first.secret);
+});
+
+test('only owners can replace the secret, which forgets every bunryu server', async () => {
+    const store = seed();
+    const configured = { ingestUrl: 'https://x.supabase.co/functions/v1/ingest' };
+    store.state.status.instances = [{ instance: 'prod', lastSeenAt: new Date(NOW).toISOString() }];
+
+    for (const user of [admin, editor, viewer, stranger]) {
+        assert.equal(
+            await refused(ops.replaceBunryuSecret(store, { ...user, ...configured })),
+            'denied',
+        );
+    }
+    assert.equal(store.state.bunryuSecret, SECRET);
+    assert.equal(store.state.status.instances.length, 1);
+
+    const replaced = await ops.replaceBunryuSecret(store, { ...owner, ...configured });
+    assert.equal(replaced.url, configured.ingestUrl);
+    assert.match(replaced.secret, /^[0-9a-f]{64}$/);
+    assert.notEqual(replaced.secret, SECRET);
+    assert.equal(store.state.bunryuSecret, replaced.secret);
+    assert.deepEqual(store.state.status, { rows: [], pipelines: [], instances: [] });
+    assert.deepEqual(await ops.getBunryuSettings(store, { ...owner, ...configured }), replaced);
 });
 
 test('only the listed operations are callable', async () => {
@@ -807,6 +840,7 @@ test('only the listed operations are callable', async () => {
         'getTrash',
         'removeAdmin',
         'reorderInputs',
+        'replaceBunryuSecret',
         'restoreEvent',
         'restoreEventVersion',
     ]);
@@ -901,7 +935,7 @@ test('admins: the owners are fixed, the rest are managed by any admin', async ()
     // Not an owner: no technical status, no bunryu settings.
     assert.equal(asBoss.events[0].can.seeTechnicalStatus, false);
     assert.equal(
-        await refused(ops.getBunryuSettings(store, { ...boss, secret: 's', ingestUrl: 'u' })),
+        await refused(ops.getBunryuSettings(store, { ...boss, ingestUrl: 'u' })),
         'denied',
     );
 

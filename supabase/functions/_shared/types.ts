@@ -250,6 +250,8 @@ export interface Operations {
     getAllData: { input: void; output: AppData };
     getStatus: { input: void; output: import('./status.ts').StatusReport };
     getBunryuSettings: { input: void; output: { url: string; secret: string } };
+    // Owners only: a new secret, which bunryu must be given before it can report again.
+    replaceBunryuSecret: { input: void; output: { url: string; secret: string } };
     addEvent: { input: { name: string }; output: EventView };
     editEvent: { input: { id: string; name: string }; output: { id: string; name: string } };
     // Moves the event to the trash.

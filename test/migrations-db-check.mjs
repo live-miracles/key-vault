@@ -418,21 +418,42 @@ try {
     assert.equal(psql(`select string_agg(instance, ',') from public.ingest_instances`), 'prod');
     assert.equal(psql(`select count(*) from public.stream_outputs where instance = 'dev'`), '0');
 
-    // At most 20 bunryu servers are kept: a new one is refused once 20 report, a known one never,
-    // and one silent for a month makes room.
+    // At most 20 bunryu servers are kept: once 20 report, a new one takes the place of the one
+    // silent the longest (and its statuses go with it), and a known one is never removed.
     for (let i = 2; i <= 20; i += 1) {
         psql(`select public.ingest_heartbeat('server ${i}', now(), '[]'::jsonb)`);
     }
     assert.equal(psql(`select count(*) from public.ingest_instances`), '20');
-    const refused = psql(`select public.ingest_heartbeat('server 21', now(), '[]'::jsonb)`, {
-        fail: true,
-    });
-    assert.match(refused, /too many bunryu servers/);
     psql(beat([output('a', 'running')]));
+    // Make 'server 2' the one silent the longest; it is the one a new server replaces.
     psql(
-        `update public.ingest_instances set last_seen_at = now() - interval '31 days' where instance = 'server 2'`,
+        `update public.ingest_instances set last_seen_at = now() - interval '2 days' where instance = 'server 2'`,
     );
     psql(`select public.ingest_heartbeat('server 21', now(), '[]'::jsonb)`);
+    assert.equal(psql(`select count(*) from public.ingest_instances`), '20');
+    assert.equal(
+        psql(`select count(*) from public.ingest_instances where instance = 'server 2'`),
+        '0',
+    );
+    assert.equal(
+        psql(
+            `select count(*) from public.ingest_instances where instance in ('prod', 'server 21')`,
+        ),
+        '2',
+    );
+    // A known server reporting again never makes room for itself, and its statuses are kept.
+    psql(beat([output('a', 'running')]));
+    assert.equal(psql(`select count(*) from public.ingest_instances`), '20');
+    assert.equal(psql(`select count(*) from public.stream_outputs where instance = 'prod'`), '1');
+    // Each further new server replaces the one silent the longest, and the count stays at 20.
+    psql(
+        `update public.ingest_instances set last_seen_at = now() - interval '3 days' where instance = 'server 3'`,
+    );
+    psql(`select public.ingest_heartbeat('server 22', now(), '[]'::jsonb)`);
+    assert.equal(
+        psql(`select count(*) from public.ingest_instances where instance = 'server 3'`),
+        '0',
+    );
     assert.equal(psql(`select count(*) from public.ingest_instances`), '20');
     psql(`delete from public.ingest_instances where instance <> 'prod'`);
 

@@ -154,11 +154,16 @@ export function createMemoryStore(initial: Partial<MemoryState> = {}): MemorySto
             state.keys.push(created);
             return structuredClone(created);
         },
-        async updateKey(id, key) {
-            Object.assign(find(state.keys, id), key);
+        async updateKey(id, input, key) {
+            const found = state.keys.find((k) => k.id === id && k.input === input);
+            if (!found) return false;
+            Object.assign(found, key);
+            return true;
         },
-        async deleteKey(id) {
-            state.keys = state.keys.filter((k) => k.id !== id);
+        async deleteKey(id, input) {
+            const found = state.keys.some((k) => k.id === id && k.input === input);
+            state.keys = state.keys.filter((k) => !(k.id === id && k.input === input));
+            return found;
         },
 
         async recordChanges(changes, at) {

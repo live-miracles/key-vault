@@ -74,8 +74,11 @@ export interface Store {
     reorderInputs(event: string, ids: string[]): Promise<void>;
     deleteInput(id: string): Promise<void>;
     createKey(key: Omit<KeyRow, 'id'>): Promise<KeyRow>;
-    updateKey(id: string, key: Omit<KeyRow, 'id' | 'event'>): Promise<void>;
-    deleteKey(id: string): Promise<void>;
+    // Both write only while the destination is still in the input the caller was allowed to
+    // change, and say whether they did: someone else may have moved or removed it since the
+    // caller's permission was checked.
+    updateKey(id: string, input: string, key: Omit<KeyRow, 'id' | 'event'>): Promise<boolean>;
+    deleteKey(id: string, input: string): Promise<boolean>;
     // The history of changes. Nothing else in the store knows about it.
     recordChanges(changes: NewChange[], at: string): Promise<void>;
     // Newest first. `before` and `after` are exclusive change ids; no `limit` means every match.
@@ -126,6 +129,11 @@ const EMAIL_PATTERN = /^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[
 const invalid = (message: string) => new ApiError('invalid', message);
 const denied = () => new ApiError('denied', 'You do not have permission to do that.');
 const notFound = (what: string) => new ApiError('not_found', `${what} was not found.`);
+const changedMeanwhile = () =>
+    new ApiError(
+        'conflict',
+        'Someone else has just changed or removed this destination. Reload and try again.',
+    );
 
 function body(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -775,7 +783,7 @@ export async function editKey(store: Store, ctx: Context, input: Operations['edi
 
     const { event: _event, ...fields } = key;
     const edit = lastEdit(ctx, 'edited');
-    await store.updateKey(id, { ...fields, ...edit });
+    if (!(await store.updateKey(id, old.input, { ...fields, ...edit }))) throw changedMeanwhile();
     const saved = { ...key, ...edit, id };
     if (!sameFields(old, saved, KEY_FIELDS)) {
         await record(store, ctx, [rowChange('key', old.event, { ...old }, { ...saved })]);
@@ -795,7 +803,7 @@ export async function deleteKey(
     if (!key) throw notFound('The destination');
     if (!access.canChangeKey(key.event, key.input)) throw denied();
 
-    await store.deleteKey(id);
+    if (!(await store.deleteKey(id, key.input))) throw changedMeanwhile();
     await record(store, ctx, [rowChange('key', key.event, { ...key }, null)]);
 }
 

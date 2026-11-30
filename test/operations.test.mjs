@@ -425,6 +425,58 @@ test('destinations: editors write only their input, viewers nothing', async () =
     );
 });
 
+test('a write is refused when the destination moved or went after the permission was checked', async () => {
+    // Someone else changes the destination just after the operation has loaded the data.
+    const racing = (change) => {
+        const store = seed();
+        const load = store.load;
+        store.load = async () => {
+            const data = await load();
+            change(store);
+            return data;
+        };
+        return store;
+    };
+    const moveToHindi = (store) => {
+        store.state.keys.find((k) => k.id === K1).input = HINDI;
+    };
+    const remove = (store) => {
+        store.state.keys = store.state.keys.filter((k) => k.id !== K1);
+    };
+
+    // The editor may change English only; the key is in Hindi by the time it is written.
+    for (const change of [moveToHindi, remove]) {
+        const editing = racing(change);
+        const edited = await failure(
+            ops.editKey(editing, editor, { ...key(K1, E1, ENGLISH), name: 'Renamed' }),
+        );
+        assert.equal(edited.code, 'conflict');
+        assert.match(edited.message, /Reload and try again/);
+        // Nothing was written or recorded.
+        assert.notEqual(editing.state.keys.find((k) => k.id === K1)?.name, 'Renamed');
+        assert.equal(editing.state.changes.length, 0);
+
+        const deleting = racing(change);
+        const deleted = await failure(ops.deleteKey(deleting, editor, { id: K1 }));
+        assert.equal(deleted.code, 'conflict');
+        assert.equal(deleting.state.changes.length, 0);
+        // A destination that was only moved is still there, in its new input.
+        assert.equal(
+            deleting.state.keys.some((k) => k.id === K1),
+            change === moveToHindi,
+        );
+    }
+
+    // Without a race the same operations work.
+    const calm = seed();
+    await ops.editKey(calm, editor, { ...key(K1, E1, ENGLISH), name: 'Renamed' });
+    await ops.deleteKey(calm, editor, { id: K1 });
+    assert.equal(
+        calm.state.keys.some((k) => k.id === K1),
+        false,
+    );
+});
+
 test('a destination cannot move between events', async () => {
     const store = seed();
     const error = await failure(ops.editKey(store, owner, key(K1, E2, ENGLISH)));

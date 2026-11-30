@@ -1608,8 +1608,11 @@
 .dest-search.hidden {
     display: none;
 }
+.dest-search-row {
+    @apply flex items-center gap-2;
+}
 .dest-search-field {
-    @apply bg-base-200 border-hairline-strong rounded-field text-ink-subtle flex h-9 items-center gap-2 border px-2.5;
+    @apply bg-base-200 min-w-0 flex-1 border-hairline-strong rounded-field text-ink-subtle flex h-9 items-center gap-2 border px-2.5;
 }
 .dest-search-field:focus-within {
     @apply border-primary;

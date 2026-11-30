@@ -11,6 +11,7 @@ import './operations.test.mjs';
 import './api-client.test.mjs';
 import './status-wording.test.mjs';
 import './search.test.mjs';
+import './bunryu-outputs.test.mjs';
 import './cards.test.mjs';
 import './model.test.mjs';
 import './format.test.mjs';

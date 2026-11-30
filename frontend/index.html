@@ -818,27 +818,39 @@
           </aside>
           <div class="event-main">
             <div id="destination-search-box" class="dest-search hidden">
-              <label class="dest-search-field">
-                <span data-icon="search" class="dest-search-icon h-4 w-4" aria-hidden="true"></span>
-                <input
-                  type="search"
-                  id="destination-search"
-                  class="dest-search-input"
-                  placeholder="Search destinations"
-                  aria-label="Search destinations"
-                  maxlength="50"
-                  autocomplete="off"
-                  spellcheck="false" />
+              <div class="dest-search-row">
+                <label class="dest-search-field">
+                  <span data-icon="search" class="dest-search-icon h-4 w-4" aria-hidden="true"></span>
+                  <input
+                    type="search"
+                    id="destination-search"
+                    class="dest-search-input"
+                    placeholder="Search destinations"
+                    aria-label="Search destinations"
+                    maxlength="50"
+                    autocomplete="off"
+                    spellcheck="false" />
+                  <button
+                    type="button"
+                    id="destination-search-clear"
+                    class="btn btn-ghost btn-square btn-xs hidden"
+                    data-action="clear-destination-search"
+                    title="Clear search"
+                    aria-label="Clear search">
+                    <span data-icon="x" class="h-4 w-4"></span>
+                  </button>
+                </label>
                 <button
                   type="button"
-                  id="destination-search-clear"
-                  class="btn btn-ghost btn-square btn-xs hidden"
-                  data-action="clear-destination-search"
-                  title="Clear search"
-                  aria-label="Clear search">
-                  <span data-icon="x" class="h-4 w-4"></span>
+                  id="copy-all-btn"
+                  class="btn btn-sm h-9 shrink-0"
+                  data-action="show-copy-all-menu"
+                  aria-haspopup="menu"
+                  title="Copy these destinations to paste into bunryu">
+                  <span data-icon="copy" class="h-4 w-4"></span>
+                  <span>Copy all</span>
                 </button>
-              </label>
+              </div>
               <p id="destination-search-status" class="dest-search-status" role="status"></p>
             </div>
             <div id="input-banner" class="input-banner hidden" role="status"></div>

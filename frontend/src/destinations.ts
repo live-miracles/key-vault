@@ -3,10 +3,13 @@
 
 import { backupUrl, mainUrl } from '../../supabase/functions/_shared/platforms.ts';
 import { actions, app } from './app.ts';
+import { bunryuOutputsJson, withLink } from './bunryu-outputs.ts';
+import type { OutputSide } from './bunryu-outputs.ts';
 import { bannerFor, inputBannerInnerHtml, renderDestinationList } from './cards.ts';
 import { $, confirmAction, copyTextValue } from './dom.ts';
 import { escapeHtml, iconSvg } from './html.ts';
 import { eventKeysOf, inputName, inputsOf } from './model.ts';
+import type { KeyItem } from './model.ts';
 import { ALL_INPUTS } from './overview.ts';
 import { hideRoleContextMenu } from './roles.ts';
 import { matchesDestinationSearch } from './search.ts';
@@ -15,6 +18,8 @@ import { renderInputPanel } from './inputs.ts';
 // What is typed in the search box above the destinations, and the event it was typed for.
 let destinationSearch = '';
 let destinationSearchEvent: string | null = null;
+// The destinations the list shows right now: what "Copy all" copies.
+let shownKeys: KeyItem[] = [];
 
 export function setDestinationSearch(value: string, render: () => void) {
     destinationSearch = String(value ?? '');
@@ -98,6 +103,7 @@ export function renderDestinations(eventId: string) {
         : input && input !== ALL_INPUTS
           ? eventKeys.filter((k) => k.input === input)
           : eventKeys;
+    shownKeys = keys.filter((k) => !k.pending);
     renderDestinationSearch(eventKeys.length, keys.length);
 
     // A search with no match is not an empty input: say so, and do not offer to add one.
@@ -179,6 +185,8 @@ export async function deleteKeyById(keyId: string | undefined) {
 // It copies the name, or one link as the {name, url} JSON that bunryu takes when pasted.
 
 let menuKeyId: string | null = null;
+// Whether the open menu is the "Copy all" one, which belongs to no single destination.
+let copyAllMenuOpen = false;
 
 export function hideLinksMenu() {
     $('#key-links-menu')?.classList.add('hidden');
@@ -205,6 +213,7 @@ function showLinksMenu(
     if (!key || key.pending) return hideLinksMenu();
 
     menuKeyId = key.id;
+    copyAllMenuOpen = false;
     hideRoleContextMenu();
 
     const copyActions = [
@@ -213,18 +222,35 @@ function showLinksMenu(
         { type: 'backup', label: 'Copy Backup for bunryu', show: Boolean(backupUrl(key)) },
     ]
         .filter((action) => action.show)
-        .map(
-            (action) => `
-                <li>
-                    <button type="button" data-action="copy-selected-key-item" data-action-type="${escapeHtml(action.type)}">
-                        ${iconSvg('copy')}
-                        <span>${escapeHtml(action.label)}</span>
-                    </button>
-                </li>
-            `,
+        .map((action) =>
+            menuItemHtml(
+                'copy-selected-key-item',
+                `data-action-type="${action.type}"`,
+                action.label,
+            ),
         );
     if (!copyActions.length) return hideLinksMenu();
-    $('#key-links-menu-options').innerHTML = copyActions.join('');
+    openMenu(copyActions.join(''), event, anchor);
+}
+
+function menuItemHtml(action: string, attributes: string, label: string): string {
+    return `
+        <li>
+            <button type="button" data-action="${action}" ${attributes}>
+                ${iconSvg('copy')}
+                <span>${escapeHtml(label)}</span>
+            </button>
+        </li>
+    `;
+}
+
+// Fills the menu and puts it by the click, or under the button when there is one.
+function openMenu(
+    itemsHtml: string,
+    event: Pick<MouseEvent, 'clientX' | 'clientY'>,
+    anchor?: DOMRect,
+) {
+    $('#key-links-menu-options').innerHTML = itemsHtml;
 
     const menu = $('#key-links-menu');
     menu.classList.remove('hidden');
@@ -261,4 +287,38 @@ export async function copySelectedKeyItem(type: string | undefined) {
     const url = type === 'backup' ? backupUrl(key) : mainUrl(key);
     if (!url) return;
     await copyTextValue(JSON.stringify({ name: key.name, url }));
+}
+
+// ===== Copy all: every destination in the list, as the outputs bunryu pastes into a pipeline =====
+// The button under the search box copies what the list shows: the chosen input, every input
+// under All, or the search results.
+
+export function toggleCopyAllMenu(button: HTMLElement) {
+    const menu = $('#key-links-menu');
+    if (!menu.classList.contains('hidden') && copyAllMenuOpen) return hideLinksMenu();
+    copyAllMenuOpen = true;
+    menuKeyId = null;
+    hideRoleContextMenu();
+    const sides: { side: OutputSide; label: string }[] = [
+        { side: 'main', label: 'Main' },
+        { side: 'backup', label: 'Backup' },
+    ];
+    const items = sides
+        .map(({ side, label }) => ({ side, label, count: withLink(shownKeys, side).length }))
+        .filter((item) => item.count > 0)
+        .map((item) =>
+            menuItemHtml(
+                'copy-all-for-bunryu',
+                `data-side="${item.side}"`,
+                `Copy all ${item.label} for bunryu (${item.count})`,
+            ),
+        );
+    if (!items.length) return hideLinksMenu();
+    openMenu(items.join(''), { clientX: 0, clientY: 0 }, button.getBoundingClientRect());
+}
+
+export async function copyAllForBunryu(side: string | undefined) {
+    hideLinksMenu();
+    if (side !== 'main' && side !== 'backup') return;
+    await copyTextValue(bunryuOutputsJson(shownKeys, side));
 }

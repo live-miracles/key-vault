@@ -8,7 +8,6 @@ Do it in this order; each step says how to tell it worked. You need: owner acces
 
 1. Create a project. Note the project ref (the `abcdefgh` in `https://abcdefgh.supabase.co`).
 2. When Supabase offers to connect the project to GitHub, **skip it**. The **Deploy Supabase** workflow already applies the migrations and deploys the functions; the integration would overlap with it and does not deploy functions with the flags `ingest` needs.
-3. Generate one random secret: `openssl rand -hex 32`. Keep it in a password manager; you paste it into Supabase in step 4. See [The bunryu link](5-bunryu-contract.md#secrets) for what is derived from it.
 
 The order below avoids a loop: the database and functions need no site URL, the site needs only the Supabase URL and key, and the secrets and sign-in settings need the site URL, so they come last.
 
@@ -20,7 +19,7 @@ The order below avoids a loop: the database and functions need no site URL, the 
 
 The schema is one migration. If you applied an earlier version of this project's migrations to a database that has no data worth keeping, reset it once with `npx supabase db reset --linked` (this deletes everything in it) before deploying.
 
-Check: the Supabase dashboard shows the tables `events`, `inputs`, `roles`, `keys`, `ingest_instances`, `stream_outputs`, `stream_inputs`, and both functions.
+Check: the Supabase dashboard shows the tables `events`, `inputs`, `roles`, `keys`, `ingest_instances`, `stream_outputs`, `stream_inputs`, `bunryu_secret`, and both functions.
 
 ## 3. Deploy the site
 
@@ -49,7 +48,7 @@ Note the site's URL (for example `https://your-site.vercel.app`) for the next st
     - `KEY_VAULT_APP_ORIGIN` is exactly the site's origin: no trailing slash, no path.
     - `KEY_VAULT_OWNER_EMAILS` is a comma-separated list of Google sign-in addresses. Owners can do everything in every event, and are the only ones who open the bunryu settings; for anyone who needs less, grant a role in the app. These owners are fixed: the app cannot remove them. Once signed in they can add other admins in the **Admins** dialog, who can be removed there and cannot open the bunryu settings. The first owner is how the first event and roles get created.
     - The `list` should show both `KEY_VAULT_*` names.
-    - There is no secret to make for bunryu: Key Vault makes it the first time it is needed and keeps it in the database (step 5).
+    - There is no secret to make for bunryu: Key Vault makes it the first time it is needed and keeps it in the database (step 5). A deployment set up before this may still have a `KEY_VAULT_SECRET` function secret; nothing reads it any more, so remove it with `npx supabase secrets unset KEY_VAULT_SECRET --project-ref <project-ref>`.
 
 Check: opening the site shows "Sign in with Google"; signing in with an owner email shows an empty app (no events yet) and no error.
 

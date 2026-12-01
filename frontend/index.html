@@ -68,6 +68,21 @@
       <span>Copied</span>
     </div>
 
+    <div
+      id="update-banner"
+      role="status"
+      class="alert alert-accent fixed bottom-16 left-1/2 z-60 hidden w-[calc(100%-2rem)] max-w-md -translate-x-1/2 transform flex-wrap">
+      <span data-icon="refresh" class="text-accent h-5 w-5 shrink-0"></span>
+      <div class="min-w-0 flex-1">
+        <p class="font-medium">A new version of Key Vault is ready</p>
+        <p class="text-ink-muted text-xs">Reload to get it. If you are in the middle of adding or editing a destination, save it first.</p>
+      </div>
+      <div class="flex shrink-0 gap-2">
+        <button type="button" id="update-later-btn" class="btn btn-sm btn-ghost">Later</button>
+        <button type="button" id="update-reload-btn" class="btn btn-sm btn-primary">Reload</button>
+      </div>
+    </div>
+
     <div id="login-panel" class="bg-base-100 fixed inset-0 z-70 hidden place-items-center p-4">
       <div class="card bg-base-200 w-full max-w-sm shadow-sm">
         <div class="card-body items-center text-center">

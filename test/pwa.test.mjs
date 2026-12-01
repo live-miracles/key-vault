@@ -5,6 +5,11 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 import { root, stampServiceWorker } from '../build-tools/build.mjs';
+import {
+    UPDATE_REMINDER_INTERVAL_MS,
+    createUpdateReminder,
+    watchForControllerChange,
+} from '../frontend/src/pwa.ts';
 
 const frontend = path.join(root, 'frontend');
 const read = (file) => readFileSync(path.join(frontend, file), 'utf8');
@@ -105,4 +110,57 @@ test('the service worker serves the app from its own origin', async () => {
     assert.ok(handled, 'a same-origin GET is handled');
     await handled;
     assert.deepEqual(fetched, ['https://vault.example/app.js']);
+});
+
+function fakeSource(controller) {
+    const listeners = [];
+    const source = { controller, addEventListener: (_type, listener) => listeners.push(listener) };
+    return { source, fire: () => listeners.forEach((listener) => listener()) };
+}
+
+test('the first install is not an update, a replacement worker is, and only once', () => {
+    const first = fakeSource(null);
+    let firstCalls = 0;
+    watchForControllerChange(first.source, () => firstCalls++);
+    first.source.controller = {};
+    first.fire();
+    assert.equal(firstCalls, 0, 'the worker claiming a new page offers no reload');
+
+    const later = fakeSource({});
+    let laterCalls = 0;
+    watchForControllerChange(later.source, () => laterCalls++);
+    later.fire();
+    later.fire();
+    assert.equal(laterCalls, 1, 'a worker replacing the old one offers a reload once');
+});
+
+test('"Later" snoozes the update banner for an hour, then it comes back', () => {
+    let clock = 1_000;
+    const dismissers = [];
+    const reminder = createUpdateReminder(
+        (onDismiss) => dismissers.push(onDismiss),
+        () => clock,
+    );
+    reminder.check();
+    assert.equal(dismissers.length, 0, 'an up-to-date page is never reminded');
+    reminder.markStale();
+    reminder.markStale();
+    assert.equal(dismissers.length, 1, 'shown once when the page goes stale');
+    clock += UPDATE_REMINDER_INTERVAL_MS * 3;
+    reminder.check();
+    assert.equal(dismissers.length, 1, 'not stacked while it is still on screen');
+    dismissers[0]();
+    clock += UPDATE_REMINDER_INTERVAL_MS - 1;
+    reminder.check();
+    assert.equal(dismissers.length, 1, 'stays away for the full hour');
+    clock += 1;
+    reminder.check();
+    assert.equal(dismissers.length, 2, 'comes back after an hour');
+});
+
+test('the page has the update banner the script shows', () => {
+    const html = read('index.html');
+    for (const id of ['update-banner', 'update-reload-btn', 'update-later-btn']) {
+        assert.match(html, new RegExp(`id="${id}"`));
+    }
 });

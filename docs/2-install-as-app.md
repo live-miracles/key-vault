@@ -27,7 +27,7 @@ To remove it, uninstall it like any other app, or open the app's window menu (â‹
 - It opens in its own window, with the Key Vault icon and a title bar that matches the page (dark by default).
 - It opens quickly, because the page's code is kept on your device between visits.
 - It is **not an offline tool.** Destinations and their status are fetched live every time, and are never stored on your device. Without a connection the window opens but cannot load events, and shows an error. This is on purpose: a stale "Live" is worse than no answer.
-- Updates need nothing from you. The newest version is fetched the next time you open it online.
+- Updates need almost nothing from you. The newest version is fetched in the background. If you have the app open when one arrives, a banner says "A new version of Key Vault is ready"; choose **Reload** to switch to it, or **Later** to carry on (it asks again after an hour). It never reloads by itself, so a destination you are typing is not lost.
 
 ## If the install button does not appear
 
@@ -40,15 +40,17 @@ To remove it, uninstall it like any other app, or open the app's window menu (â‹
 
 The pieces, all under `frontend/`:
 
-| File                   | What it does                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `manifest.webmanifest` | Name, icons, colours, `display: standalone`. Paths are relative, so it works under any address.                    |
-| `sw.js`                | The service worker. Caches only the page shell and the hashed code chunks of the site's own origin.                |
-| `src/pwa.ts`           | Registers the service worker. The build turns it off for `npm run dev`, where a cached page would hide your edits. |
-| `icons/`               | 192 and 512 px icons, a maskable 512 px icon (full-bleed, for Android's shapes) and the iOS touch icon.            |
+| File                   | What it does                                                                                               |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `manifest.webmanifest` | Name, icons, colours, `display: standalone`. Paths are relative, so it works under any address.            |
+| `sw.js`                | The service worker. Caches only the page shell and the hashed code chunks of the site's own origin.        |
+| `src/pwa.ts`           | Registers the service worker and shows the "new version" banner. The build turns it off for `npm run dev`. |
+| `icons/`               | 192 and 512 px icons, a maskable 512 px icon (full-bleed, for Android's shapes) and the iOS touch icon.    |
 
 What the service worker will not touch is the part that matters for a site that handles stream keys. It ignores everything that is not a same-origin `GET`. The calls to Supabase go to another origin, and the save and sign-in calls are not `GET`s, so tokens, keys, status and anything typed are never cached. `test/pwa.test.mjs` runs the real worker and checks this.
 
 `build-tools/build.mjs` writes the build id (the Vercel commit, or the time) into `sw.js`, so every deploy has its own cache and the old one is deleted when the new worker takes over. `vercel.json` serves `sw.js` and the manifest with `Cache-Control: no-cache`, so a deploy reaches browsers promptly.
+
+The new worker activates at once (`skipWaiting` and `clients.claim`), but a page that is already open keeps its old scripts. `pwa.ts` sees the hand-over (`controllerchange` on a page that already had a worker; the first install is ignored) and shows `#update-banner` from `index.html`. **Later** hides it for an hour (`UPDATE_REMINDER_INTERVAL_MS`). An installed phone app is often only suspended, so coming back to the foreground also asks the browser to check for a new `sw.js`, at most every 15 minutes.
 
 To check it, run `npm run build:demo`, serve `dist/` over `http://localhost`, and open **Application** in Chrome's developer tools: **Manifest** should show no errors and **Service workers** should show the worker as activated.

@@ -11,17 +11,23 @@
     "build": "node build-tools/build.mjs real",
     "build:demo": "node build-tools/build.mjs demo",
     "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p supabase/functions/_shared/tsconfig.json",
-    "test": "node test/run-tests.mjs",
-    "test:db": "node test/migrations-db-check.mjs",
-    "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "test": "node --test \"**/*.test.ts\" \"**/*.test.mjs\"",
+    "test:db": "node build-tools/migrations-db-check.mjs",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "oxlint",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@tailwindcss/cli": "^4.2.1",
     "@tailwindcss/typography": "^0.5.19",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "prettier": "^3.8.1",
-    "prettier-plugin-tailwindcss": "^0.7.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.2",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "supabase": "^2.122.1",
     "tailwindcss": "^4.2.1",
     "typescript": "^5.9.3"
@@ -32,6 +38,17 @@
   "overrides": {
     "@tailwindcss/typography": {
       "postcss-selector-parser": "6.1.5"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "@parcel/watcher": false
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": "^11.20.0",
+      "onFail": "error"
     }
   }
 }

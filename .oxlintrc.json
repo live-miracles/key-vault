@@ -1,0 +1,68 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "promise",
+    "node"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "node_modules/**",
+    "frontend/output.css",
+    ".claude/**",
+    ".agents/**"
+  ],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+
+    // Off: style, not bugs.
+    "promise/always-return": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "eslint/no-underscore-dangle": "off",
+    // Off: DOM event targets, query results and saved JSON arrive loosely typed
+    // and are narrowed by assertion on purpose.
+    "typescript/no-unsafe-type-assertion": "off",
+    // Off: side-effect imports (such as the theme setup) are deliberate.
+    "import/no-unassigned-import": "off",
+    // Off: `then` is a domain word here (the state "then" versus "now" in the
+    // history views), not a promise-like method.
+    "unicorn/no-thenable": "off",
+    // Off: `String(value ?? "")` on an unknown input is a deliberate coercion
+    // of untrusted values to text.
+    "typescript/no-base-to-string": "off",
+    // Off: stripping control characters from untrusted text is the point of
+    // the regular expression.
+    "eslint/no-control-regex": "off",
+    // Off: `$<HTMLInputElement>("#id")` is the one place a DOM query is typed
+    // by the caller, on purpose.
+    "typescript/no-unnecessary-type-parameters": "off",
+    // Off: values that came in as JSON are coerced on purpose (`String(x ?? "")`)
+    // even where the declared type already says string.
+    "typescript/no-unnecessary-type-conversion": "off",
+    // Off: `return hideTip()` (returning a void call) is the early-exit style
+    // used across the UI handlers.
+    "typescript/consistent-return": "off"
+  },
+  "overrides": [
+    {
+      // node:test's test() returns a promise the runner awaits itself.
+      "files": ["**/*.test.ts", "**/*.test.mjs"],
+      "rules": {
+        "typescript/no-floating-promises": "off"
+      }
+    }
+  ]
+}

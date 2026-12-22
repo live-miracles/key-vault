@@ -118,13 +118,13 @@ function renderRoleEditRow(role: {
 function renderRoleRow(r: RoleItem, isCurrentUser: boolean) {
   const you = isCurrentUser ? '<span class="role-you">(you)</span>' : "";
   const rowActions = r.pending
-    ? '<span class="loading loading-dots loading-xs" title="Saving"></span>'
+    ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
     : r.canChange
       ? `
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-accent" title="Change role" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm text-accent" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
                     ${iconSvg("pen")}
                 </button>
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-error" title="Remove" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
                     ${iconSvg("trash")}
                 </button>
             `

@@ -1517,7 +1517,8 @@
    then its own inputs), on the right the streams of the input chosen. */
 /* The page never scrolls: the top and bottom bars and the left column stay where they are.
    #key-table fills the space between the bars, and only the lists inside it scroll (the
-   destination cards, the inputs, and in the compare view the version and the timeline). */
+   destination cards, the inputs, and in the compare view the version and the timeline). On a
+   phone the left column has no room to stay put, so the whole event view scrolls instead. */
 #key-table {
   @apply flex min-h-0 flex-1 flex-col overflow-hidden;
 }
@@ -1601,6 +1602,27 @@
 }
 .event-main > #key-cards {
   @apply min-h-0 shrink flex-1 overflow-y-auto;
+}
+
+/* On a phone the event card, the inputs, search and the add buttons would take half the screen if
+   they stayed pinned above the cards. So there the whole event view scrolls as one page, and only
+   the top and bottom bars stay. The scrollbar sits at the page's edge, like the cards' did. */
+@media (max-width: 767px) {
+  .event-layout {
+    overflow-y: auto;
+    margin-right: -0.75rem;
+    padding-right: 0.75rem;
+  }
+  .event-side,
+  .event-main {
+    flex: none;
+  }
+  .event-main > #key-cards {
+    flex: none;
+    overflow-y: visible;
+    margin-right: 0;
+    padding-right: 0;
+  }
 }
 
 /* One input of the list: the button that picks it, and (for the event's admins) rename and
@@ -1790,6 +1812,14 @@
 .dest-card-name {
   @apply min-w-0 flex-1 truncate text-sm font-semibold;
 }
+/* With a watch link the name is the link: it turns to the accent color and underlines on hover
+   or focus, and a small arrow says it opens in a new tab. */
+.dest-card-name-link {
+  @apply hover:text-accent focus-visible:text-accent inline-flex max-w-full items-center gap-1 hover:underline focus-visible:underline;
+}
+.dest-card-name-link svg {
+  @apply text-ink-subtle;
+}
 /* Keep the small icon buttons from making the head row taller than its text. */
 .dest-card .btn-xs {
   @apply size-6 min-h-0 p-0;
@@ -1851,9 +1881,6 @@
 }
 .dest-link-name {
   @apply text-ink-muted text-xs font-medium underline decoration-dotted underline-offset-4;
-}
-.dest-watch {
-  @apply border-hairline-strong text-accent hover:bg-surface-3 inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium whitespace-nowrap no-underline;
 }
 .dest-card-remarks {
   @apply text-ink-muted truncate text-xs;
@@ -1924,7 +1951,7 @@ dest-card-edit {
     @apply px-2;
   }
 
-  #key-cards {
+  .event-layout {
     margin-right: -0.5rem;
     padding-right: 0.5rem;
   }
@@ -1984,9 +2011,6 @@ dest-card-edit {
   #role-context-menu .menu li > * {
     min-height: 2.75rem;
     align-items: center;
-  }
-  .dest-watch {
-    @apply h-10 px-3;
   }
   .dest-link-name {
     @apply py-2;

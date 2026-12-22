@@ -47,7 +47,7 @@ export function adminRowsHtml(current: AdminList): {
     // Removing yourself would leave you locked out of this dialog, so the server refuses it.
     const remove = isMe(admin.email)
       ? ""
-      : `<button type="button" class="btn btn-ghost btn-square btn-sm text-error" title="Remove" aria-label="Remove ${escapeHtml(admin.email)}" data-action="remove-admin">${iconSvg("trash")}</button>`;
+      : `<button type="button" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Remove ${escapeHtml(admin.email)}" data-action="remove-admin">${iconSvg("trash")}</button>`;
     return `
         <li class="admin-row" data-admin-id="${escapeHtml(admin.id)}">
             ${avatar(admin.email)}

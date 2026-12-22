@@ -94,7 +94,7 @@ function operationHtml(
   );
   if (!isLive(operation.event) || accessOnly)
     return `<div class="history-row">${inner}</div>`;
-  return `<button type="button" class="history-row history-row-link" data-action="open-compare" data-event-id="${escapeHtml(operation.event ?? "")}" data-change="${operation.version}" title="See ${escapeHtml(operation.eventName || "the event")} right after this change">${inner}</button>`;
+  return `<button type="button" class="history-row history-row-link" data-action="open-compare" data-event-id="${escapeHtml(operation.event ?? "")}" data-change="${operation.version}">${inner}</button>`;
 }
 
 export function lineHtml(

@@ -116,10 +116,14 @@ ${dot.from}`
   return `<span class="dest-link">${dotHtml}<span class="dest-link-name ${duplicate ? "text-error" : ""}" title="${escapeHtml(title)}">${escapeHtml(label)}</span>${copy}</span>`;
 }
 
-// The viewers' web page for the stream: a button that opens it in a new tab.
-function renderWatchButton(href: string): string {
-  if (!href) return "";
-  return `<a href="${escapeHtml(href)}" class="dest-watch" target="_blank" rel="noopener noreferrer" title="Open the watch link in a new tab">Watch ${iconSvg("external", "h-3 w-3")}</a>`;
+// The card's name. With a watch link (the viewers' web page for the stream) the name is that
+// link and opens it in a new tab, so there is no separate Watch button; without one it is text.
+function renderCardName(key: KeyItem, watchUrl: string): string {
+  const name = escapeHtml(key.name || "(unnamed)");
+  if (!watchUrl) {
+    return `<h4 class="dest-card-name" title="${escapeHtml(key.name)}">${name}</h4>`;
+  }
+  return `<h4 class="dest-card-name"><a href="${escapeHtml(watchUrl)}" class="dest-card-name-link" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(`${key.name || "(unnamed)"}, watch link, opens in a new tab`)}"><span class="truncate">${name}</span>${iconSvg("external", "h-3 w-3 shrink-0")}</a></h4>`;
 }
 
 // The coloured label that starts a card: Live, Unstable, Problem, Not set up yet...
@@ -225,14 +229,14 @@ export function renderCard(
     ? null
     : describeKeyNote(key, report, nowMs, inputName(data, key.input));
   const actions = isPending
-    ? '<span class="loading loading-dots loading-xs" title="Saving"></span>'
+    ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
     : key.canChange
       ? `
                     <div class="flex justify-center gap-1">
-                        <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" title="Edit" aria-label="Edit key" data-action="edit-key-by-id">
+                        <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" aria-label="Edit key" data-action="edit-key-by-id">
                             ${iconSvg("pen")}
                         </button>
-                        <button type="button" class="btn btn-ghost btn-square btn-xs text-error" title="Delete" aria-label="Delete key" data-action="delete-key-by-id">
+                        <button type="button" class="btn btn-ghost btn-square btn-xs text-error" aria-label="Delete key" data-action="delete-key-by-id">
                             ${iconSvg("trash")}
                         </button>
                     </div>
@@ -246,7 +250,7 @@ export function renderCard(
   const clashing = (label: "Main" | "Backup") =>
     clashes.some((clash) => clash.labels.includes(label));
   // One line of links: "Main" and "Backup" are just words (hover for the address), each with
-  // its copy button; the watch link is a button that opens it in a new tab.
+  // its copy button; the watch link is the card's name, up in the head.
   const linksHtml = [
     renderLinkChip({
       label: "Main",
@@ -262,7 +266,6 @@ export function renderCard(
       disabled: isPending,
       dot: isPending ? null : describeSide(key, "backup", report, nowMs),
     }),
-    renderWatchButton(safeUrl(key.link)),
   ].join("");
   // The "more" button opens the menu that copies the name, or a link for bunryu.
   const moreButton = isPending
@@ -273,7 +276,7 @@ export function renderCard(
                     <div class="dest-card-head">
                         ${keyStatusPillHtml(note, isPending)}
                         ${platformLogoHtml(key.platform)}
-                        <h4 class="dest-card-name" title="${escapeHtml(key.name)}">${escapeHtml(key.name || "(unnamed)")}</h4>
+                        ${renderCardName(key, safeUrl(key.link))}
                         ${moreButton}
                     </div>
                     ${keyNoteTextHtml(note)}

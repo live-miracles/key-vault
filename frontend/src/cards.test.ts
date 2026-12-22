@@ -131,9 +131,18 @@ test("a card shows the name as text, the links as words, and the tools only to t
   assert.doesNotMatch(html, />rtmp:\/\//);
   assert.match(html, /Main<\/span>/);
   assert.match(html, /Backup<\/span>/);
-  assert.match(html, /href="https:\/\/example\.test\/watch"/);
+  // The watch link is the name itself, not a separate button.
+  assert.match(
+    html,
+    /<h4 class="dest-card-name"><a href="https:\/\/example\.test\/watch"[^>]*target="_blank"[^>]*>/,
+  );
+  assert.doesNotMatch(html, /dest-watch|>Watch/);
   assert.match(html, /data-action="edit-key-by-id"/);
   assert.match(html, /data-action="show-key-menu"/);
+
+  const noLink = renderCard(key({ link: "" }), [key()], ctx());
+  assert.doesNotMatch(noLink, /<a /);
+  assert.match(noLink, /<h4 class="dest-card-name"[^>]*>YouTube &lt;Hindi&gt;/);
 
   const readOnly = renderCard(key({ canChange: false }), [key()], ctx());
   assert.doesNotMatch(readOnly, /edit-key-by-id|delete-key-by-id/);

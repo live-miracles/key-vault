@@ -43,15 +43,15 @@ export function renderInputPanel(
     // it says what to remove first.
     const tools = manage
       ? `<span class="lang-tools">
-                    <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" title="Rename this input" aria-label="Rename input ${escapeHtml(own.name)}" data-action="edit-input-by-id">${iconSvg("pen")}</button>
-                    <button type="button" class="btn btn-ghost btn-square btn-xs text-error" title="Delete this input" aria-label="Delete input ${escapeHtml(own.name)}" data-action="delete-input-by-id">${iconSvg("trash")}</button>
+                    <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" aria-label="Rename input ${escapeHtml(own.name)}" data-action="edit-input-by-id">${iconSvg("pen")}</button>
+                    <button type="button" class="btn btn-ghost btn-square btn-xs text-error" aria-label="Delete input ${escapeHtml(own.name)}" data-action="delete-input-by-id">${iconSvg("trash")}</button>
                </span>`
       : "";
     const count = isPending
-      ? '<span class="loading loading-dots loading-xs" title="Saving"></span>'
+      ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
       : `<span class="lang-item-count">${keys.length}</span>`;
     return `
-            <div class="lang-row ${active ? "lang-row-active" : ""}" data-input-id="${escapeHtml(input)}" ${manage ? 'draggable="true" title="Drag to change the order"' : ""}>
+            <div class="lang-row ${active ? "lang-row-active" : ""}" data-input-id="${escapeHtml(input)}" ${manage ? 'draggable="true"' : ""}>
                 <button type="button" class="lang-item ${active ? "lang-item-active" : ""}" data-action="select-input" data-input="${escapeHtml(input)}" aria-pressed="${active}">
                     ${inputDotHtml(input, status)}
                     <span class="lang-item-name">${inputLabelHtml(data, input)}</span>

@@ -47,7 +47,7 @@ The pieces, all under `frontend/`:
 | `src/pwa.ts`           | Registers the service worker. The build turns it off for `npm run dev`, where a cached page would hide your edits. |
 | `icons/`               | 192 and 512 px icons, a maskable 512 px icon (full-bleed, for Android's shapes) and the iOS touch icon.            |
 
-What the service worker will not touch is the part that matters for a site that handles stream keys. It ignores everything that is not a same-origin `GET`. The calls to Supabase go to another origin, and the save and sign-in calls are not `GET`s, so tokens, keys, status and anything typed are never cached. `test/pwa.test.mjs` runs the real worker and checks this.
+What the service worker will not touch is the part that matters for a site that handles stream keys. It ignores everything that is not a same-origin `GET`. The calls to Supabase go to another origin, and the save and sign-in calls are not `GET`s, so tokens, keys, status and anything typed are never cached. `build-tools/pwa.test.mjs` runs the real worker and checks this.
 
 `build-tools/build.mjs` writes the build id (the Vercel commit, or the time) into `sw.js`, so every deploy has its own cache and the old one is deleted when the new worker takes over. `vercel.json` serves `sw.js` and the manifest with `Cache-Control: no-cache`, so a deploy reaches browsers promptly.
 

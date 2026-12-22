@@ -102,7 +102,7 @@ create index changes_at_idx on public.changes (at);
 - Input order: record `reorderInputs` as one `kind: 'input'` change for each input whose
   `position` changed. The order is then part of a version and comes back with it.
 
-Extend `test/migrations-db-check.mjs` for the new table.
+Extend `build-tools/migrations-db-check.mjs` for the new table.
 
 ## Server
 
@@ -283,7 +283,7 @@ is closed.
 
 ## Docs to update
 
-- `CONTEXT.md`: add **History** and **Version** to the glossary. Change **Trash** to say that
+- `GLOSSARY.md`: add **History** and **Version** to the glossary. Change **Trash** to say that
   deleted events are brought back from History.
 - `docs/1-user-guide.md` and `README.md`: replace the "Deleted events (bin)" text with History.
 - New ADR `docs/adr/0005-history-is-a-change-log.md`, recording:
@@ -300,7 +300,7 @@ is closed.
     and `atChange: 0`;
   - `diffStates` ignoring the `updated*` fields;
   - `restoreSteps` swapping two input names.
-- `test/operations.test.mjs`:
+- `supabase/functions/_shared/operations.test.ts`:
   - each write records the right before and after, and reorder records positions;
   - non-admins are denied `getHistory`, `compareEvent` and `restoreEventVersion`;
   - a restore makes the event equal to `then`, including a destination deleted since and one
@@ -312,9 +312,9 @@ is closed.
     change older than 30 days;
   - old changes are purged;
   - a recording failure does not fail the operation.
-- `test/actions.test.mjs` and `test/demo.test.mjs`: the trash tests move to History. Seed some
+- `frontend/src/actions.test.ts` and `frontend/src/demo/demo.test.ts`: the trash tests move to History. Seed some
   history in `frontend/src/demo/demo-data.ts` so the demo shows a timeline.
-- `test/migrations-db-check.mjs`:
+- `build-tools/migrations-db-check.mjs`:
   - the table exists and RLS blocks anon;
   - `apply_event_version` rolls back fully when one step fails;
   - two inputs can swap names.

@@ -4,7 +4,7 @@ Status: accepted (2026-11-18)
 
 ## Context
 
-The first plan for the bunryu link kept a manual colour as an optional override (owners and admins, a `color_override` column). `CONTEXT.md`, `DESIGN.md` and the README later said there was no manual colour, but the column, the server checks, the form code and tests stayed behind, and the plan still listed the override as a decision.
+The first plan for the bunryu link kept a manual colour as an optional override (owners and admins, a `color_override` column). `GLOSSARY.md`, `DESIGN.md` and the README later said there was no manual colour, but the column, the server checks, the form code and tests stayed behind, and the plan still listed the override as a decision.
 
 ## Decision
 

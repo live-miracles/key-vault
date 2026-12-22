@@ -15,12 +15,17 @@ This serves the demo at `http://localhost:2837` with live reload (set `PORT` to 
 
 ```bash
 npm test              # unit tests, no database needed
-npm run typecheck     # frontend and server
-npm run format:check
+npm run typecheck     # frontend and server, tests included
+npm run lint          # oxlint, type-aware
+npm run format:check  # Biome
 npm run test:db       # applies the migrations to a throwaway Postgres in Docker (CI runs it too)
 ```
 
-CI (`.github/workflows/deploy.yml`) runs the first three, builds both the demo and the real site, and fails on any of them. Run `npm run format` before you commit.
+CI (`.github/workflows/deploy.yml`) runs all of them, builds both the demo and the real site, and fails on any of them. `npm run format` fixes formatting.
+
+`npm install` sets up a [Husky](https://typicode.github.io/husky/) pre-commit hook. It formats staged files with Biome, lints staged TypeScript with oxlint, and refuses a file that has both staged and unstaged edits (stage it in full). Tests sit beside the code they cover, as `*.test.ts`. The rules a change is reviewed against are in `CODING_STANDARDS.md`.
+
+The browser code targets ES2023, so it needs a recent browser: Chrome or Edge 110, Safari 16 or Firefox 115 or newer. The target is set in `build-tools/build.mjs` and the two `tsconfig.json` files.
 
 Use Node 26, the version in `.nvmrc` (CI reads the same file). With [fnm](https://github.com/Schniz/fnm), run `fnm use` in the repository, or `fnm install` the first time. Tests need a Node that can load `.ts` files; some Linux distributions ship a Node without TypeScript support, and the tests fail on the first import.
 
@@ -38,7 +43,8 @@ KEY_VAULT_SUPABASE_URL=https://<project-ref>.supabase.co KEY_VAULT_SUPABASE_PUBL
 ├── frontend/
 │   ├── src/             # Browser code: ES modules, one entry (main.ts)
 │   │   ├── demo/        # The demo's seed data and its in-browser backend
-│   │   └── *.ts         # Pure modules (status wording, search, cards, model) and the screens
+│   │   └── *.ts         # Pure modules (status wording, search, cards, model) and the screens,
+│   │                    #   each with its *.test.ts beside it
 │   ├── icons/           # App icons for the install (PWA) and the iOS home screen
 │   ├── index.html       # HTML shell
 │   ├── input.css        # Tailwind CSS source and the theme
@@ -52,9 +58,11 @@ KEY_VAULT_SUPABASE_URL=https://<project-ref>.supabase.co KEY_VAULT_SUPABASE_PUBL
 │       └── _shared/     # The rules, shared with the browser where it makes sense:
 │                        #   platforms.ts (where a destination can go), access.ts (who may do what),
 │                        #   operations.ts (the operations, over a Store), status.ts, types.ts
-├── build-tools/         # build.mjs (esbuild, demo and real modes) and dev.mjs (dev server)
-├── docs/                # These pages, plus adr/ (decisions) and images/
-└── test/                # Unit tests; migrations-db-check.mjs needs Docker
+├── build-tools/         # build.mjs (esbuild, demo and real modes), dev.mjs (dev server),
+│                        #   migrations-db-check.mjs (needs Docker)
+├── scripts/             # Git hook helpers
+├── skills/              # Agent skills (also reached as .claude/skills and .agents/skills)
+└── docs/                # These pages, plus adr/ (decisions) and images/
 ```
 
 ## Where the rules live
@@ -65,8 +73,9 @@ The rules are written once and used by both the form and the server, so a wrong 
 2. A status is never set by hand: it is derived from bunryu's report (`0002`).
 3. The server decides who may do what, and sends the answer with the data (`0003`).
 4. The demo runs the real operations, not a copy of them (`0004`).
+5. History is a change log, and a restore goes back to a whole version (`0005`).
 
-`CONTEXT.md` explains why the app exists and defines its terms (input, destination, status). `DESIGN.md` covers the look and the wording rules for each audience.
+`GLOSSARY.md` explains why the app exists and defines its terms (input, destination, status). `DESIGN.md` covers the look and the wording rules for each audience.
 
 ## Contributing
 

@@ -100,7 +100,7 @@ These keep the properties above true. Follow them in every change.
 - **Escape all dynamic text** with `escapeHtml` and open links only through `safeUrl`. Add no inline script, inline style, `eval` or third-party script: the Content-Security-Policy forbids them. A new external host needs a deliberate change to `vercel.json`.
 - **Validate every field on the server** with a length limit, and take roles, platforms and kinds from fixed lists. Keep the destination rules in the shared module, so the form and the server cannot disagree.
 - **Record every write** in the change history, and keep it out of the browser's reach.
-- **Run the checks** (`npm test`, `npm run typecheck`, `npm run format:check`, and `npm run test:db` for database changes) before you push. Without Docker on your machine, GitHub Actions runs `npm run test:db` on every push and pull request.
+- **Run the checks** (`npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm run test:db` for database changes) before you push. Without Docker on your machine, GitHub Actions runs `npm run test:db` on every push and pull request.
 
 ## Reporting a problem
 

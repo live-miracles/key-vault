@@ -1,5 +1,31 @@
 # Repository Instructions
 
+## Repo skills
+
+Skills live in `skills/` and are shared with Claude Code and Codex through the symlinks `.claude/skills` and `.agents/skills`; add new ones there, not in a tool folder.
+
+- `screenshots` - screenshots of the demo in the dark and light themes (whole page, one element or a zoomed crop), to show a UI change or refresh `docs/images`.
+
+## Code map
+
+Navigation only; correct an entry when a change makes it stale, and add one only for a new module. Terms follow `GLOSSARY.md`.
+
+- `supabase/functions/_shared/` - the server's rules, shared with the browser where that makes sense. `platforms.ts` owns where a destination can go. `access.ts` decides who may do what. `operations.ts` is every operation the browser calls, over a `Store` (`supabase-store.ts` for Postgres, `memory-store.ts` for tests and the demo). `status.ts` reads bunryu's heartbeat and derives each destination's status. `history.ts` rebuilds an earlier version of an event from the change log. `identity.ts` says who is calling, `secrets.ts` holds the one secret, `link-hash.ts` is the hash shared with bunryu, `http.ts` turns a failure into an HTTP answer, `types.ts` holds the shared shapes.
+- `supabase/functions/api/` and `ingest/` - the two Edge Functions: `POST /api/<operation>` for the browser, and where bunryu reports its heartbeats. `supabase/migrations/` is the schema.
+- `frontend/src/main.ts` - the page's entry point. `app.ts` creates the data store (`store.ts`) and the actions (`actions.ts`) every screen shares. `auth.ts` and `api-client.ts` are the real backend; `demo/` is the demo's, running the real operations in the browser.
+- `frontend/src/` screens: `events.ts` (event bar and card), `destinations.ts` and `destination-form.ts` (the cards and the add/edit dialog), `inputs.ts` and `overview.ts` (the input list), `roles.ts` (Share), `admins.ts`, `history.ts` and `compare.ts`, `bunryu.ts` and `controls.ts` (the corner controls).
+- `frontend/src/` DOM-free modules: `model.ts`, `cards.ts`, `search.ts`, `status-wording.ts`, `format.ts`, `history-format.ts`, `platform-guides.ts`, `html.ts`. `route.ts` keeps the open event and input in the address.
+- `build-tools/` - `build.mjs` (esbuild, demo and real modes), `dev.mjs` (the dev server) and `migrations-db-check.mjs` (the Docker database check).
+- `docs/` - user, setup, development, bunryu-contract and security docs, indexed in `docs/README.md`; decisions in `docs/adr/`.
+
+## Coding standards
+
+Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before writing code, tests or docs.
+
+## Before committing
+
+Run `npm test` and make sure it passes before every commit. The pre-commit hook formats staged files with Biome, lints staged TypeScript with oxlint, and refuses a file that has both staged and unstaged edits: stage it in full. CI also runs `npm run format:check`, `npm run lint` and `npm run typecheck`; if formatting fails, run `npm run format`.
+
 ## Production link stays private
 
 - Never add the production URL of this app (our own Vercel deployment) anywhere on GitHub: not in the README, docs, issues, pull requests, commit messages or the repository's "Website" (homepage) setting. It is the media team's private link; anyone who clones this repository deploys their own and must not be pointed at ours. Use placeholders such as `https://your-app.vercel.app`.
@@ -23,6 +49,6 @@ Default five-label vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, 
 
 ### Domain docs
 
-Single-context: one `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-`CONTEXT.md` says why the app exists and who uses it. In short: a non-technical media team adds every stream destination here, and bunryu reports each output's live status back. Editor-facing screens must stop wrong links being entered and must show, in plain words, whether each destination is working and what to try if not. Admin screens can stay technical (see `DESIGN.md`, "Who it is for").
+`GLOSSARY.md` says why the app exists and who uses it. In short: a non-technical media team adds every stream destination here, and bunryu reports each output's live status back. Editor-facing screens must stop wrong links being entered and must show, in plain words, whether each destination is working and what to try if not. Admin screens can stay technical (see `DESIGN.md`, "Who it is for").

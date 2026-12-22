@@ -1815,6 +1815,8 @@ dest-card-edit {
 /* The tip bubble, for hover, focus and touch alike (see tips.ts). */
 .tap-tip {
   @apply bg-surface-3 text-ink-muted border-hairline-strong pointer-events-none fixed z-[1000] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border px-3 py-2 text-sm leading-snug whitespace-pre-line shadow-lg;
+  /* An address has no spaces to break at, so it breaks anywhere instead of running out. */
+  overflow-wrap: anywhere;
 }
 
 /* The top bar, on every screen size: the name, bunryu's state, History and Admins, theme, refresh

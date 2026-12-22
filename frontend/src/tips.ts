@@ -75,6 +75,10 @@ function showTip(elem: HTMLElement) {
   bubble.className = "tap-tip";
   bubble.setAttribute("role", "status");
   bubble.textContent = text;
+  // Measured from the corner, so its width is the most it can be and not what is left of the
+  // window to the right of where it happens to start.
+  bubble.style.left = "0";
+  bubble.style.top = "0";
   // Inside the open dialog if there is one, or it would sit behind the dialog's backdrop.
   (elem.closest("dialog[open]") ?? document.body).append(bubble);
   owner = elem;

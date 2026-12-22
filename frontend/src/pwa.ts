@@ -4,7 +4,9 @@
 //
 // The worker activates a new version straight away, but a page that is already open keeps running
 // the old scripts. This notices that hand-over and offers a reload instead of reloading by itself,
-// which could throw away a destination someone is half way through typing.
+// which could throw away a destination someone is half way through typing. The top bar’s Refresh
+// button is the other way to get there: it asks for a newer version itself, and reloads the whole
+// page when one is ready.
 
 declare const __KEY_VAULT_SERVICE_WORKER__: boolean;
 
@@ -48,6 +50,9 @@ export interface UpdateReminder {
   // Show the banner again if the page is stale, it is not already on screen and the snooze after
   // the last "Later" has run out.
   check(): void;
+  isStale(): boolean;
+  // Resolves true as soon as the page is known to be stale, or false after `ms`.
+  whenStale(ms: number): Promise<boolean>;
 }
 
 export function createUpdateReminder(
@@ -56,6 +61,7 @@ export function createUpdateReminder(
   intervalMs: number = UPDATE_REMINDER_INTERVAL_MS,
 ): UpdateReminder {
   let stale = false;
+  const waiting: Array<() => void> = [];
   // Infinity while the banner is on screen, so it is not shown twice; a real time once the
   // person has dismissed it.
   let dueAt = Infinity;
@@ -69,12 +75,64 @@ export function createUpdateReminder(
     markStale() {
       if (stale) return;
       stale = true;
+      for (const resolve of waiting.splice(0)) resolve();
       present();
     },
     check() {
       if (stale && now() >= dueAt) present();
     },
+    isStale: () => stale,
+    whenStale(ms) {
+      if (stale) return Promise.resolve(true);
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(false), ms);
+        waiting.push(() => {
+          clearTimeout(timer);
+          resolve(true);
+        });
+      });
+    },
   };
+}
+
+// The part of ServiceWorkerRegistration this needs, so tests can fake it.
+export interface UpdateCheckSource {
+  readonly installing: unknown;
+  readonly waiting: unknown;
+  update(): Promise<unknown>;
+}
+
+// How long to wait for a newer version to take over once the browser has found it.
+export const TAKEOVER_WAIT_MS = 5000;
+
+// Whether a newer version of the app is ready to load: one that already took over this page, or
+// one the browser finds when asked now and that takes over within `waitMs`. False when there is
+// none, or when it cannot be checked (offline).
+export async function newVersionReady(
+  reminder: Pick<UpdateReminder, "isStale" | "whenStale">,
+  registration: UpdateCheckSource,
+  waitMs: number = TAKEOVER_WAIT_MS,
+): Promise<boolean> {
+  if (reminder.isStale()) return true;
+  try {
+    await registration.update();
+  } catch {
+    return false;
+  }
+  if (reminder.isStale()) return true;
+  if (!registration.installing && !registration.waiting) return false;
+  return reminder.whenStale(waitMs);
+}
+
+let versionCheck: (() => Promise<boolean>) | null = null;
+
+// Reloads the whole page if a newer version of the app is ready, and says whether it did. False
+// at once in `npm run dev` and in a browser with no service worker, where there is no version to
+// move to.
+export async function reloadForNewVersion(): Promise<boolean> {
+  if (!versionCheck || !(await versionCheck())) return false;
+  window.location.reload();
+  return true;
 }
 
 // The banner is in index.html (#update-banner). Reload is the person's choice, never automatic.
@@ -110,6 +168,7 @@ export function registerServiceWorker(): void {
     container
       .register("./sw.js")
       .then((registration) => {
+        versionCheck = () => newVersionReady(reminder, registration);
         let lastCheck = Date.now();
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState !== "visible") return;

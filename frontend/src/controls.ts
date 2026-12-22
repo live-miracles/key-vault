@@ -2,6 +2,7 @@
 
 import { app } from "./app.ts";
 import { $ } from "./dom.ts";
+import { reloadForNewVersion } from "./pwa.ts";
 
 // The account menu: who is signed in, and Sign out. It opens downward from the top bar, and
 // closes on any click elsewhere or on Escape.
@@ -36,6 +37,8 @@ export function initControls() {
   });
 }
 
+// Refreshes the data, and reloads the whole page instead when a newer version of the app is
+// ready, so one press also brings the new scripts and styles.
 export async function refreshDataBtn() {
   const button = $<HTMLButtonElement>("#refresh-data-btn");
   const cards = $("#key-cards");
@@ -43,7 +46,11 @@ export async function refreshDataBtn() {
   cards.classList.add("key-rows-refreshing");
   cards.setAttribute("aria-busy", "true");
   try {
-    await Promise.all([app.refresh(), app.refreshStatus()]);
+    await Promise.all([
+      reloadForNewVersion(),
+      app.refresh(),
+      app.refreshStatus(),
+    ]);
   } finally {
     cards.classList.remove("key-rows-refreshing");
     cards.removeAttribute("aria-busy");

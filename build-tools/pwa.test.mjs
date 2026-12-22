@@ -8,6 +8,7 @@ import { root, stampServiceWorker } from "./build.mjs";
 import {
   UPDATE_REMINDER_INTERVAL_MS,
   createUpdateReminder,
+  newVersionReady,
   watchForControllerChange,
 } from "../frontend/src/pwa.ts";
 
@@ -178,6 +179,57 @@ test('"Later" snoozes the update banner for an hour, then it comes back', () => 
   clock += 1;
   reminder.check();
   assert.equal(dismissers.length, 2, "comes back after an hour");
+});
+
+// A registration whose update() runs `onUpdate`, which may start an install.
+function fakeRegistration(onUpdate = () => {}) {
+  const registration = {
+    installing: null,
+    waiting: null,
+    update: async () => onUpdate(registration),
+  };
+  return registration;
+}
+
+test("a page that already has a newer version asks for no check", async () => {
+  const reminder = createUpdateReminder(() => {});
+  reminder.markStale();
+  const registration = fakeRegistration(() => assert.fail("no check needed"));
+  assert.equal(await newVersionReady(reminder, registration, 10), true);
+});
+
+test("a newer version found when asked, and taking over in time, is ready", async () => {
+  const reminder = createUpdateReminder(() => {});
+  const registration = fakeRegistration((reg) => {
+    reg.installing = {};
+    setTimeout(() => reminder.markStale(), 1);
+  });
+  assert.equal(await newVersionReady(reminder, registration, 1000), true);
+});
+
+test("a newer version that takes over while the check runs is ready", async () => {
+  const reminder = createUpdateReminder(() => {});
+  const registration = fakeRegistration(() => reminder.markStale());
+  assert.equal(await newVersionReady(reminder, registration, 10), true);
+});
+
+test("a newer version that does not take over in time is not ready", async () => {
+  const reminder = createUpdateReminder(() => {});
+  const registration = fakeRegistration((reg) => {
+    reg.waiting = {};
+  });
+  assert.equal(await newVersionReady(reminder, registration, 5), false);
+});
+
+test("no newer version, or a check that fails offline, is not ready", async () => {
+  const reminder = createUpdateReminder(() => {});
+  assert.equal(await newVersionReady(reminder, fakeRegistration(), 5), false);
+  const offline = {
+    installing: null,
+    waiting: null,
+    update: () => Promise.reject(new TypeError("Failed to fetch")),
+  };
+  assert.equal(await newVersionReady(reminder, offline, 5), false);
 });
 
 test("the page has the update banner the script shows", () => {

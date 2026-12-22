@@ -13,7 +13,7 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 2. **Shoot.** From the repo root:
 
    ```
-   PLAYWRIGHT_CORE_DIR=<scratchpad>/pw node .claude/skills/screenshots/shoot.mjs --out <scratchpad>/shots --name dashboard
+   PLAYWRIGHT_CORE_DIR=<scratchpad>/pw node skills/screenshots/shoot.mjs --out <scratchpad>/shots --name dashboard
    ```
 
    It prints the path of each PNG. Done when both themes are written.

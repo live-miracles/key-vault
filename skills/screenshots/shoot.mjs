@@ -119,18 +119,18 @@ function findChrome() {
 }
 
 // The demo dev server, in its own process group so the whole tree stops together.
-async function startDemo(port) {
+async function startDemo(demoPort) {
   const repo = path.resolve(import.meta.dirname, "..", "..", "..");
   const child = spawn("npm", ["run", "dev"], {
     cwd: repo,
-    env: { ...process.env, PORT: String(port) },
+    env: { ...process.env, PORT: String(demoPort) },
     detached: true,
     stdio: "ignore",
   });
   const deadline = Date.now() + 45000;
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/`);
+      const response = await fetch(`http://127.0.0.1:${demoPort}/`);
       if (response.ok) return child;
     } catch {
       // Not up yet.
@@ -138,7 +138,7 @@ async function startDemo(port) {
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
   stopServer(child);
-  fail(`The demo did not start on port ${port} within 45 seconds.`);
+  fail(`The demo did not start on port ${demoPort} within 45 seconds.`);
 }
 
 function stopServer(child) {

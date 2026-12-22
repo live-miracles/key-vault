@@ -165,7 +165,7 @@ export function esbuildOptions({
     outdir,
     chunkNames: "chunks/[name]-[hash]",
     platform: "browser",
-    target: "es2022",
+    target: "es2023",
     minify,
     legalComments: "none",
     // The other mode's code sits in a branch the build removes; esbuild would still bundle

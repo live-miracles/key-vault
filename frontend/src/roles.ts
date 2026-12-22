@@ -117,7 +117,7 @@ function renderRoleEditRow(role: {
 
 function renderRoleRow(r: RoleItem, isCurrentUser: boolean) {
   const you = isCurrentUser ? '<span class="role-you">(you)</span>' : "";
-  const actions = r.pending
+  const rowActions = r.pending
     ? '<span class="loading loading-dots loading-xs" title="Saving"></span>'
     : r.canChange
       ? `
@@ -142,7 +142,7 @@ function renderRoleRow(r: RoleItem, isCurrentUser: boolean) {
                     <span>${roleInputLabel(r.input)}</span>
                 </span>
             </div>
-            <div class="role-actions">${actions}</div>
+            <div class="role-actions">${rowActions}</div>
         </li>
     `;
 }
@@ -177,7 +177,7 @@ export function renderRoleTable() {
   const { data } = app;
   const roles = data.roles
     .filter((r) => r.event === id)
-    .sort((a, b) => compareRoles(a, b));
+    .toSorted((a, b) => compareRoles(a, b));
 
   const rows = [
     ...data.everyEvent.map((p) =>
@@ -224,7 +224,7 @@ export function renderRoleTable() {
   )?.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    const save = $<HTMLElement>(
+    const save = $(
       '#role-rows [data-editing] [data-action="save-role-inline"]',
     );
     if (save) void saveRoleInline(save);

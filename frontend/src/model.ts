@@ -49,7 +49,9 @@ export function inputsOf(
       (input) =>
         input.id && input.name && (!eventId || input.event === eventId),
     )
-    .sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+    .toSorted(
+      (a, b) => a.position - b.position || a.name.localeCompare(b.name),
+    );
 }
 
 export function inputName(
@@ -82,7 +84,7 @@ export function eventKeysOf(
 ): KeyItem[] {
   return data.keys
     .filter((k) => k.event === eventId)
-    .sort(
+    .toSorted(
       (a, b) =>
         inputPosition(data, a.input) - inputPosition(data, b.input) ||
         inputName(data, a.input).localeCompare(inputName(data, b.input)),

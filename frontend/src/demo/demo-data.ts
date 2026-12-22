@@ -442,7 +442,7 @@ export async function buildDemoState(
     },
   ];
   const changes: ChangeRow[] = entries
-    .sort((a, b) => b.ago - a.ago)
+    .toSorted((a, b) => b.ago - a.ago)
     .map((entry, index) => ({
       id: index + 1,
       at: new Date(nowMs - entry.ago).toISOString(),

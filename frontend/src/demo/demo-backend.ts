@@ -5,7 +5,6 @@ import { createMemoryStore } from "../../../supabase/functions/_shared/memory-st
 import type { MemoryStore } from "../../../supabase/functions/_shared/memory-store.ts";
 import { operations } from "../../../supabase/functions/_shared/operations.ts";
 import type { Context } from "../../../supabase/functions/_shared/operations.ts";
-import type { OperationName } from "../../../supabase/functions/_shared/types.ts";
 import { operationNames } from "../api-client.ts";
 import type { Backend } from "../api-client.ts";
 import {
@@ -23,11 +22,11 @@ export function backendFromOperations(
   const backend: Record<string, (input?: unknown) => Promise<unknown>> = {};
   for (const name of operationNames()) {
     backend[name] = (input) =>
-      (
-        operations[name as OperationName] as (
-          ...args: unknown[]
-        ) => Promise<unknown>
-      )(store, context(), input);
+      (operations[name] as (...args: unknown[]) => Promise<unknown>)(
+        store,
+        context(),
+        input,
+      );
   }
   return backend as Backend;
 }

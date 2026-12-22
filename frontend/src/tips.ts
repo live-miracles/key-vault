@@ -61,7 +61,7 @@ export function initTips() {
     // A mouse or a pen already gets the browser's own tip on hover, so a click from one must
     // not add a second. This is decided per click, not per device: a laptop with a touch
     // screen has both. A finger (or the keyboard, which has no hover) gets the bubble.
-    const pointer = (event as PointerEvent).pointerType;
+    const pointer = event.pointerType;
     if (pointer === "mouse" || pointer === "pen") return hideTip();
     const elem = tipOwner(event.target);
     if (!elem) return hideTip();

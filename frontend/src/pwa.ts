@@ -5,12 +5,11 @@ declare const __KEY_VAULT_SERVICE_WORKER__: boolean;
 
 export function registerServiceWorker(): void {
   if (!__KEY_VAULT_SERVICE_WORKER__ || !("serviceWorker" in navigator)) return;
-  const register = () =>
-    navigator.serviceWorker
-      .register("./sw.js")
-      .catch((error) =>
-        console.warn("The app could not be made installable:", error),
-      );
+  const register = () => {
+    navigator.serviceWorker.register("./sw.js").catch((error: unknown) => {
+      console.warn("The app could not be made installable:", error);
+    });
+  };
   if (document.readyState === "complete") register();
   else window.addEventListener("load", register, { once: true });
 }

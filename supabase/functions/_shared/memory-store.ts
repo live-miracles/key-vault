@@ -192,7 +192,7 @@ export function createMemoryStore(
             (before === undefined || c.id < before) &&
             (after === undefined || c.id > after),
         )
-        .sort((a, b) => b.id - a.id);
+        .toSorted((a, b) => b.id - a.id);
       return structuredClone(
         limit === undefined ? found : found.slice(0, limit),
       );

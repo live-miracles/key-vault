@@ -31,7 +31,6 @@ import {
 } from "./destination-form.ts";
 import {
   $,
-  $$,
   copyTextValue,
   hydrateIcons,
   setSaving,

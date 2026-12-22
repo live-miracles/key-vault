@@ -96,7 +96,7 @@ export class AppStore {
       else void this.refresh();
       return false;
     }
-    this.data = loaded as LoadedData;
+    this.data = loaded;
     this.#notify();
     return true;
   }

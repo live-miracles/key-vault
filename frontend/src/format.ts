@@ -91,7 +91,7 @@ export function describeBunryu(
   const lastSeen = (report.instances || [])
     .map((i) => new Date(i.lastSeenAt).getTime())
     .filter((t) => !Number.isNaN(t))
-    .sort((a, b) => b - a)[0];
+    .toSorted((a, b) => b - a)[0];
   if (lastSeen === undefined) {
     return {
       state: "never",
@@ -121,7 +121,7 @@ export function listInstances(
 ): InstanceLine[] {
   return (report?.instances || [])
     .map((i) => ({ ...i, at: new Date(i.lastSeenAt).getTime() }))
-    .sort((a, b) => Number(b.online) - Number(a.online) || b.at - a.at)
+    .toSorted((a, b) => Number(b.online) - Number(a.online) || b.at - a.at)
     .map((i) => ({
       name: i.instance,
       online: i.online,

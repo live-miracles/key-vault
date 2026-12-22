@@ -6,4 +6,4 @@ try {
     document.documentElement.dataset.theme = "light";
     document.querySelector('meta[name="theme-color"]').content = "#f4f5f7";
   }
-} catch (e) {}
+} catch {}

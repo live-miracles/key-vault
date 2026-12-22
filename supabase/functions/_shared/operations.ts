@@ -266,7 +266,7 @@ function keyView(access: Access, key: KeyRow): KeyView {
 function ownerEmails(ctx: Context) {
   return [
     ...new Set((ctx.ownerEmails ?? []).map((e) => e.toLowerCase())),
-  ].sort();
+  ].toSorted();
 }
 
 // Everyone with access to every event: the owners, then the admins.
@@ -443,7 +443,7 @@ async function restorable(store: Store, ctx: Context) {
   const cutoff = ctx.nowMs - TRASH_MS;
   return (await store.loadTrash())
     .filter((t) => Date.parse(t.deletedAt) > cutoff)
-    .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
+    .toSorted((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
 }
 
 export async function getTrash(store: Store, ctx: Context) {
@@ -964,14 +964,19 @@ export async function getHistory(
     payload.before === undefined
       ? undefined
       : whole(payload.before, "before", 1);
-  const limit =
+  const pageSize =
     payload.limit === undefined
       ? DEFAULT_PAGE
       : Math.min(whole(payload.limit, "limit", 1), MAX_PAGE);
 
   const cutoff = ctx.nowMs - HISTORY_MS;
   const changes = (
-    await store.loadChanges({ event, kind: kind || undefined, before, limit })
+    await store.loadChanges({
+      event,
+      kind: kind || undefined,
+      before,
+      limit: pageSize,
+    })
   ).filter((c) => Date.parse(c.at) > cutoff);
 
   // An event's name: what it is now, in the trash, or the last one a change shows.
@@ -1166,7 +1171,7 @@ export async function restoreEventVersion(
       batch,
       restoredTo: atChange,
     });
-  const byId = <T extends { id: string }>(rows: T[], id: string) =>
+  const byId = (rows: { id: string }[], id: string) =>
     (rows.find((r) => r.id === id) ?? null) as RowSnapshot | null;
 
   if (steps.eventName !== null)

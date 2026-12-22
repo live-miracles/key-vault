@@ -10,7 +10,6 @@ export const MAX_OUTPUTS = 1000;
 export const MAX_MESSAGE_LENGTH = 300;
 // bunryu's own limit on a server name, so any name it accepts is accepted here.
 export const MAX_INSTANCE_LENGTH = 80;
-// deno-lint-ignore no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 // bunryu sends every 60 s; after three missed beats it counts as offline.
 export const FRESH_MS = 3 * 60 * 1000;
@@ -51,13 +50,10 @@ export interface Heartbeat {
 
 function text(value: unknown, max: number): string {
   // Control characters (log escapes, newlines) become spaces; the length is bounded.
-  return (
-    String(value ?? "")
-      // deno-lint-ignore no-control-regex
-      .replace(/[\u0000-\u001f\u007f]+/g, " ")
-      .trim()
-      .slice(0, max)
-  );
+  return String(value ?? "")
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .trim()
+    .slice(0, max);
 }
 
 // bunryu already strips destinations and secrets from a message. This is a second line
@@ -351,10 +347,10 @@ export async function buildStatusReport(
     const backup = backupUrl(k);
     const backupStatus = await statusOf(backup, k.input);
     const sides: KeyStatus["sides"] = {
-      main: mainStatus ? (mainStatus.state as Status) : "not_configured",
+      main: mainStatus ? mainStatus.state : "not_configured",
       backup: backup
         ? backupStatus
-          ? (backupStatus.state as Status)
+          ? backupStatus.state
           : "not_configured"
         : null,
     };

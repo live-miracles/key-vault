@@ -168,21 +168,23 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       const liveIds = new Set(live.map((e) => e.id));
       return {
         events: [...live]
-          .sort(byCreated)
+          .toSorted(byCreated)
           .map((e): EventRow => ({ id: e.id, name: e.name })),
         roles: roles
           .filter((r) => liveIds.has(r.event_id))
-          .sort(byCreated)
+          .toSorted(byCreated)
           .map(toRole),
         inputs: inputs
           .filter((i) => liveIds.has(i.event_id))
           .map(toInput)
-          .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id)),
+          .toSorted(
+            (a, b) => a.position - b.position || a.id.localeCompare(b.id),
+          ),
         keys: keys
           .filter((k) => liveIds.has(k.event_id))
-          .sort(byCreated)
+          .toSorted(byCreated)
           .map(toKey),
-        admins: [...admins].sort(byCreated).map(toAdmin),
+        admins: [...admins].toSorted(byCreated).map(toAdmin),
       };
     },
 
@@ -246,7 +248,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       const row = check(
         await db.from("events").insert({ name }).select("id, name").single(),
       );
-      return { id: row.id, name: row.name } as EventRow;
+      return { id: row.id, name: row.name };
     },
     async updateEvent(id, name) {
       check(
@@ -381,7 +383,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
     async createInput(event, name) {
       return check(
         await db.rpc("create_input", { p_event_id: event, p_name: name }),
-      ) as InputRow;
+      );
     },
     async updateInput(id, name) {
       check(

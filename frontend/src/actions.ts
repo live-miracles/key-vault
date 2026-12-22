@@ -8,7 +8,7 @@ import type {
 } from "../../supabase/functions/_shared/types.ts";
 import { newTempId } from "./store.ts";
 import type { AppStore } from "./store.ts";
-import type { EventItem, InputItem, KeyItem, RoleItem } from "./model.ts";
+import type { EventItem } from "./model.ts";
 
 // What an item that is still being saved may do: nothing yet, the server will say.
 const NO_RIGHTS = {
@@ -130,7 +130,7 @@ export function createActions(app: AppStore) {
               addedBy: data.userEmail,
               canChange: true,
               pending: true,
-            } as RoleItem);
+            });
           } else {
             const role = data.roles.find((r) => r.id === form.id);
             // A new email is a new person, given access by whoever typed it.
@@ -179,7 +179,7 @@ export function createActions(app: AppStore) {
             position: Math.max(0, ...own.map((i) => i.position)) + 1,
             canAddKeys: true,
             pending: true,
-          } as InputItem);
+          });
         },
         () => api().addInput({ event, name }),
         (data, saved) => {
@@ -242,7 +242,7 @@ export function createActions(app: AppStore) {
               updatedAt: "",
               canChange: true,
               pending: true,
-            } as KeyItem);
+            });
           } else {
             const key = data.keys.find((k) => k.id === id);
             if (key) Object.assign(key, fields);

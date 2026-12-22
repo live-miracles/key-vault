@@ -89,7 +89,9 @@ export function renderInputPanel(
   for (const el of $$('#input-list .lang-row[draggable="true"]')) {
     el.addEventListener("dragstart", dragInputStart);
     el.addEventListener("dragover", dragInputOver);
-    el.addEventListener("drop", dropInput);
+    el.addEventListener("drop", (event) => {
+      void dropInput(event);
+    });
     el.addEventListener("dragend", dragInputEnd);
   }
   return selected;

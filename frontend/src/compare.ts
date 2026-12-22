@@ -252,11 +252,11 @@ function mainHtml(c: Compare, nowMs: number): string {
   const name = renamed
     ? `<p class="cmp-eventname">${escapeHtml(String(renamed.then?.name ?? ""))} ${badgeHtml("changed", `now “${String(renamed.now?.name ?? "")}”`)}</p>`
     : "";
-  const current = c.version === c.latest;
+  const isCurrent = c.version === c.latest;
   const body = sectionsHtml(c, shown, nowMs);
   const empty =
     c.diff.length === 0
-      ? current
+      ? isCurrent
         ? "This is the current version. Pick an earlier one on the right to see what changed."
         : "This version is the same as it is now."
       : "Nothing here to show.";

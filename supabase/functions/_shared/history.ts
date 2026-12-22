@@ -70,7 +70,7 @@ export function stateAt(
   const state: EventState = structuredClone(now);
   const newer = changes
     .filter((c) => c.id > atChange && undoable(c, now.event.id))
-    .sort((a, b) => b.id - a.id);
+    .toSorted((a, b) => b.id - a.id);
   for (const change of newer) {
     if (change.kind === "event") {
       if (change.before)

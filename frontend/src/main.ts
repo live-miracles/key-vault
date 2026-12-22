@@ -17,6 +17,7 @@ import { initControls, refreshDataBtn, toggleProfileMenu } from "./controls.ts";
 import {
   deleteKeyById,
   copyAllForBunryu,
+  initCopyAllHover,
   copySelectedKeyItem,
   hideLinksMenu,
   renderDestinations,
@@ -194,7 +195,7 @@ function handleClick(event: MouseEvent) {
     "show-key-menu": () => toggleKeyMenu(target, keyId),
     "copy-selected-key-item": () =>
       copySelectedKeyItem(target.dataset.actionType),
-    "show-copy-all-menu": () => toggleCopyAllMenu(target),
+    "show-copy-all-menu": () => toggleCopyAllMenu(target, event),
     "copy-all-for-bunryu": () => copyAllForBunryu(target.dataset.side),
     "clear-destination-search": clearSearch,
     "show-share": () => showShareModal(),
@@ -240,6 +241,7 @@ async function start() {
   initTheme();
   initControls();
   initTips();
+  initCopyAllHover();
   initKeyForm();
   initBunryuModal();
 

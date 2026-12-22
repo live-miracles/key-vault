@@ -13,7 +13,7 @@ import {
   inputBannerInnerHtml,
   renderDestinationList,
 } from "./cards.ts";
-import { $, confirmAction, copyTextValue } from "./dom.ts";
+import { $, confirmAction, copyTextValue, isHoverPointer } from "./dom.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
 import { eventKeysOf, inputName, inputsOf } from "./model.ts";
 import type { KeyItem } from "./model.ts";
@@ -345,13 +345,52 @@ export async function copySelectedKeyItem(type: string | undefined) {
 }
 
 // ===== Copy all: every destination in the list, as the outputs bunryu pastes into a pipeline =====
-// The button under the search box copies what the list shows: the chosen input, every input
-// under All, or the search results.
+// Copy all, beside the search box, is a menu and not a button that copies: it offers Main and
+// Backup, and copies what the list shows (the chosen input, every input under All, or the search
+// results). A mouse opens it by resting on it, like a menu bar, and it closes when the mouse
+// leaves; a tap or a key press opens and closes it.
 
-export function toggleCopyAllMenu(button: HTMLElement) {
+const COPY_ALL_LEAVE_MS = 250;
+
+function isCopyAllMenuOpen(): boolean {
+  return copyAllMenuOpen && !$("#key-links-menu").classList.contains("hidden");
+}
+
+// A press on the button. With a mouse the menu is already open from the hover, so the press
+// leaves it open instead of closing it again.
+export function toggleCopyAllMenu(button: HTMLElement, event: Event) {
+  if (isCopyAllMenuOpen()) {
+    const byMouse =
+      event instanceof PointerEvent && isHoverPointer(event.pointerType);
+    return byMouse ? undefined : hideLinksMenu();
+  }
+  showCopyAllMenu(button);
+}
+
+export function initCopyAllHover() {
+  const button = $("#copy-all-btn");
   const menu = $("#key-links-menu");
-  if (!menu.classList.contains("hidden") && copyAllMenuOpen)
-    return hideLinksMenu();
+  let leaveTimer: number | undefined;
+  const stay = () => window.clearTimeout(leaveTimer);
+  // A short wait, so the mouse can cross the gap between the button and its menu.
+  const leave = (event: PointerEvent) => {
+    if (!isHoverPointer(event.pointerType)) return;
+    stay();
+    leaveTimer = window.setTimeout(() => {
+      if (isCopyAllMenuOpen()) hideLinksMenu();
+    }, COPY_ALL_LEAVE_MS);
+  };
+  button.addEventListener("pointerenter", (event) => {
+    if (!isHoverPointer(event.pointerType)) return;
+    stay();
+    if (!isCopyAllMenuOpen()) showCopyAllMenu(button);
+  });
+  button.addEventListener("pointerleave", leave);
+  menu.addEventListener("pointerenter", stay);
+  menu.addEventListener("pointerleave", leave);
+}
+
+function showCopyAllMenu(button: HTMLElement) {
   copyAllMenuOpen = true;
   menuKeyId = null;
   hideRoleContextMenu();

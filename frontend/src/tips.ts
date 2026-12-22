@@ -11,6 +11,8 @@
 //   few seconds. Anything that does something when pressed (data-action, a link, a form
 //   control) is left alone: its tap must do its job.
 
+import { isHoverPointer } from "./dom.ts";
+
 const SHOW_FOR_MS = 6000;
 const HOVER_DELAY_MS = 350;
 const GAP = 8;
@@ -20,11 +22,6 @@ const TIP_ELEMENT = "[title], [data-tip]";
 let bubble: HTMLElement | null = null;
 let owner: Element | null = null;
 let timer: number | undefined;
-
-// A pointer type that rests on things: a mouse or a pen. A finger and the keyboard do not.
-function hovers(pointerType: string): boolean {
-  return pointerType === "mouse" || pointerType === "pen";
-}
 
 function tipElement(target: EventTarget | null): HTMLElement | null {
   if (!(target instanceof Element)) return null;
@@ -109,16 +106,16 @@ export function initTips() {
   document.addEventListener("pointerover", (event) => {
     const elem = tipElement(event.target);
     if (elem) claimTitle(elem);
-    if (!hovers(event.pointerType)) return;
+    if (!isHoverPointer(event.pointerType)) return;
     if (!elem) return hideTip();
     if (elem !== owner) showTipSoon(elem);
   });
   document.addEventListener("pointerout", (event) => {
     // The pointer left the window, or a tip's owner for something with no tip.
-    if (hovers(event.pointerType) && !event.relatedTarget) hideTip();
+    if (isHoverPointer(event.pointerType) && !event.relatedTarget) hideTip();
   });
   document.addEventListener("pointerdown", (event) => {
-    if (hovers(event.pointerType)) hideTip();
+    if (isHoverPointer(event.pointerType)) hideTip();
   });
   document.addEventListener("focusin", (event) => {
     const elem = tipElement(event.target);
@@ -132,7 +129,7 @@ export function initTips() {
     // A mouse or a pen has had the bubble on hover, so a click only puts it away. This is
     // decided per click, not per device: a laptop with a touch screen has both. A finger (or the
     // keyboard, which has no hover) taps to open it.
-    if (hovers(event.pointerType)) return hideTip();
+    if (isHoverPointer(event.pointerType)) return hideTip();
     const elem = tipOwner(event.target);
     if (!elem) return hideTip();
     // A second tap on the same thing puts the tip away.

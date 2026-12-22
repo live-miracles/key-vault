@@ -12,6 +12,12 @@ export function $$<T extends HTMLElement = HTMLElement>(selector: string): T[] {
 }
 
 // Swaps each <span data-icon="name"> for its inline icon.
+// A pointer that rests on things before it presses them: a mouse or a pen. A finger and the
+// keyboard do not, so what opens on hover must open on a tap or a key press too.
+export function isHoverPointer(pointerType: string): boolean {
+  return pointerType === "mouse" || pointerType === "pen";
+}
+
 export function hydrateIcons() {
   for (const elem of $$("[data-icon]")) {
     const attrs = elem.dataset.lockIcon

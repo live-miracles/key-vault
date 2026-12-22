@@ -8,7 +8,7 @@ import {
   keyStatusPillHtml,
   renderCard,
   renderDestinationList,
-  renderLastEdit,
+  lastEditText,
   statusPillsHtml,
 } from "./cards.ts";
 import { emptyData } from "./model.ts";
@@ -25,36 +25,29 @@ import type { CardContext } from "./cards.ts";
 test("a card says who last added or edited the destination, when that is known", () => {
   const at = "2026-11-17T15:42:00";
 
-  const edited = renderLastEdit({
-    updatedBy: "ann@example.test",
-    updatedAction: "edited",
-    updatedAt: at,
-  });
-  assert.match(edited, /title="Edited by ann@example\.test, /);
   assert.match(
-    renderLastEdit({
+    lastEditText({
+      updatedBy: "ann@example.test",
+      updatedAction: "edited",
+      updatedAt: at,
+    }),
+    /^Edited by ann@example\.test, /,
+  );
+  assert.match(
+    lastEditText({
       updatedBy: "ann@example.test",
       updatedAction: "added",
       updatedAt: at,
     }),
-    /title="Added by ann@example\.test, /,
+    /^Added by ann@example\.test, /,
   );
 
   // Made before this was recorded, or still being saved: nothing to say.
   assert.equal(
-    renderLastEdit({ updatedBy: "", updatedAction: "", updatedAt: "" }),
+    lastEditText({ updatedBy: "", updatedAction: "", updatedAt: "" }),
     "",
   );
-  assert.equal(renderLastEdit(key({ name: "Pending", pending: true })), "");
-  // An email is text, never markup.
-  assert.doesNotMatch(
-    renderLastEdit({
-      updatedBy: "<b>x</b>@example.test",
-      updatedAction: "edited",
-      updatedAt: at,
-    }),
-    /<b>/,
-  );
+  assert.equal(lastEditText(key({ name: "Pending", pending: true })), "");
 });
 
 const CANNOT: EventCan = {
@@ -123,7 +116,7 @@ const ctx = (extra: Partial<CardContext> = {}): CardContext => ({
   ...extra,
 });
 
-test("a card shows the name as text, the links as words, and the tools only to those who may", () => {
+test("a card shows the name as text, the links as words, and one menu button", () => {
   const html = renderCard(key(), [key()], ctx());
   assert.match(html, /YouTube &lt;Hindi&gt;/);
   assert.doesNotMatch(html, /<Hindi>/);
@@ -137,15 +130,13 @@ test("a card shows the name as text, the links as words, and the tools only to t
     /<h4 class="dest-card-name"><a href="https:\/\/example\.test\/watch"[^>]*target="_blank"[^>]*>/,
   );
   assert.doesNotMatch(html, /dest-watch|>Watch/);
-  assert.match(html, /data-action="edit-key-by-id"/);
+  // Edit and delete are in the card's menu, not on the card.
   assert.match(html, /data-action="show-key-menu"/);
+  assert.doesNotMatch(html, /edit-key-by-id|delete-key-by-id|dest-card-tools/);
 
   const noLink = renderCard(key({ link: "" }), [key()], ctx());
   assert.doesNotMatch(noLink, /<a /);
   assert.match(noLink, /<h4 class="dest-card-name"[^>]*>YouTube &lt;Hindi&gt;/);
-
-  const readOnly = renderCard(key({ canChange: false }), [key()], ctx());
-  assert.doesNotMatch(readOnly, /edit-key-by-id|delete-key-by-id/);
 
   const pending = renderCard(key({ pending: true }), [key()], ctx());
   assert.match(pending, /Saving/);

@@ -1847,10 +1847,6 @@
     #bc1888
   );
 }
-/* Info, edit and delete: at the right end of the links row, never on a line of their own. */
-.dest-card-tools {
-  @apply ml-auto flex shrink-0 items-center gap-0.5;
-}
 .dest-card .status-pill {
   @apply shrink-0 px-2 whitespace-nowrap;
 }
@@ -1891,8 +1887,12 @@
 .dest-card-warning svg {
   @apply mt-px;
 }
-dest-card-edit {
-  @apply text-ink-subtle;
+/* In a card's menu: a divider between groups, and the "Edited by" line, which is only text. */
+.menu-separator {
+  @apply bg-base-300 my-1 h-px p-0;
+}
+.menu-note {
+  @apply text-ink-subtle max-w-60 px-3 py-1 text-xs;
 }
 
 /* The tip bubble, for hover, focus and touch alike (see tips.ts). */
@@ -2003,9 +2003,6 @@ dest-card-edit {
   .btn-xs.btn-square,
   .app-action {
     min-width: 2.5rem;
-  }
-  .dest-card-tools {
-    @apply gap-0;
   }
   #key-links-menu .menu li > *,
   #role-context-menu .menu li > * {

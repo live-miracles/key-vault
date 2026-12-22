@@ -68,14 +68,13 @@ export function platformLogoHtml(platform: string): string {
 
 // Who last added or edited a destination, and when. Nothing for one made before this was
 // recorded, or one still being saved.
-export function renderLastEdit(
+export function lastEditText(
   key: Partial<Pick<KeyItem, "updatedBy" | "updatedAction" | "updatedAt">>,
 ): string {
   const when = key.updatedBy ? formatWhen(key.updatedAt ?? "") : "";
   if (!when) return "";
   const label = key.updatedAction === "added" ? "Added" : "Edited";
-  const text = `${label} by ${key.updatedBy}, ${when}`;
-  return `<button type="button" class="dest-card-edit btn btn-ghost btn-square btn-xs shrink-0" title="${escapeHtml(text)}" aria-label="${escapeHtml(text)}">${iconSvg("info")}</button>`;
+  return `${label} by ${key.updatedBy}, ${when}`;
 }
 
 function renderClashWarning(clash: LinkClash): string {
@@ -216,7 +215,7 @@ export function bannerFor(ctx: CardContext, inputId: string) {
 // ===== A card =====
 
 // A card: the platform, the status, the name and its "more" button on top, then what the status
-// means, then one row with the links and the edit buttons.
+// means, then one row with the links.
 export function renderCard(
   key: KeyItem,
   eventKeys: KeyItem[],
@@ -228,20 +227,6 @@ export function renderCard(
   const note = isPending
     ? null
     : describeKeyNote(key, report, nowMs, inputName(data, key.input));
-  const actions = isPending
-    ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
-    : key.canChange
-      ? `
-                    <div class="flex justify-center gap-1">
-                        <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" aria-label="Edit key" data-action="edit-key-by-id">
-                            ${iconSvg("pen")}
-                        </button>
-                        <button type="button" class="btn btn-ghost btn-square btn-xs text-error" aria-label="Delete key" data-action="delete-key-by-id">
-                            ${iconSvg("trash")}
-                        </button>
-                    </div>
-                `
-      : "";
   // A link another destination of this event also uses, found across the whole event so a
   // filter never hides a clash.
   const clashes = isPending
@@ -267,10 +252,11 @@ export function renderCard(
       dot: isPending ? null : describeSide(key, "backup", report, nowMs),
     }),
   ].join("");
-  // The "more" button opens the menu that copies the name, or a link for bunryu.
+  // The "more" button opens the menu that copies, edits and deletes. A card still being saved
+  // has a spinner in its place.
   const moreButton = isPending
-    ? ""
-    : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="Copy options" aria-label="Copy options" aria-haspopup="menu" data-action="show-key-menu">${iconSvg("more")}</button>`;
+    ? '<span class="loading loading-dots loading-xs shrink-0" role="status" aria-label="Saving"></span>'
+    : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="More options" aria-label="More options" aria-haspopup="menu" data-action="show-key-menu">${iconSvg("more")}</button>`;
   return `
                 <article class="dest-card ${tint}" data-key-id="${escapeHtml(key.id)}">
                     <div class="dest-card-head">
@@ -283,10 +269,6 @@ export function renderCard(
                     ${clashes.map(renderClashWarning).join("")}
                     <div class="dest-card-links">
                         ${linksHtml}
-                        <div class="dest-card-tools">
-                            ${renderLastEdit(key)}
-                            ${actions}
-                        </div>
                     </div>
                     ${key.remarks ? `<p class="dest-card-remarks" title="${escapeHtml(key.remarks)}">${escapeHtml(key.remarks)}</p>` : ""}
                 </article>`;

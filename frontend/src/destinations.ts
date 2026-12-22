@@ -11,9 +11,13 @@ import type { OutputSide } from "./bunryu-outputs.ts";
 import {
   bannerFor,
   inputBannerInnerHtml,
+  lastEditText,
   renderDestinationList,
 } from "./cards.ts";
 import { $, confirmAction, copyTextValue, isHoverPointer } from "./dom.ts";
+import { escapeHtml } from "./html.ts";
+import { keyMenu } from "./key-menu.ts";
+import type { KeyMenuItem } from "./key-menu.ts";
 import { eventKeysOf, inputName, inputsOf } from "./model.ts";
 import type { KeyItem } from "./model.ts";
 import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
@@ -214,7 +218,7 @@ export async function deleteKeyById(keyId: string | undefined) {
   await actions.removeKey(key.id);
 }
 
-// ===== The menu that copies from a destination =====
+// ===== A destination's menu: copy, edit, delete =====
 // Opened by the card's "more" button, and as a shortcut by double-clicking or holding the card.
 // It copies the name, or one link as the {name, url} JSON that bunryu takes when pasted.
 
@@ -244,29 +248,37 @@ function showLinksMenu(
   menuKeyId = key.id;
   hideRoleContextMenu();
 
-  const copyActions = [
-    { type: "name", label: "Copy name", show: Boolean(key.name) },
-    {
-      type: "main",
-      label: "Copy Main for bunryu",
-      show: Boolean(mainUrl(key)),
-    },
-    {
-      type: "backup",
-      label: "Copy Backup for bunryu",
-      show: Boolean(backupUrl(key)),
-    },
-  ]
-    .filter((action) => action.show)
-    .map((action) =>
-      menuItemHtml(
-        "copy-selected-key-item",
-        `data-action-type="${action.type}"`,
-        action.label,
-      ),
+  const { copy, manage } = keyMenu({
+    pending: key.pending,
+    canChange: key.canChange,
+    name: key.name,
+    main: mainUrl(key),
+    backup: backupUrl(key),
+  });
+  const line = (item: KeyMenuItem) =>
+    menuItemHtml(
+      item.action,
+      `data-key-id="${escapeHtml(key.id)}" ${item.type ? `data-action-type="${item.type}"` : ""}`,
+      item.label,
+      { icon: item.icon, danger: item.danger },
     );
-  if (!copyActions.length) return hideMenu();
-  openMenu(KEY_MENU, copyActions.join(""), event, anchor);
+  // Who last changed it: a plain line at the foot of the menu, which a tap can read as well as
+  // a hover could.
+  const edited = lastEditText(key);
+  const parts = [
+    copy.map(line).join(""),
+    manage.map(line).join(""),
+    edited
+      ? `<li class="menu-note" role="presentation">${escapeHtml(edited)}</li>`
+      : "",
+  ].filter(Boolean);
+  if (!copy.length && !manage.length) return hideMenu();
+  openMenu(
+    KEY_MENU,
+    parts.join('<li class="menu-separator" role="separator"></li>'),
+    event,
+    anchor,
+  );
 }
 
 export async function copySelectedKeyItem(type: string | undefined) {

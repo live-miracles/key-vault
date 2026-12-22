@@ -75,7 +75,7 @@ function renderClashWarning(clash: LinkClash): string {
 }
 
 // "Main" or "Backup" as plain words with a copy button right after. The address itself is
-// not shown: hovering the word shows it. A link used by another destination too is red.
+// not shown: its tip shows it. A link used by another destination too is red.
 function renderLinkChip({
   label,
   value,
@@ -115,8 +115,8 @@ function renderWatchButton(href: string): string {
 }
 
 // The coloured label that starts a card: Live, Unstable, Problem, Not set up yet...
-// A calm label explains itself on hover, the same for everyone, and a small "i" says so. Trouble
-// is already written under the name, so its label has no hover and no "i".
+// A calm label explains itself in a tip, the same for everyone, and a small "i" says so. Trouble
+// is already written under the name, so its label has no tip and no "i".
 export function keyStatusPillHtml(
   note: KeyNote | null,
   isPending = false,

@@ -1653,9 +1653,9 @@
 .input-banner:empty {
   display: none;
 }
-/* A badge with its explanation on hover: a small "i" says so, and the pointer turns to help. */
+/* A badge with its explanation in a tip: a small "i" says so. */
 .status-pill-has-hint {
-  @apply cursor-help gap-1;
+  @apply gap-1;
 }
 .status-pill-hint {
   @apply h-3 w-3 shrink-0 opacity-70;
@@ -1794,7 +1794,7 @@
   @apply inline-flex items-center;
 }
 .dest-link-name {
-  @apply text-ink-muted cursor-help text-xs font-medium underline decoration-dotted underline-offset-4;
+  @apply text-ink-muted text-xs font-medium underline decoration-dotted underline-offset-4;
 }
 .dest-watch {
   @apply border-hairline-strong text-accent hover:bg-surface-3 inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-medium whitespace-nowrap no-underline;
@@ -1808,11 +1808,11 @@
 .dest-card-warning svg {
   @apply mt-px;
 }
-.dest-card-edit {
-  @apply text-ink-subtle cursor-help;
+dest-card-edit {
+  @apply text-ink-subtle;
 }
 
-/* The bubble a tap shows on a phone, where a title never appears (see tips.ts). */
+/* The tip bubble, for hover, focus and touch alike (see tips.ts). */
 .tap-tip {
   @apply bg-surface-3 text-ink-muted border-hairline-strong pointer-events-none fixed z-[1000] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border px-3 py-2 text-sm leading-snug whitespace-pre-line shadow-lg;
 }
@@ -1952,7 +1952,7 @@
     @apply self-stretch;
   }
   .status-pill-has-hint,
-  .input-dot[title] {
+  .input-dot:is([title], [data-tip]) {
     position: relative;
   }
   .status-pill-has-hint::after {
@@ -1960,7 +1960,7 @@
     position: absolute;
     inset: -0.5rem -0.25rem;
   }
-  .input-dot[title]::after {
+  .input-dot:is([title], [data-tip])::after {
     content: "";
     position: absolute;
     inset: -0.75rem;

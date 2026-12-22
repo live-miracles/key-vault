@@ -18,29 +18,29 @@ Sent by bunryu every 60 s, and immediately on a status change (rate-limited to o
 
 ```json
 {
-    "version": 1,
-    "instance": "prod",
-    "sentAt": "2026-11-01T10:00:00Z",
-    "outputs": [
-        {
-            "hash": "9f2c…",
-            "pipeline": "Hindi",
-            "output": "YouTube main",
-            "status": "running",
-            "message": "",
-            "failures": 0,
-            "stoppedAfterFailures": false,
-            "sinceMs": 1730455200000
-        }
-    ],
-    "inputs": [
-        {
-            "pipeline": "Hindi",
-            "status": "running",
-            "message": "",
-            "sinceMs": 1730451600000
-        }
-    ]
+  "version": 1,
+  "instance": "prod",
+  "sentAt": "2026-11-01T10:00:00Z",
+  "outputs": [
+    {
+      "hash": "9f2c…",
+      "pipeline": "Hindi",
+      "output": "YouTube main",
+      "status": "running",
+      "message": "",
+      "failures": 0,
+      "stoppedAfterFailures": false,
+      "sinceMs": 1730455200000
+    }
+  ],
+  "inputs": [
+    {
+      "pipeline": "Hindi",
+      "status": "running",
+      "message": "",
+      "sinceMs": 1730451600000
+    }
+  ]
 }
 ```
 

@@ -13,72 +13,74 @@
 // build.mjs replaces __BUILD_ID__ on every build. A new id is a new cache name, and the old
 // caches are deleted when the new worker activates.
 
-const BUILD_ID = '__BUILD_ID__';
+const BUILD_ID = "__BUILD_ID__";
 const CACHE = `key-vault-${BUILD_ID}`;
 const SHELL = [
-    './',
-    './app.js',
-    './app.css',
-    './theme-init.js',
-    './manifest.webmanifest',
-    './icons/icon-192.png',
+  "./",
+  "./app.js",
+  "./app.css",
+  "./theme-init.js",
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
 ];
-const CHUNKS = new URL('chunks/', self.registration.scope).pathname;
+const CHUNKS = new URL("chunks/", self.registration.scope).pathname;
 
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches
-            .open(CACHE)
-            .then((cache) => cache.addAll(SHELL))
-            .then(() => self.skipWaiting()),
-    );
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
+  );
 });
 
-self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches
-            .keys()
-            .then((names) =>
-                Promise.all(
-                    names
-                        .filter((name) => name.startsWith('key-vault-') && name !== CACHE)
-                        .map((name) => caches.delete(name)),
-                ),
-            )
-            .then(() => self.clients.claim()),
-    );
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter((name) => name.startsWith("key-vault-") && name !== CACHE)
+            .map((name) => caches.delete(name)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 
 async function cacheFirst(request) {
-    const cache = await caches.open(CACHE);
-    const hit = await cache.match(request);
-    if (hit) return hit;
-    const response = await fetch(request);
-    if (response.ok) await cache.put(request, response.clone());
-    return response;
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
 }
 
 async function networkFirst(request) {
-    const cache = await caches.open(CACHE);
-    try {
-        const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
-        return response;
-    } catch (error) {
-        const hit =
-            (await cache.match(request, { ignoreSearch: true })) ||
-            (request.mode === 'navigate' ? await cache.match('./') : undefined);
-        if (hit) return hit;
-        throw error;
-    }
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await fetch(request);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch (error) {
+    const hit =
+      (await cache.match(request, { ignoreSearch: true })) ||
+      (request.mode === "navigate" ? await cache.match("./") : undefined);
+    if (hit) return hit;
+    throw error;
+  }
 }
 
-self.addEventListener('fetch', (event) => {
-    const { request } = event;
-    if (request.method !== 'GET') return;
-    const url = new URL(request.url);
-    if (url.origin !== self.location.origin) return;
-    event.respondWith(
-        url.pathname.startsWith(CHUNKS) ? cacheFirst(request) : networkFirst(request),
-    );
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(
+    url.pathname.startsWith(CHUNKS)
+      ? cacheFirst(request)
+      : networkFirst(request),
+  );
 });

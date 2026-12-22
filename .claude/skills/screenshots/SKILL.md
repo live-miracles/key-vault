@@ -12,11 +12,11 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 1. **Playwright.** `playwright-core` is not a dependency of the repo, so install it outside the repo: `mkdir -p <scratchpad>/pw && cd <scratchpad>/pw && npm init -y && npm i playwright-core`. Done when `<scratchpad>/pw/node_modules/playwright-core/index.mjs` exists. Skip this when it is already there.
 2. **Shoot.** From the repo root:
 
-    ```
-    PLAYWRIGHT_CORE_DIR=<scratchpad>/pw node .claude/skills/screenshots/shoot.mjs --out <scratchpad>/shots --name dashboard
-    ```
+   ```
+   PLAYWRIGHT_CORE_DIR=<scratchpad>/pw node .claude/skills/screenshots/shoot.mjs --out <scratchpad>/shots --name dashboard
+   ```
 
-    It prints the path of each PNG. Done when both themes are written.
+   It prints the path of each PNG. Done when both themes are written.
 
 3. **Look.** Read each PNG yourself and check that the change you want to show is visible and nothing is cut off. A change that is not visible gets a closer crop (see Options), not a longer description.
 4. **Report** the full absolute paths. The scratchpad is cleared by a reboot, so say so and offer a durable copy.

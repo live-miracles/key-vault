@@ -1,37 +1,37 @@
 {
-    "name": "key-vault",
-    "description": "Key Vault: manage event stream keys with role-based access, on Supabase and Vercel.",
-    "private": true,
-    "type": "module",
-    "engines": {
-        "node": ">=26"
-    },
-    "scripts": {
-        "dev": "node build-tools/dev.mjs",
-        "build": "node build-tools/build.mjs real",
-        "build:demo": "node build-tools/build.mjs demo",
-        "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p supabase/functions/_shared/tsconfig.json",
-        "test": "node test/run-tests.mjs",
-        "test:db": "node test/migrations-db-check.mjs",
-        "format": "prettier --write .",
-        "format:check": "prettier --check ."
-    },
-    "devDependencies": {
-        "@tailwindcss/cli": "^4.2.1",
-        "@tailwindcss/typography": "^0.5.19",
-        "esbuild": "^0.28.2",
-        "prettier": "^3.8.1",
-        "prettier-plugin-tailwindcss": "^0.7.2",
-        "supabase": "^2.122.1",
-        "tailwindcss": "^4.2.1",
-        "typescript": "^5.9.3"
-    },
-    "dependencies": {
-        "@supabase/supabase-js": "^2.119.0"
-    },
-    "overrides": {
-        "@tailwindcss/typography": {
-            "postcss-selector-parser": "6.1.5"
-        }
+  "name": "key-vault",
+  "description": "Key Vault: manage event stream keys with role-based access, on Supabase and Vercel.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "node build-tools/dev.mjs",
+    "build": "node build-tools/build.mjs real",
+    "build:demo": "node build-tools/build.mjs demo",
+    "typecheck": "tsc --noEmit -p frontend/tsconfig.json && tsc --noEmit -p supabase/functions/_shared/tsconfig.json",
+    "test": "node test/run-tests.mjs",
+    "test:db": "node test/migrations-db-check.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.2.1",
+    "@tailwindcss/typography": "^0.5.19",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.8.1",
+    "prettier-plugin-tailwindcss": "^0.7.2",
+    "supabase": "^2.122.1",
+    "tailwindcss": "^4.2.1",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0"
+  },
+  "overrides": {
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "6.1.5"
     }
+  }
 }

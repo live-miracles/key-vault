@@ -82,8 +82,8 @@ Admins see two extra buttons at the bottom right.
 
 - **Admins** (shield) lists everyone who has every event. The owners named in the server's settings are listed first and marked **Fixed**: they cannot be removed here. Any admin can add other admins by email and remove the ones added here, but not themselves. **Share** also lists them, read only.
 - **History** (clock) lists every change of the last 30 days, newest first, grouped by day: who did it, when, and what. Choose **All events**, one event, **Deleted events** or **Admins** at the top. Several changes by one person in one event within ten minutes are folded into one line; open it to see each. Stream keys are never written out in the list.
-    - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. After 30 days it is removed for good, stream keys included.
-    - Click a change in an event that still exists to open that event's version history. The **History** button on an event's card opens the same view.
+  - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. After 30 days it is removed for good, stream keys included.
+  - Click a change in an event that still exists to open that event's version history. The **History** button on an event's card opens the same view.
 
 #### Going back to an earlier version
 

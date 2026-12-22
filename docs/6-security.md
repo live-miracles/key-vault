@@ -79,9 +79,9 @@ Run these against your own deployment and checkout. Replace the placeholders.
 
 - **The database is closed to the browser's key.** This call, with the publishable key, should return a permission error and no rows:
 
-    ```bash
-    curl -s "https://<project-ref>.supabase.co/rest/v1/keys?select=*"       -H "apikey: <publishable key>" -H "Authorization: Bearer <publishable key>"
-    ```
+  ```bash
+  curl -s "https://<project-ref>.supabase.co/rest/v1/keys?select=*"       -H "apikey: <publishable key>" -H "Authorization: Bearer <publishable key>"
+  ```
 
 - **No public privileges.** In the Supabase SQL editor, `select has_table_privilege('anon', 'public.keys', 'select'), has_table_privilege('authenticated', 'public.keys', 'select');` should return `false, false`. Repeat for each table in `public`.
 - **The security headers are served.** `curl -sI https://your-app.vercel.app/` should show `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Cross-Origin-Opener-Policy`.

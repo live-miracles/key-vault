@@ -38,20 +38,20 @@ Note the site's URL (for example `https://your-site.vercel.app`) for the next st
 3. Authentication → URL Configuration: set the **Site URL** to the site's URL and add `https://<your-site>/**` under **Redirect URLs** (and `http://localhost:2837/**` if you want to sign in during local development). Until you do, Supabase's default Site URL sends you back to `http://localhost:3000` after signing in.
 4. Set the function secrets. Run this from this repository, with the project ref given explicitly (`supabase link` is remembered per directory):
 
-    ```bash
-    read -rs SECRET; echo   # paste the secret
-    npx supabase secrets set \
-      KEY_VAULT_APP_ORIGIN=https://<your-site> \
-      KEY_VAULT_SECRET="$SECRET" \
-      KEY_VAULT_OWNER_EMAILS="you@example.com,other@example.com" \
-      --project-ref <project-ref>
-    unset SECRET
-    npx supabase secrets list --project-ref <project-ref>
-    ```
+   ```bash
+   read -rs SECRET; echo   # paste the secret
+   npx supabase secrets set \
+     KEY_VAULT_APP_ORIGIN=https://<your-site> \
+     KEY_VAULT_SECRET="$SECRET" \
+     KEY_VAULT_OWNER_EMAILS="you@example.com,other@example.com" \
+     --project-ref <project-ref>
+   unset SECRET
+   npx supabase secrets list --project-ref <project-ref>
+   ```
 
-    - `KEY_VAULT_APP_ORIGIN` is exactly the site's origin: no trailing slash, no path.
-    - `KEY_VAULT_OWNER_EMAILS` is a comma-separated list of Google sign-in addresses. Owners can do everything in every event, and are the only ones who open the bunryu settings; for anyone who needs less, grant a role in the app. These owners are fixed: the app cannot remove them. Once signed in they can add other admins in the **Admins** dialog, who can be removed there and cannot open the bunryu settings. The first owner is how the first event and roles get created.
-    - The `list` should show all three `KEY_VAULT_*` names. Values are not shown afterwards, so keep your copies.
+   - `KEY_VAULT_APP_ORIGIN` is exactly the site's origin: no trailing slash, no path.
+   - `KEY_VAULT_OWNER_EMAILS` is a comma-separated list of Google sign-in addresses. Owners can do everything in every event, and are the only ones who open the bunryu settings; for anyone who needs less, grant a role in the app. These owners are fixed: the app cannot remove them. Once signed in they can add other admins in the **Admins** dialog, who can be removed there and cannot open the bunryu settings. The first owner is how the first event and roles get created.
+   - The `list` should show all three `KEY_VAULT_*` names. Values are not shown afterwards, so keep your copies.
 
 Check: opening the site shows "Sign in with Google"; signing in with an owner email shows an empty app (no events yet) and no error.
 

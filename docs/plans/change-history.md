@@ -40,10 +40,10 @@ renamed, deleted, restored) and the admin list. Expected volume: a few thousand 
 5. **Kept 30 days**, then deleted, like the trash. The timeline begins when recording starts.
    Nothing before that can be restored.
 6. **Recorded in `operations.ts`, not in database triggers.**
-    - The API writes with the service role, so a trigger cannot know who made the change.
-    - With triggers, the demo's memory store would get no history (ADR 0004: the demo runs the
-      real operations).
-    - Each operation already loads the old row, so "before" costs nothing.
+   - The API writes with the service role, so a trigger cannot know who made the change.
+   - With triggers, the demo's memory store would get no history (ADR 0004: the demo runs the
+     real operations).
+   - Each operation already loads the old row, so "before" costs nothing.
 7. **A restore is one transaction and is itself recorded.** It applies completely or not at
    all. It appears in the timeline as one entry ("Asha restored Winter Event to 18 Nov 18:05"),
    which is itself a version, so it can be reverted the same way.
@@ -62,10 +62,10 @@ What changes:
   from the trash records `action: 'restored'`.
 - The **Trash** button and dialog (`frontend/src/trash.ts`, `#trash-modal`, `#trash-btn`) are
   replaced by the **History** dialog.
-    - Its "Deleted events" filter shows what the trash showed.
-    - Each deleted event's entry has **Bring back event**, which calls the existing `restoreEvent`
-      operation.
-    - Once the event is back, its timeline and version restore work as usual.
+  - Its "Deleted events" filter shows what the trash showed.
+  - Each deleted event's entry has **Bring back event**, which calls the existing `restoreEvent`
+    operation.
+  - Once the event is back, its timeline and version restore work as usual.
 - `getTrash` can be removed once the dialog no longer uses it. Only the frontend calls it.
 - `TRASH_DAYS = HISTORY_DAYS` (one constant, 30), so a deleted event and its history disappear
   together.
@@ -111,13 +111,13 @@ Extend `test/migrations-db-check.mjs` for the new table.
 - `export const HISTORY_DAYS = 30;` and `TRASH_DAYS = HISTORY_DAYS`.
 - `ChangeRow`: `{ id: number; at: string; by: string; event: string | null; kind; rowId; action; before; after; batch: string | null; restoredTo: number | null }`.
 - `ChangeView extends ChangeRow`, adding:
-    - `eventName`: the current name, or the last one known;
-    - `rowName`: the destination, input or event name, or the person's email, taken from
-      `after ?? before`.
+  - `eventName`: the current name, or the last one known;
+  - `rowName`: the destination, input or event name, or the person's email, taken from
+    `after ?? before`.
 - `EventState`: `{ event: EventRow; inputs: InputRow[]; keys: KeyRow[]; roles: RoleRow[] }`.
 - `RowDiff`: `{ kind: 'event' | 'input' | 'key' | 'role'; rowId; status: 'added' | 'deleted' | 'changed'; then: row | null; now: row | null; fields: string[] }`.
-    - `status` is relative to now: `added` means added since then, so a restore removes it.
-    - `fields` lists the fields that changed.
+  - `status` is relative to now: `added` means added since then, so a restore removes it.
+  - `fields` lists the fields that changed.
 - `AppData.canSeeHistory: boolean`, true for admins and owners.
 
 ### Operations
@@ -125,35 +125,35 @@ Extend `test/migrations-db-check.mjs` for the new table.
 All of these are for admins only, checked with a new `access.canSeeHistory()`.
 
 - `getHistory({ event?, before?, limit? }) → ChangeView[]`
-    - Newest first, paged by id: `before` is the smallest id already shown. Default limit 200.
-    - Without `event`, it returns every event plus admin changes.
-    - The rows of one restore share a `batch`, so the browser can fold them into one entry.
+  - Newest first, paged by id: `before` is the smallest id already shown. Default limit 200.
+  - Without `event`, it returns every event plus admin changes.
+  - The rows of one restore share a `batch`, so the browser can fold them into one entry.
 - `compareEvent({ event, atChange }) → { then: EventState; diff: RowDiff[] }`
-    - Returns the event as it was right after change `atChange` (this event's later changes
-      undone) and its differences from now.
-    - `atChange: 0` means "start of history": the event as it was before its oldest recorded
-      change.
-    - The change must belong to this event and be within 30 days.
+  - Returns the event as it was right after change `atChange` (this event's later changes
+    undone) and its differences from now.
+  - `atChange: 0` means "start of history": the event as it was before its oldest recorded
+    change.
+  - The change must belong to this event and be within 30 days.
 - `restoreEventVersion({ event, atChange }) → { changed: number }`
-    - Recomputes `then` on the server, validates it, makes the event equal to it in one
-      transaction, and records that as one batch.
-    - If `then` already equals now, it does nothing and says so.
+  - Recomputes `then` on the server, validates it, makes the event equal to it in one
+    transaction, and records that as one batch.
+  - If `then` already equals now, it does nothing and says so.
 
 ### A new pure module: `supabase/functions/_shared/history.ts`
 
 Unit-test it on its own, with no store.
 
 - `stateAt(now: EventState, changes: ChangeRow[], atChange: number): EventState`
-    - Walk this event's changes with `id > atChange`, newest first.
-    - `added`: remove the row. `edited`, `deleted` or `restored`: put `before` back.
-    - Event `deleted`/`restored` entries do not apply here, because compare is refused while the
-      event is in the trash.
-    - `stateAt` works when the event itself was added after `atChange`: the result is an empty
-      event. Refuse to restore to a point before the event existed ("This event did not exist
-      yet"). Deleting the event is done with Delete.
+  - Walk this event's changes with `id > atChange`, newest first.
+  - `added`: remove the row. `edited`, `deleted` or `restored`: put `before` back.
+  - Event `deleted`/`restored` entries do not apply here, because compare is refused while the
+    event is in the trash.
+  - `stateAt` works when the event itself was added after `atChange`: the result is an empty
+    event. Refuse to restore to a point before the event existed ("This event did not exist
+    yet"). Deleting the event is done with Delete.
 - `diffStates(then, now): RowDiff[]`
-    - Match rows by id across inputs, keys and roles, and compare the event's name.
-    - Ignore `updatedBy`, `updatedAction` and `updatedAt` when deciding whether a key changed.
+  - Match rows by id across inputs, keys and roles, and compare the event's name.
+  - Ignore `updatedBy`, `updatedAction` and `updatedAt` when deciding whether a key changed.
 - `restoreSteps(then, now)`: the upserts and deletes that turn now into then. See the order
   under "Store".
 
@@ -176,20 +176,20 @@ If anything fails, refuse the restore with the list of problems and change nothi
 - `purgeChanges(before: string): Promise<void>`
 - `applyEventVersion(event: string, steps: Step[], changes: Omit<ChangeRow, 'id' | 'at'>[], at: string): Promise<void>`
   writes the rows and records the changes in one transaction.
-    - A step upserts or deletes an event, input, key or role, using its original id, so history
-      keeps pointing at the same rows.
-    - Supabase: a new RPC `apply_event_version(p_event uuid, p_steps jsonb, p_changes jsonb)` in
-      the migration, granted to `service_role` only.
-    - Steps run in this order:
-        1. Upsert inputs, giving changed ones a temporary unique name first.
-           `inputs_event_name_idx` is not deferrable, and two inputs may have swapped names.
-        2. Upsert keys and roles.
-        3. Delete keys and roles.
-        4. Delete inputs.
-        5. Set the final input names and positions.
-        6. Update the event name.
-    - Memory store: the same steps on its arrays, keeping the rules it already follows
-      (cascading deletes, and an input that is still in use cannot be deleted).
+  - A step upserts or deletes an event, input, key or role, using its original id, so history
+    keeps pointing at the same rows.
+  - Supabase: a new RPC `apply_event_version(p_event uuid, p_steps jsonb, p_changes jsonb)` in
+    the migration, granted to `service_role` only.
+  - Steps run in this order:
+    1. Upsert inputs, giving changed ones a temporary unique name first.
+       `inputs_event_name_idx` is not deferrable, and two inputs may have swapped names.
+    2. Upsert keys and roles.
+    3. Delete keys and roles.
+    4. Delete inputs.
+    5. Set the final input names and positions.
+    6. Update the event name.
+  - Memory store: the same steps on its arrays, keeping the rules it already follows
+    (cascading deletes, and an input that is still in use cannot be deleted).
 
 ### Recording ordinary changes, in `operations.ts`
 
@@ -197,14 +197,14 @@ Every write operation calls this helper after its store write succeeds:
 
 ```ts
 async function record(store, ctx, changes) {
-    try {
-        await store.recordChanges(
-            changes.map((c) => ({ ...c, by: ctx.email })),
-            new Date(ctx.nowMs).toISOString(),
-        );
-    } catch (error) {
-        console.error('Could not record the change:', error); // the change itself stands
-    }
+  try {
+    await store.recordChanges(
+      changes.map((c) => ({ ...c, by: ctx.email })),
+      new Date(ctx.nowMs).toISOString(),
+    );
+  } catch (error) {
+    console.error("Could not record the change:", error); // the change itself stands
+  }
 }
 ```
 
@@ -259,22 +259,22 @@ This is the Google Sheets "version history" screen. It replaces the event's main
 is closed.
 
 - **Right side, the timeline:**
-    - this event's changes, newest first, grouped and folded as in the History dialog;
-    - "Now" at the top and "Start of history (date)" at the bottom;
-    - the selected version highlighted.
+  - this event's changes, newest first, grouped and folded as in the History dialog;
+  - "Now" at the top and "Start of history (date)" at the bottom;
+  - the selected version highlighted.
 - **Top bar:**
-    - what is shown, for example "Version after Ravi deleted Instagram English · Tue 18 Nov
-      18:05";
-    - a summary of what changed since then, for example "2 added, 1 deleted, 3 changed since";
-    - the buttons **Restore this version** and **Close**.
+  - what is shown, for example "Version after Ravi deleted Instagram English · Tue 18 Nov
+    18:05";
+  - a summary of what changed since then, for example "2 added, 1 deleted, 3 changed since";
+  - the buttons **Restore this version** and **Close**.
 - **Main area:** the event's normal cards and table, read only.
-    - Render it from `then` with the existing renderers, with every `canChange` false.
-    - "Only show differences" is a toggle, on by default for big events.
-    - A row added since is marked "added since".
-    - A row deleted since is shown faded with "deleted since".
-    - A changed row highlights its changed fields and shows the current value next to the old
-      one.
-    - Stream keys are shown as dots with a reveal button.
+  - Render it from `then` with the existing renderers, with every `canChange` false.
+  - "Only show differences" is a toggle, on by default for big events.
+  - A row added since is marked "added since".
+  - A row deleted since is shown faded with "deleted since".
+  - A changed row highlights its changed fields and shows the current value next to the old
+    one.
+  - Stream keys are shown as dots with a reveal button.
 - **Confirm before restoring:** "Restore Winter Event to how it was on Tue 18 Nov 18:05? 2
   destinations will be removed, 1 brought back and 3 changed. You can undo this from History."
 - **If the server refuses,** show its list of problems.
@@ -287,37 +287,37 @@ is closed.
   deleted events are brought back from History.
 - `docs/1-user-guide.md` and `README.md`: replace the "Deleted events (bin)" text with History.
 - New ADR `docs/adr/0005-history-is-a-change-log.md`, recording:
-    - a log rather than snapshots;
-    - restoring whole versions rather than single changes;
-    - recording in operations rather than triggers;
-    - a restore being one transaction;
-    - the soft delete being kept.
+  - a log rather than snapshots;
+  - restoring whole versions rather than single changes;
+  - recording in operations rather than triggers;
+  - a restore being one transaction;
+  - the soft delete being kept.
 
 ## Tests
 
 - `history.ts`:
-    - `stateAt` for add, edit and delete sequences of each kind, input order, an event rename,
-      and `atChange: 0`;
-    - `diffStates` ignoring the `updated*` fields;
-    - `restoreSteps` swapping two input names.
+  - `stateAt` for add, edit and delete sequences of each kind, input order, an event rename,
+    and `atChange: 0`;
+  - `diffStates` ignoring the `updated*` fields;
+  - `restoreSteps` swapping two input names.
 - `test/operations.test.mjs`:
-    - each write records the right before and after, and reorder records positions;
-    - non-admins are denied `getHistory`, `compareEvent` and `restoreEventVersion`;
-    - a restore makes the event equal to `then`, including a destination deleted since and one
-      added since;
-    - a restore never touches another event;
-    - a restore that fails validation is refused and changes nothing;
-    - a restore is recorded as one batch, and restoring to the version before it reverts it;
-    - compare is refused for an event in the trash, for a change of another event, and for a
-      change older than 30 days;
-    - old changes are purged;
-    - a recording failure does not fail the operation.
+  - each write records the right before and after, and reorder records positions;
+  - non-admins are denied `getHistory`, `compareEvent` and `restoreEventVersion`;
+  - a restore makes the event equal to `then`, including a destination deleted since and one
+    added since;
+  - a restore never touches another event;
+  - a restore that fails validation is refused and changes nothing;
+  - a restore is recorded as one batch, and restoring to the version before it reverts it;
+  - compare is refused for an event in the trash, for a change of another event, and for a
+    change older than 30 days;
+  - old changes are purged;
+  - a recording failure does not fail the operation.
 - `test/actions.test.mjs` and `test/demo.test.mjs`: the trash tests move to History. Seed some
   history in `frontend/src/demo/demo-data.ts` so the demo shows a timeline.
 - `test/migrations-db-check.mjs`:
-    - the table exists and RLS blocks anon;
-    - `apply_event_version` rolls back fully when one step fails;
-    - two inputs can swap names.
+  - the table exists and RLS blocks anon;
+  - `apply_event_version` rolls back fully when one step fails;
+  - two inputs can swap names.
 
 ## Order of work
 

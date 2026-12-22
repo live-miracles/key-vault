@@ -1,30 +1,41 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Key Vault</title>
     <meta
       name="description"
-      content="Add every stream destination for an event through a guided form, and see in plain words whether each one is live and what to try if it is not." />
-    <meta name="theme-color" content="#010102" />
+      content="Add every stream destination for an event through a guided form, and see in plain words whether each one is live and what to try if it is not."
+    >
+    <meta name="theme-color" content="#010102">
     <!-- Dark by default; a saved "light" is applied before the first paint (see theme-init.js). -->
     <script src="./theme-init.js"></script>
-    <meta name="application-name" content="Key Vault" />
-    <meta name="apple-mobile-web-app-title" content="Key Vault" />
-    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="Key Vault">
+    <meta name="apple-mobile-web-app-title" content="Key Vault">
+    <meta name="mobile-web-app-capable" content="yes">
 
-    <link rel="icon" type="image/svg+xml" href="./logo.svg" />
-    <link rel="icon" type="image/png" href="./logo.png" />
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./app.css" />
+    <link rel="icon" type="image/svg+xml" href="./logo.svg">
+    <link rel="icon" type="image/png" href="./logo.png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./app.css">
     <script type="module" src="./app.js"></script>
   </head>
   <body class="text-base-content flex h-dvh flex-col overflow-hidden">
-    <svg class="wave-bg" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      class="wave-bg"
+      aria-hidden="true"
+      focusable="false"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <defs>
-        <pattern id="seigaiha" width="96" height="48" patternUnits="userSpaceOnUse">
+        <pattern
+          id="seigaiha"
+          width="96"
+          height="48"
+          patternUnits="userSpaceOnUse"
+        >
           <circle class="wave-ring" cx="0" cy="24" r="48" />
           <circle class="wave-ring" cx="0" cy="24" r="36" />
           <circle class="wave-ring" cx="0" cy="24" r="24" />
@@ -50,12 +61,20 @@
       <rect width="100%" height="100%" fill="url(#seigaiha)" />
     </svg>
 
-    <div id="success-alert" role="alert" class="alert alert-success fixed top-3 left-1/2 z-60 hidden w-fit max-w-175 -translate-x-1/2 transform">
+    <div
+      id="success-alert"
+      role="alert"
+      class="alert alert-success fixed top-3 left-1/2 z-60 hidden w-fit max-w-175 -translate-x-1/2 transform"
+    >
       <span data-icon="check" class="h-6 w-6 shrink-0"></span>
       <span class="msg"></span>
     </div>
 
-    <div id="error-alert" role="alert" class="alert alert-error fixed top-3 left-1/2 z-60 hidden w-fit max-w-175 -translate-x-1/2 transform">
+    <div
+      id="error-alert"
+      role="alert"
+      class="alert alert-error fixed top-3 left-1/2 z-60 hidden w-fit max-w-175 -translate-x-1/2 transform"
+    >
       <span data-icon="error" class="h-6 w-6 shrink-0"></span>
       <span class="msg"></span>
     </div>
@@ -63,34 +82,60 @@
     <div
       id="copied-notification"
       role="alert"
-      class="alert bg-primary text-primary-content fixed bottom-3 left-1/2 z-60 hidden w-fit -translate-x-1/2 transform">
+      class="alert bg-primary text-primary-content fixed bottom-3 left-1/2 z-60 hidden w-fit -translate-x-1/2 transform"
+    >
       <span data-icon="check" class="h-6 w-6 shrink-0"></span>
       <span>Copied</span>
     </div>
 
-    <div id="login-panel" class="bg-base-100 fixed inset-0 z-70 hidden place-items-center p-4">
+    <div
+      id="login-panel"
+      class="bg-base-100 fixed inset-0 z-70 hidden place-items-center p-4"
+    >
       <div class="card bg-base-200 w-full max-w-sm shadow-sm">
         <div class="card-body items-center text-center">
-          <img src="./logo.png" alt="" class="h-12 w-12" />
+          <img src="./logo.png" alt="" class="h-12 w-12">
           <h1 class="text-2xl font-semibold">Key Vault</h1>
-          <p class="text-base-content/70 text-sm">Sign in with your Google account to see your events.</p>
-          <button type="button" id="sign-in-btn" class="btn btn-accent mt-2 w-full" data-action="sign-in">Sign in with Google</button>
-          <p id="login-message" class="text-error min-h-5 text-sm" role="alert"></p>
+          <p class="text-base-content/70 text-sm">
+            Sign in with your Google account to see your events.
+          </p>
+          <button
+            type="button"
+            id="sign-in-btn"
+            class="btn btn-accent mt-2 w-full"
+            data-action="sign-in"
+          >
+            Sign in with Google
+          </button>
+          <p
+            id="login-message"
+            class="text-error min-h-5 text-sm"
+            role="alert"
+          ></p>
         </div>
       </div>
     </div>
 
     <dialog id="event-modal" class="modal">
       <div class="modal-box max-w-115">
-        <input type="text" id="event-id-input" class="hidden" />
+        <input type="text" id="event-id-input" class="hidden">
 
         <div class="focus mx-auto mt-2 w-full space-y-3 px-2">
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">Event Name<span class="text-error">*</span></legend>
-            <input type="text" id="event-name-input" class="input w-full" placeholder="Type here" maxlength="50" />
+            <legend class="fieldset-legend">
+              Event Name<span class="text-error">*</span>
+            </legend>
+            <input
+              type="text"
+              id="event-name-input"
+              class="input w-full"
+              placeholder="Type here"
+              maxlength="50"
+            >
             <p class="label text-error"></p>
             <p class="field-help">
-              Use the same name as the pipeline in bunryu. Then each destination is checked to be in the right place, and the input’s signal shows
+              Use the same name as the pipeline in bunryu. Then each destination
+              is checked to be in the right place, and the input’s signal shows
               next to it.
             </p>
           </fieldset>
@@ -99,7 +144,9 @@
         <div class="modal-action">
           <form method="dialog">
             <button class="btn mx-2">Cancel</button>
-            <button class="btn btn-accent" data-action="save-event">Save</button>
+            <button class="btn btn-accent" data-action="save-event">
+              Save
+            </button>
           </form>
         </div>
       </div>
@@ -111,43 +158,74 @@
         <div class="modal-action">
           <form method="dialog">
             <button class="btn mx-2" value="no">Cancel</button>
-            <button class="btn btn-error" value="yes" id="confirm-modal-ok">Delete</button>
+            <button class="btn btn-error" value="yes" id="confirm-modal-ok">
+              Delete
+            </button>
           </form>
         </div>
       </div>
     </dialog>
 
     <!-- Context Menu -->
-    <div id="role-context-menu" class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg">
+    <div
+      id="role-context-menu"
+      class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg"
+    >
       <ul class="menu w-fit p-2">
         <li>
-          <a data-action="edit-role" id="edit-role-btn" class="text-accent hidden font-semibold">Edit</a>
+          <a
+            data-action="edit-role"
+            id="edit-role-btn"
+            class="text-accent hidden font-semibold"
+            >Edit</a
+          >
         </li>
         <li>
-          <a data-action="delete-role" id="delete-role-btn" class="text-error hidden font-semibold">Delete</a>
+          <a
+            data-action="delete-role"
+            id="delete-role-btn"
+            class="text-error hidden font-semibold"
+            >Delete</a
+          >
         </li>
       </ul>
     </div>
 
-    <div id="key-links-menu" class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg">
+    <div
+      id="key-links-menu"
+      class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg"
+    >
       <ul class="menu w-fit p-2" id="key-links-menu-options"></ul>
     </div>
 
     <dialog id="input-modal" class="modal">
       <div class="modal-box max-w-110">
-        <input type="text" id="input-id-field" class="hidden" />
-        <h3 id="input-modal-title" class="text-xl font-semibold">Add an input</h3>
+        <input type="text" id="input-id-field" class="hidden">
+        <h3 id="input-modal-title" class="text-xl font-semibold">
+          Add an input
+        </h3>
         <p class="text-ink-muted mt-1 text-sm">
-          An input is one feed of your event, for example “Hindi”. Your team picks it when adding a destination.
+          An input is one feed of your event, for example “Hindi”. Your team
+          picks it when adding a destination.
         </p>
 
         <div class="focus mx-auto mt-4 w-full">
           <fieldset class="fieldset">
-            <legend class="fieldset-legend">Input name<span class="text-error">*</span></legend>
-            <input type="text" id="input-name-field" class="input w-full" placeholder="e.g. English" maxlength="50" autocomplete="off" />
+            <legend class="fieldset-legend">
+              Input name<span class="text-error">*</span>
+            </legend>
+            <input
+              type="text"
+              id="input-name-field"
+              class="input w-full"
+              placeholder="e.g. English"
+              maxlength="50"
+              autocomplete="off"
+            >
             <p class="label text-error"></p>
             <p class="field-help">
-              Use the same name as the pipeline in bunryu. Then each destination is checked to be in the right place, and the input’s signal shows
+              Use the same name as the pipeline in bunryu. Then each destination
+              is checked to be in the right place, and the input’s signal shows
               next to it.
             </p>
           </fieldset>
@@ -156,7 +234,13 @@
         <div class="modal-action">
           <form method="dialog">
             <button class="btn mx-2">Cancel</button>
-            <button class="btn btn-accent" id="save-input-btn" data-action="save-input">Add input</button>
+            <button
+              class="btn btn-accent"
+              id="save-input-btn"
+              data-action="save-input"
+            >
+              Add input
+            </button>
           </form>
         </div>
       </div>
@@ -167,38 +251,82 @@
 
     <dialog id="key-modal" class="modal">
       <div class="modal-box w-[95vw] max-w-160">
-        <input type="text" id="key-event-input" class="hidden" />
-        <input type="text" id="key-id-input" class="hidden" />
+        <input type="text" id="key-event-input" class="hidden">
+        <input type="text" id="key-id-input" class="hidden">
 
         <div class="focus mx-auto w-full">
-          <h3 id="key-modal-title" class="text-xl font-semibold">Add a destination</h3>
-          <p class="text-ink-muted mt-1 text-sm">Follow the steps below. It only takes a minute, and we'll show you where to find everything.</p>
+          <h3 id="key-modal-title" class="text-xl font-semibold">
+            Add a destination
+          </h3>
+          <p class="text-ink-muted mt-1 text-sm">
+            Follow the steps below. It only takes a minute, and we'll show you
+            where to find everything.
+          </p>
 
           <!-- Step 1: the platform -->
           <section class="key-step">
-            <h4 class="key-step-title"><span class="key-step-num" aria-hidden="true"></span>Where are you streaming to?</h4>
-            <div id="platform-picker" class="platform-picker" role="radiogroup" aria-label="Where are you streaming to?">
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="yt">
+            <h4 class="key-step-title">
+              <span class="key-step-num" aria-hidden="true"></span>Where are you
+              streaming to?
+            </h4>
+            <div
+              id="platform-picker"
+              class="platform-picker"
+              role="radiogroup"
+              aria-label="Where are you streaming to?"
+            >
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="yt"
+              >
                 <span class="platform-badge platform-yt">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="currentColor" d="M9.5 8.2v7.6a.5.5 0 0 0 .75.43l6.4-3.8a.5.5 0 0 0 0-.86l-6.4-3.8a.5.5 0 0 0-.75.43Z" />
+                    <path
+                      fill="currentColor"
+                      d="M9.5 8.2v7.6a.5.5 0 0 0 .75.43l6.4-3.8a.5.5 0 0 0 0-.86l-6.4-3.8a.5.5 0 0 0-.75.43Z"
+                    />
                   </svg>
                 </span>
                 <span class="platform-name">YouTube</span>
               </button>
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="fb">
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="fb"
+              >
                 <span class="platform-badge platform-fb">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       fill="currentColor"
-                      d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z" />
+                      d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z"
+                    />
                   </svg>
                 </span>
                 <span class="platform-name">Facebook</span>
               </button>
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="ig">
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="ig"
+              >
                 <span class="platform-badge platform-ig">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
                     <rect x="4.5" y="4.5" width="15" height="15" rx="4.5" />
                     <circle cx="12" cy="12" r="3.4" />
                     <circle cx="16.6" cy="7.4" r=".6" fill="currentColor" />
@@ -206,7 +334,14 @@
                 </span>
                 <span class="platform-name">Instagram</span>
               </button>
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="vc">
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="vc"
+              >
                 <span class="platform-badge platform-vc">
                   <svg
                     viewBox="0 0 24 24"
@@ -215,13 +350,21 @@
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    aria-hidden="true">
+                    aria-hidden="true"
+                  >
                     <path d="M5 8.5 12 18l7-9.5" />
                   </svg>
                 </span>
                 <span class="platform-name">VdoCipher</span>
               </button>
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="rtmp">
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="rtmp"
+              >
                 <span class="platform-badge platform-other">
                   <svg
                     viewBox="0 0 24 24"
@@ -230,14 +373,22 @@
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    aria-hidden="true">
+                    aria-hidden="true"
+                  >
                     <path d="M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0V7Zm5 9v5" />
                   </svg>
                 </span>
                 <span class="platform-name">Something else</span>
                 <span class="platform-sub">Uses an rtmp:// address</span>
               </button>
-              <button type="button" class="platform-tile" role="radio" aria-checked="false" data-action="pick-platform" data-server="srt">
+              <button
+                type="button"
+                class="platform-tile"
+                role="radio"
+                aria-checked="false"
+                data-action="pick-platform"
+                data-server="srt"
+              >
                 <span class="platform-badge platform-other">
                   <svg
                     viewBox="0 0 24 24"
@@ -246,7 +397,8 @@
                     stroke-width="2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    aria-hidden="true">
+                    aria-hidden="true"
+                  >
                     <path d="M4 12h4l2-5 4 10 2-5h4" />
                   </svg>
                 </span>
@@ -254,20 +406,28 @@
                 <span class="platform-sub">For technical setups</span>
               </button>
             </div>
-            <select id="key-server-input" class="hidden" tabindex="-1" aria-hidden="true"></select>
+            <select
+              id="key-server-input"
+              class="hidden"
+              tabindex="-1"
+              aria-hidden="true"
+            ></select>
           </section>
 
           <!-- Step 2: the stream key, with a short guide for the chosen platform -->
           <section id="key-step-key" class="key-step hidden">
             <h4 class="key-step-title">
-              <span class="key-step-num" aria-hidden="true"></span><span id="key-step-key-title">Get your stream key</span>
+              <span class="key-step-num" aria-hidden="true"></span
+              ><span id="key-step-key-title">Get your stream key</span>
             </h4>
 
             <div id="key-guide" class="key-guide"></div>
 
             <div class="stream-url-config mt-3 space-y-3">
               <fieldset class="fieldset hidden" id="custom-server">
-                <legend class="fieldset-legend">Server address<span class="text-error">*</span></legend>
+                <legend class="fieldset-legend">
+                  Server address<span class="text-error">*</span>
+                </legend>
                 <input
                   type="text"
                   id="key-custom-server-input"
@@ -277,13 +437,20 @@
                   autocomplete="off"
                   autocapitalize="off"
                   autocorrect="off"
-                  spellcheck="false" />
-                <p class="field-help">Your streaming provider gives you this. It starts with <code>rtmp://</code> or <code>rtmps://</code>.</p>
+                  spellcheck="false"
+                >
+                <p class="field-help">
+                  Your streaming provider gives you this. It starts with
+                  <code>rtmp://</code> or <code>rtmps://</code>.
+                </p>
                 <p class="label text-error"></p>
               </fieldset>
 
               <fieldset class="fieldset" id="stream-key-field">
-                <legend class="fieldset-legend"><span id="stream-key-legend">Stream key</span><span class="text-error">*</span></legend>
+                <legend class="fieldset-legend">
+                  <span id="stream-key-legend">Stream key</span
+                  ><span class="text-error">*</span>
+                </legend>
                 <div class="flex gap-2">
                   <input
                     type="text"
@@ -294,8 +461,15 @@
                     autocomplete="off"
                     autocapitalize="off"
                     autocorrect="off"
-                    spellcheck="false" />
-                  <button type="button" class="btn" data-action="paste-stream-key" data-suffix="" title="Paste what you copied">
+                    spellcheck="false"
+                  >
+                  <button
+                    type="button"
+                    class="btn"
+                    data-action="paste-stream-key"
+                    data-suffix=""
+                    title="Paste what you copied"
+                  >
                     <svg
                       class="h-4 w-4"
                       viewBox="0 0 24 24"
@@ -304,9 +478,12 @@
                       stroke-width="2"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      aria-hidden="true">
+                      aria-hidden="true"
+                    >
                       <rect width="8" height="4" x="8" y="2" rx="1" />
-                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      <path
+                        d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"
+                      />
                     </svg>
                     Paste
                   </button>
@@ -318,7 +495,9 @@
 
               <div class="srt-grid hidden" id="srt-server">
                 <fieldset class="fieldset srt-wide">
-                  <legend class="fieldset-legend">Server address<span class="text-error">*</span></legend>
+                  <legend class="fieldset-legend">
+                    Server address<span class="text-error">*</span>
+                  </legend>
                   <input
                     type="text"
                     id="key-srt-host-input"
@@ -326,22 +505,43 @@
                     placeholder="stream.example.com"
                     maxlength="200"
                     autocapitalize="off"
-                    spellcheck="false" />
+                    spellcheck="false"
+                  >
                 </fieldset>
                 <fieldset class="fieldset">
-                  <legend class="fieldset-legend">Port<span class="text-error">*</span></legend>
-                  <input type="number" min="1" max="65535" id="key-srt-port-input" class="input w-full font-mono" placeholder="10000" />
+                  <legend class="fieldset-legend">
+                    Port<span class="text-error">*</span>
+                  </legend>
+                  <input
+                    type="number"
+                    min="1"
+                    max="65535"
+                    id="key-srt-port-input"
+                    class="input w-full font-mono"
+                    placeholder="10000"
+                  >
                 </fieldset>
                 <fieldset class="fieldset srt-wide">
                   <legend class="fieldset-legend">Who connects to whom?</legend>
                   <select id="key-srt-mode-input" class="select w-full">
                     <option value="caller">We connect to them (Caller)</option>
-                    <option value="listener">They connect to us (Listener)</option>
+                    <option value="listener">
+                      They connect to us (Listener)
+                    </option>
                   </select>
                 </fieldset>
                 <fieldset class="fieldset">
-                  <legend class="fieldset-legend">Delay buffer (ms)<span class="text-error">*</span></legend>
-                  <input type="number" min="1" step="1" id="key-srt-latency-input" class="input w-full font-mono" placeholder="240" />
+                  <legend class="fieldset-legend">
+                    Delay buffer (ms)<span class="text-error">*</span>
+                  </legend>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    id="key-srt-latency-input"
+                    class="input w-full font-mono"
+                    placeholder="240"
+                  >
                 </fieldset>
                 <fieldset class="fieldset srt-wide">
                   <legend class="fieldset-legend">Password (optional)</legend>
@@ -351,7 +551,8 @@
                     class="input w-full font-mono"
                     placeholder="10 to 79 characters"
                     maxlength="79"
-                    autocomplete="off" />
+                    autocomplete="off"
+                  >
                 </fieldset>
                 <fieldset class="fieldset">
                   <legend class="fieldset-legend">Encryption</legend>
@@ -369,28 +570,47 @@
                     id="key-srt-streamid-input"
                     class="input w-full font-mono"
                     placeholder="Only if your provider gave you one"
-                    maxlength="200" />
+                    maxlength="200"
+                  >
                 </fieldset>
-                <p class="label text-error col-span-full" id="key-srt-error"></p>
+                <p
+                  class="label text-error col-span-full"
+                  id="key-srt-error"
+                ></p>
               </div>
             </div>
           </section>
 
           <!-- Step 3: names and notes -->
           <section class="key-step">
-            <h4 class="key-step-title"><span class="key-step-num" aria-hidden="true"></span>Name this destination</h4>
+            <h4 class="key-step-title">
+              <span class="key-step-num" aria-hidden="true"></span>Name this
+              destination
+            </h4>
             <div class="grid gap-3 sm:grid-cols-[11rem_1fr]">
               <fieldset class="fieldset">
-                <legend class="fieldset-legend">Input<span class="text-error">*</span></legend>
+                <legend class="fieldset-legend">
+                  Input<span class="text-error">*</span>
+                </legend>
                 <select class="select w-full" id="key-input-select"></select>
                 <p class="field-help">Which feed this destination gets.</p>
                 <p class="label text-error"></p>
               </fieldset>
 
               <fieldset class="fieldset">
-                <legend class="fieldset-legend">Name<span class="text-error">*</span></legend>
-                <input type="text" id="key-name-input" class="input w-full" placeholder="e.g. YouTube English" maxlength="50" />
-                <p class="field-help">A name your team will recognise. Letters and numbers only.</p>
+                <legend class="fieldset-legend">
+                  Name<span class="text-error">*</span>
+                </legend>
+                <input
+                  type="text"
+                  id="key-name-input"
+                  class="input w-full"
+                  placeholder="e.g. YouTube English"
+                  maxlength="50"
+                >
+                <p class="field-help">
+                  A name your team will recognise. Letters and numbers only.
+                </p>
                 <p class="label text-error"></p>
               </fieldset>
             </div>
@@ -398,14 +618,29 @@
             <div class="mt-3 grid gap-3">
               <fieldset class="fieldset">
                 <legend class="fieldset-legend">Watch link (optional)</legend>
-                <input type="text" id="key-link-input" class="input w-full" placeholder="https://..." maxlength="200" />
-                <p class="field-help">The public page where people watch this live, so your team can open it quickly.</p>
+                <input
+                  type="text"
+                  id="key-link-input"
+                  class="input w-full"
+                  placeholder="https://..."
+                  maxlength="200"
+                >
+                <p class="field-help">
+                  The public page where people watch this live, so your team can
+                  open it quickly.
+                </p>
                 <p class="label text-error"></p>
               </fieldset>
 
               <fieldset class="fieldset">
                 <legend class="fieldset-legend">Notes (optional)</legend>
-                <input type="text" id="key-remarks-input" class="input w-full" placeholder="Anything your team should know" maxlength="150" />
+                <input
+                  type="text"
+                  id="key-remarks-input"
+                  class="input w-full"
+                  placeholder="Anything your team should know"
+                  maxlength="150"
+                >
               </fieldset>
             </div>
           </section>
@@ -414,9 +649,13 @@
           <section id="backup-section" class="key-step hidden">
             <p id="backup-note" class="field-help hidden"></p>
             <details id="backup-details" class="key-details">
-              <summary>Add a backup stream <span class="text-ink-subtle font-normal">(optional)</span></summary>
+              <summary>
+                Add a backup stream
+                <span class="text-ink-subtle font-normal">(optional)</span>
+              </summary>
               <p class="field-help mt-2">
-                A backup is a second connection that keeps your stream running if the first one drops. Skip this if you are not sure.
+                A backup is a second connection that keeps your stream running
+                if the first one drops. Skip this if you are not sure.
               </p>
               <div class="mt-3 space-y-3" id="backup-server-row">
                 <fieldset class="fieldset">
@@ -435,7 +674,8 @@
                     maxlength="200"
                     autocomplete="off"
                     autocapitalize="off"
-                    spellcheck="false" />
+                    spellcheck="false"
+                  >
                   <p class="label text-error"></p>
                 </fieldset>
 
@@ -451,8 +691,17 @@
                       autocomplete="off"
                       autocapitalize="off"
                       autocorrect="off"
-                      spellcheck="false" />
-                    <button type="button" class="btn" data-action="paste-stream-key" data-suffix="2" title="Paste what you copied">Paste</button>
+                      spellcheck="false"
+                    >
+                    <button
+                      type="button"
+                      class="btn"
+                      data-action="paste-stream-key"
+                      data-suffix="2"
+                      title="Paste what you copied"
+                    >
+                      Paste
+                    </button>
                   </div>
                   <p class="field-notice hidden" id="stream-key2-notice"></p>
                   <p class="label text-error"></p>
@@ -460,7 +709,9 @@
 
                 <div class="srt-grid hidden" id="srt-server2">
                   <fieldset class="fieldset srt-wide">
-                    <legend class="fieldset-legend">Server address<span class="text-error">*</span></legend>
+                    <legend class="fieldset-legend">
+                      Server address<span class="text-error">*</span>
+                    </legend>
                     <input
                       type="text"
                       id="key-srt-host2-input"
@@ -468,22 +719,47 @@
                       placeholder="stream.example.com"
                       maxlength="200"
                       autocapitalize="off"
-                      spellcheck="false" />
+                      spellcheck="false"
+                    >
                   </fieldset>
                   <fieldset class="fieldset">
-                    <legend class="fieldset-legend">Port<span class="text-error">*</span></legend>
-                    <input type="number" min="1" max="65535" id="key-srt-port2-input" class="input w-full font-mono" placeholder="10000" />
+                    <legend class="fieldset-legend">
+                      Port<span class="text-error">*</span>
+                    </legend>
+                    <input
+                      type="number"
+                      min="1"
+                      max="65535"
+                      id="key-srt-port2-input"
+                      class="input w-full font-mono"
+                      placeholder="10000"
+                    >
                   </fieldset>
                   <fieldset class="fieldset srt-wide">
-                    <legend class="fieldset-legend">Who connects to whom?</legend>
+                    <legend class="fieldset-legend">
+                      Who connects to whom?
+                    </legend>
                     <select id="key-srt-mode2-input" class="select w-full">
-                      <option value="caller">We connect to them (Caller)</option>
-                      <option value="listener">They connect to us (Listener)</option>
+                      <option value="caller">
+                        We connect to them (Caller)
+                      </option>
+                      <option value="listener">
+                        They connect to us (Listener)
+                      </option>
                     </select>
                   </fieldset>
                   <fieldset class="fieldset">
-                    <legend class="fieldset-legend">Delay buffer (ms)<span class="text-error">*</span></legend>
-                    <input type="number" min="1" step="1" id="key-srt-latency2-input" class="input w-full font-mono" placeholder="240" />
+                    <legend class="fieldset-legend">
+                      Delay buffer (ms)<span class="text-error">*</span>
+                    </legend>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      id="key-srt-latency2-input"
+                      class="input w-full font-mono"
+                      placeholder="240"
+                    >
                   </fieldset>
                   <fieldset class="fieldset srt-wide">
                     <legend class="fieldset-legend">Password (optional)</legend>
@@ -493,7 +769,8 @@
                       class="input w-full font-mono"
                       placeholder="10 to 79 characters"
                       maxlength="79"
-                      autocomplete="off" />
+                      autocomplete="off"
+                    >
                   </fieldset>
                   <fieldset class="fieldset">
                     <legend class="fieldset-legend">Encryption</legend>
@@ -505,27 +782,43 @@
                     </select>
                   </fieldset>
                   <fieldset class="fieldset col-span-full">
-                    <legend class="fieldset-legend">Stream ID (optional)</legend>
+                    <legend class="fieldset-legend">
+                      Stream ID (optional)
+                    </legend>
                     <input
                       type="text"
                       id="key-srt-streamid2-input"
                       class="input w-full font-mono"
                       placeholder="Only if your provider gave you one"
-                      maxlength="200" />
+                      maxlength="200"
+                    >
                   </fieldset>
-                  <p class="label text-error col-span-full" id="key-srt2-error"></p>
+                  <p
+                    class="label text-error col-span-full"
+                    id="key-srt2-error"
+                  ></p>
                 </div>
               </div>
             </details>
           </section>
 
-          <div class="key-form-error hidden" id="key-form-error" role="alert"></div>
+          <div
+            class="key-form-error hidden"
+            id="key-form-error"
+            role="alert"
+          ></div>
         </div>
 
         <div class="modal-action">
           <form method="dialog">
             <button class="btn mx-2">Cancel</button>
-            <button class="btn btn-accent" id="save-key-btn" data-action="save-key">Save destination</button>
+            <button
+              class="btn btn-accent"
+              id="save-key-btn"
+              data-action="save-key"
+            >
+              Save destination
+            </button>
           </form>
         </div>
       </div>
@@ -536,27 +829,44 @@
 
     <div class="flex min-h-0 w-full flex-1 flex-col">
       <dialog id="share-modal" class="modal">
-        <div class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-160 flex-col overflow-hidden">
+        <div
+          class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-160 flex-col overflow-hidden"
+        >
           <div class="mb-4 flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 class="text-lg font-semibold">Share event</h3>
-              <p class="text-ink-subtle text-sm">Who can see and change this event.</p>
+              <p class="text-ink-subtle text-sm">
+                Who can see and change this event.
+              </p>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <button class="btn btn-accent btn-sm hidden" id="add-role-btn" data-action="add-role">
+              <button
+                class="btn btn-accent btn-sm hidden"
+                id="add-role-btn"
+                data-action="add-role"
+              >
                 <span data-icon="plus" class="h-4 w-4"></span>
                 Add person
               </button>
               <form method="dialog">
-                <button class="btn btn-ghost btn-square btn-sm" title="Close" aria-label="Close share popup">
+                <button
+                  class="btn btn-ghost btn-square btn-sm"
+                  title="Close"
+                  aria-label="Close share popup"
+                >
                   <span data-icon="x" class="h-5 w-5"></span>
                 </button>
               </form>
             </div>
           </div>
-          <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1" id="role-table">
+          <div
+            class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1"
+            id="role-table"
+          >
             <ul class="role-list" id="role-rows">
-              <li class="role-empty"><span class="loading loading-dots loading-xs"></span></li>
+              <li class="role-empty">
+                <span class="loading loading-dots loading-xs"></span>
+              </li>
             </ul>
           </div>
         </div>
@@ -566,16 +876,23 @@
       </dialog>
 
       <dialog id="admins-modal" class="modal">
-        <div class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-160 flex-col overflow-hidden">
+        <div
+          class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-160 flex-col overflow-hidden"
+        >
           <div class="mb-4 flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 class="text-lg font-semibold">Admins</h3>
               <p class="text-ink-subtle text-sm">
-                An admin can do everything in every event, including adding and removing other admins. This is not set per event.
+                An admin can do everything in every event, including adding and
+                removing other admins. This is not set per event.
               </p>
             </div>
             <form method="dialog">
-              <button class="btn btn-ghost btn-square btn-sm" title="Close" aria-label="Close admins">
+              <button
+                class="btn btn-ghost btn-square btn-sm"
+                title="Close"
+                aria-label="Close admins"
+              >
                 <span data-icon="x" class="h-5 w-5"></span>
               </button>
             </form>
@@ -583,7 +900,8 @@
           <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
             <h4 class="admins-heading">Owners</h4>
             <p class="text-ink-subtle mb-2 text-xs">
-              Admins who also open the bunryu settings. Fixed: to change them, change <code>KEY_VAULT_OWNER_EMAILS</code> on the server.
+              Admins who also open the bunryu settings. Fixed: to change them,
+              change <code>KEY_VAULT_OWNER_EMAILS</code> on the server.
             </p>
             <ul class="admin-list" id="admins-owners"></ul>
 
@@ -598,10 +916,21 @@
                 placeholder="name@example.org"
                 aria-label="Email of the new admin"
                 maxlength="100"
-                autocomplete="off" />
-              <button type="button" class="btn btn-accent" data-action="add-admin">Add admin</button>
+                autocomplete="off"
+              >
+              <button
+                type="button"
+                class="btn btn-accent"
+                data-action="add-admin"
+              >
+                Add admin
+              </button>
             </div>
-            <p id="admins-error" class="text-error mt-2 hidden text-sm" role="alert"></p>
+            <p
+              id="admins-error"
+              class="text-error mt-2 hidden text-sm"
+              role="alert"
+            ></p>
           </div>
         </div>
         <form method="dialog" class="modal-backdrop">
@@ -610,23 +939,40 @@
       </dialog>
 
       <dialog id="history-modal" class="modal">
-        <div class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-180 flex-col overflow-hidden">
+        <div
+          class="modal-box flex max-h-[calc(100dvh-5rem)] max-w-180 flex-col overflow-hidden"
+        >
           <div class="mb-3 flex items-start justify-between gap-3">
             <div class="min-w-0">
               <h3 class="text-lg font-semibold">History</h3>
               <p id="history-note" class="text-ink-subtle text-sm"></p>
             </div>
             <form method="dialog">
-              <button class="btn btn-ghost btn-square btn-sm" title="Close" aria-label="Close history">
+              <button
+                class="btn btn-ghost btn-square btn-sm"
+                title="Close"
+                aria-label="Close history"
+              >
                 <span data-icon="x" class="h-5 w-5"></span>
               </button>
             </form>
           </div>
-          <select id="history-filter" class="select mb-3 w-full" aria-label="Show changes of"></select>
+          <select
+            id="history-filter"
+            class="select mb-3 w-full"
+            aria-label="Show changes of"
+          ></select>
           <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
             <div id="history-list" aria-live="polite"></div>
             <div class="mt-3 text-center">
-              <button type="button" id="history-older" class="btn btn-sm hidden" data-action="history-older">Load older</button>
+              <button
+                type="button"
+                id="history-older"
+                class="btn btn-sm hidden"
+                data-action="history-older"
+              >
+                Load older
+              </button>
             </div>
           </div>
         </div>
@@ -640,18 +986,28 @@
           <div class="mb-3 flex items-center justify-between">
             <h3 class="text-lg font-semibold">bunryu settings</h3>
             <form method="dialog">
-              <button class="btn btn-ghost btn-square btn-sm" title="Close" aria-label="Close bunryu settings">
+              <button
+                class="btn btn-ghost btn-square btn-sm"
+                title="Close"
+                aria-label="Close bunryu settings"
+              >
                 <span data-icon="x" class="h-5 w-5"></span>
               </button>
             </form>
           </div>
           <div class="mb-4">
-            <h4 id="bunryu-instances-heading" class="mb-1 text-sm font-semibold">Connected bunryu</h4>
+            <h4
+              id="bunryu-instances-heading"
+              class="mb-1 text-sm font-semibold"
+            >
+              Connected bunryu
+            </h4>
             <ul id="bunryu-instances" class="text-sm"></ul>
           </div>
           <p class="text-base-content/70 mb-3 text-sm">
-            In bunryu, open <strong>Settings &gt; Key Vault</strong> and enter these two values. Only app owners can see this; the secret is shared,
-            so keep it out of chats and the repository.
+            In bunryu, open <strong>Settings &gt; Key Vault</strong> and enter
+            these two values. Only app owners can see this; the secret is
+            shared, so keep it out of chats and the repository.
           </p>
           <div id="bunryu-body"><span class="loading loading-dots"></span></div>
         </div>
@@ -660,18 +1016,27 @@
         </form>
       </dialog>
 
-      <div class="hidden flex-1 items-center justify-center px-4 text-center" id="no-events-access">
+      <div
+        class="hidden flex-1 items-center justify-center px-4 text-center"
+        id="no-events-access"
+      >
         <div class="alert alert-accent max-w-xl justify-center">
           <span data-icon="error" class="h-6 w-6 shrink-0"></span>
           <span>
-            <span id="no-events-message">No events are available for the signed-in email:</span>
+            <span id="no-events-message"
+              >No events are available for the signed-in email:</span
+            >
             <span class="font-semibold" id="no-events-email"></span>
           </span>
         </div>
       </div>
 
       <div class="px-3" id="key-table">
-        <div id="compare-view" class="compare hidden" aria-label="Version history of this event"></div>
+        <div
+          id="compare-view"
+          class="compare hidden"
+          aria-label="Version history of this event"
+        ></div>
         <div class="event-layout" id="event-layout">
           <aside class="event-side">
             <section class="event-card" aria-label="This event">
@@ -682,7 +1047,8 @@
                   aria-label="History of this event"
                   class="btn btn-ghost btn-square btn-xs text-accent hidden"
                   id="history-event-btn"
-                  data-action="open-compare">
+                  data-action="open-compare"
+                >
                   <span data-icon="history" class="h-4 w-4"></span>
                 </button>
                 <button
@@ -691,7 +1057,8 @@
                   class="btn btn-accent btn-square btn-xs hidden"
                   id="edit-event-btn"
                   data-action="edit-event"
-                  disabled>
+                  disabled
+                >
                   <span data-icon="pen" class="h-4 w-4"></span>
                 </button>
                 <button
@@ -700,12 +1067,17 @@
                   class="btn btn-error btn-square btn-xs hidden"
                   id="delete-event-btn"
                   data-action="delete-event"
-                  disabled>
+                  disabled
+                >
                   <span data-icon="trash" class="h-4 w-4"></span>
                 </button>
               </div>
               <div class="event-card-actions">
-                <button class="btn btn-primary btn-sm hidden flex-1" id="add-key-btn" data-action="add-key">
+                <button
+                  class="btn btn-primary btn-sm hidden flex-1"
+                  id="add-key-btn"
+                  data-action="add-key"
+                >
                   <span data-icon="plus" class="h-4 w-4"></span>
                   Add destination
                 </button>
@@ -714,7 +1086,8 @@
                   aria-label="Share event"
                   class="btn btn-ghost btn-sm hidden"
                   id="show-roles-btn"
-                  data-action="show-share">
+                  data-action="show-share"
+                >
                   <span data-icon="users" class="h-4 w-4"></span>
                   Share
                 </button>
@@ -728,7 +1101,8 @@
                   id="add-input-btn"
                   data-action="add-input"
                   title="Add an input"
-                  aria-label="Add input">
+                  aria-label="Add input"
+                >
                   <span data-icon="plus" class="h-4 w-4"></span>
                 </button>
               </div>
@@ -738,7 +1112,11 @@
           <div class="event-main">
             <div id="destination-search-box" class="dest-search hidden">
               <label class="dest-search-field">
-                <span data-icon="search" class="dest-search-icon h-4 w-4" aria-hidden="true"></span>
+                <span
+                  data-icon="search"
+                  class="dest-search-icon h-4 w-4"
+                  aria-hidden="true"
+                ></span>
                 <input
                   type="search"
                   id="destination-search"
@@ -747,50 +1125,94 @@
                   aria-label="Search destinations"
                   maxlength="50"
                   autocomplete="off"
-                  spellcheck="false" />
+                  spellcheck="false"
+                >
                 <button
                   type="button"
                   id="destination-search-clear"
                   class="btn btn-ghost btn-square btn-xs hidden"
                   data-action="clear-destination-search"
                   title="Clear search"
-                  aria-label="Clear search">
+                  aria-label="Clear search"
+                >
                   <span data-icon="x" class="h-4 w-4"></span>
                 </button>
               </label>
-              <p id="destination-search-status" class="dest-search-status" role="status"></p>
+              <p
+                id="destination-search-status"
+                class="dest-search-status"
+                role="status"
+              ></p>
             </div>
-            <div id="input-banner" class="input-banner hidden" role="status"></div>
+            <div
+              id="input-banner"
+              class="input-banner hidden"
+              role="status"
+            ></div>
             <div id="keys-empty" class="keys-empty hidden">
-              <h3 id="keys-empty-title" class="text-lg font-semibold">No destinations here yet</h3>
-              <p id="keys-empty-text" class="text-ink-muted max-w-md text-sm"></p>
-              <button type="button" id="keys-empty-add" class="btn btn-primary mt-2" data-action="add-key">
+              <h3 id="keys-empty-title" class="text-lg font-semibold">
+                No destinations here yet
+              </h3>
+              <p
+                id="keys-empty-text"
+                class="text-ink-muted max-w-md text-sm"
+              ></p>
+              <button
+                type="button"
+                id="keys-empty-add"
+                class="btn btn-primary mt-2"
+                data-action="add-key"
+              >
                 <span data-icon="plus" class="h-4 w-4"></span>
-                <span id="keys-empty-add-label">Add your first destination</span>
+                <span id="keys-empty-add-label"
+                  >Add your first destination</span
+                >
               </button>
             </div>
             <div id="keys-no-match" class="keys-empty hidden">
               <h3 class="text-lg font-semibold">No destinations found</h3>
-              <p id="keys-no-match-text" class="text-ink-muted max-w-md text-sm"></p>
-              <button type="button" class="btn btn-sm mt-2" data-action="clear-destination-search">Clear search</button>
+              <p
+                id="keys-no-match-text"
+                class="text-ink-muted max-w-md text-sm"
+              ></p>
+              <button
+                type="button"
+                class="btn btn-sm mt-2"
+                data-action="clear-destination-search"
+              >
+                Clear search
+              </button>
             </div>
-            <div id="key-cards" aria-live="polite"><span class="loading loading-dots loading-xs"></span></div>
+            <div id="key-cards" aria-live="polite">
+              <span class="loading loading-dots loading-xs"></span>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="bg-base-200 z-40 mt-1 min-h-10 shrink-0">
         <div class="flex min-h-10 shrink-0 items-center px-3 py-1">
-          <button class="btn btn-accent btn-square btn-xs hidden" id="add-event-btn" title="Add" aria-label="Add event" data-action="add-event">
+          <button
+            class="btn btn-accent btn-square btn-xs hidden"
+            id="add-event-btn"
+            title="Add"
+            aria-label="Add event"
+            data-action="add-event"
+          >
             <span data-icon="plus" class="h-4 w-4"></span>
           </button>
 
-          <div role="tablist" class="tabs tabs-sm tabs-box ml-3 min-h-8 min-w-0 overflow-x-auto">
-            <a role="tab" class="tab tab-active"><span class="loading loading-dots loading-sm"></span> </a>
+          <div
+            role="tablist"
+            class="tabs tabs-sm tabs-box ml-3 min-h-8 min-w-0 overflow-x-auto"
+          >
+            <a role="tab" class="tab tab-active"
+              ><span class="loading loading-dots loading-sm"></span>
+            </a>
           </div>
 
           <label class="swap ml-auto mr-2">
-            <input id="saving-badge" type="checkbox" disabled />
+            <input id="saving-badge" type="checkbox" disabled>
             <div class="swap-off"></div>
             <div class="swap-on">
               <span class="loading loading-infinity loading-xs"></span>
@@ -801,7 +1223,7 @@
           <div id="controls-slot" class="flex shrink-0 items-center">
             <div id="app-controls" class="app-controls">
               <div class="app-brand">
-                <img src="./logo.png" alt="" class="h-6 w-6 shrink-0" />
+                <img src="./logo.png" alt="" class="h-6 w-6 shrink-0">
                 <span class="truncate text-sm font-semibold">Key Vault</span>
               </div>
               <button
@@ -811,7 +1233,8 @@
                 data-action="show-bunryu"
                 aria-label="bunryu status"
                 hidden
-                disabled>
+                disabled
+              >
                 <span id="bunryu-dot" class="h-2 w-2 rounded-full"></span>
                 <span id="bunryu-status-text" class="max-sm:hidden"></span>
               </button>
@@ -821,9 +1244,16 @@
                 title="Switch to light mode"
                 aria-label="Switch to light mode"
                 class="btn btn-ghost btn-square btn-xs text-accent"
-                data-action="toggle-theme">
-                <span data-icon="sun" class="theme-icon-to-light h-4 w-4"></span>
-                <span data-icon="moon" class="theme-icon-to-dark h-4 w-4"></span>
+                data-action="toggle-theme"
+              >
+                <span
+                  data-icon="sun"
+                  class="theme-icon-to-light h-4 w-4"
+                ></span>
+                <span
+                  data-icon="moon"
+                  class="theme-icon-to-dark h-4 w-4"
+                ></span>
               </button>
               <button
                 type="button"
@@ -832,7 +1262,8 @@
                 aria-label="Admins"
                 class="btn btn-ghost btn-square btn-xs text-accent"
                 data-action="show-admins"
-                hidden>
+                hidden
+              >
                 <span data-icon="shield" class="h-4 w-4"></span>
               </button>
               <button
@@ -842,7 +1273,8 @@
                 aria-label="History"
                 class="btn btn-ghost btn-square btn-xs text-accent"
                 data-action="show-history"
-                hidden>
+                hidden
+              >
                 <span data-icon="history" class="h-4 w-4"></span>
               </button>
               <button
@@ -851,7 +1283,8 @@
                 aria-label="Refresh data"
                 class="btn btn-ghost btn-square btn-xs text-accent"
                 id="refresh-data-btn"
-                data-action="refresh-data">
+                data-action="refresh-data"
+              >
                 <span data-icon="refresh" class="h-4 w-4"></span>
               </button>
               <div id="profile-wrap" class="relative">
@@ -864,13 +1297,23 @@
                   aria-haspopup="menu"
                   aria-expanded="false"
                   aria-controls="profile-menu"
-                  data-action="toggle-profile-menu">
+                  data-action="toggle-profile-menu"
+                >
                   <span data-icon="user" class="h-4 w-4"></span>
                 </button>
                 <div id="profile-menu" class="profile-menu" role="menu">
                   <p class="text-ink-subtle text-xs">Signed in as</p>
-                  <p id="user-email" class="text-sm break-all"><span class="loading loading-dots loading-xs"></span></p>
-                  <button type="button" class="btn btn-sm w-full" data-action="sign-out" id="sign-out-btn">Sign out</button>
+                  <p id="user-email" class="text-sm break-all">
+                    <span class="loading loading-dots loading-xs"></span>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn btn-sm w-full"
+                    data-action="sign-out"
+                    id="sign-out-btn"
+                  >
+                    Sign out
+                  </button>
                 </div>
               </div>
             </div>

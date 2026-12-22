@@ -38,7 +38,6 @@ import { route } from "./route.ts";
 const input = (selector: string) => $<HTMLInputElement>(selector);
 const select = (selector: string) => $<HTMLSelectElement>(selector);
 
-let keyGuideExpanded = true;
 // When editing, Save stays off until something differs from what the dialog opened with
 // (changing a field back turns it off again). Adding has no baseline, so Save is always on.
 let keyFormBaseline: string | null = null;
@@ -91,6 +90,22 @@ export function initKeyForm() {
   };
   $("#key-modal").addEventListener("input", onFieldEdited);
   $("#key-modal").addEventListener("change", onFieldEdited);
+
+  // The key guide is a popover: a click anywhere else, or Escape, puts it away (Escape closes
+  // only the guide, not the whole dialog).
+  const openGuide = () =>
+    document.querySelector<HTMLDetailsElement>("#key-guide details[open]");
+  $("#key-modal").addEventListener("click", (event) => {
+    const guide = openGuide();
+    if (guide && !guide.contains(event.target as Node)) guide.open = false;
+  });
+  $("#key-modal").addEventListener("keydown", (event) => {
+    const guide = openGuide();
+    if (!guide || event.key !== "Escape") return;
+    event.preventDefault();
+    guide.open = false;
+    guide.querySelector("summary")?.focus();
+  });
 }
 
 // ===== Reading and filling the endpoint boxes (the main one, and with suffix "2" the backup) =====
@@ -282,14 +297,17 @@ function renderKeyGuide(platform: string) {
     ? `<a class="btn btn-sm mt-3" href="${escapeHtml(guide.openUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(guide.openLabel)}<span class="sr-only"> (opens in a new tab)</span></a>`
     : "";
   box.innerHTML = `
-        <details class="key-guide-box" ${keyGuideExpanded ? "open" : ""}>
-            <summary>${escapeHtml(guide.title)}</summary>
-            <ol class="key-guide-steps">
-                ${guide.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}
-            </ol>
-            ${open}
-            ${guide.note ? `<p class="key-guide-note">${escapeHtml(guide.note)}</p>` : ""}
-            <p class="key-guide-foot">Screens change now and then, so the names may look a little different.</p>
+        <details class="key-guide-box">
+            <summary>Where do I find this?</summary>
+            <div class="key-guide-card">
+                <p class="key-guide-title">${escapeHtml(guide.title)}</p>
+                <ol class="key-guide-steps">
+                    ${guide.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}
+                </ol>
+                ${open}
+                ${guide.note ? `<p class="key-guide-note">${escapeHtml(guide.note)}</p>` : ""}
+                <p class="key-guide-foot">Screens change now and then, so the names may look a little different.</p>
+            </div>
         </details>`;
 
   $("#key-step-key-title").textContent = guide.stepTitle;
@@ -319,10 +337,16 @@ export function pickPlatform(platform: string | undefined) {
     input("#stream-key-input").value = "";
     input("#key-custom-server-input").value = "";
   }
-  keyGuideExpanded = true;
   clearKeyErrors();
   renderServerInput(platform);
   applyBackupLock();
+  // A backup nobody has started typing follows the main one: "Something else" gets a "Something
+  // else" backup ready to fill in, and any other platform leaves the choice empty.
+  const backupStarted =
+    input("#stream-key2-input").value.trim() ||
+    input("#key-custom-server2-input").value.trim();
+  if (!backupStarted && backupRule(platform) === "free")
+    renderServerInput(platform === "rtmp" ? "rtmp" : "", "2");
   updateSaveKeyBtn();
 
   const next =
@@ -484,15 +508,18 @@ export function addKeyBtn(inputId = route.input() || shownInput()) {
   input("#key-id-input").value = "";
   input("#key-event-input").value = eventId;
   input("#key-name-input").value = "";
-  keyGuideExpanded = true;
   $("#key-modal-title").innerText = "Add a destination";
   $("#save-key-btn").innerText = "Save destination";
   renderKeyInputs(eventId);
-  // Adding while an input is selected starts on that input.
+  // Adding while an input is selected starts on that input; with only one to choose from, it
+  // is picked for them.
   const inputSelect = select("#key-input-select");
-  inputSelect.value = [...inputSelect.options].some((o) => o.value === inputId)
+  const choices = [...inputSelect.options].filter((o) => o.value);
+  inputSelect.value = choices.some((o) => o.value === inputId)
     ? inputId
-    : "";
+    : choices.length === 1
+      ? (choices[0]?.value ?? "")
+      : "";
   input("#stream-key-input").value = "";
   input("#stream-key2-input").value = "";
   renderServerInput("");
@@ -514,8 +541,6 @@ export function editKeyById(keyId: string | undefined) {
   input("#key-id-input").value = key.id;
   input("#key-event-input").value = key.event;
   input("#key-name-input").value = key.name;
-  // Someone editing a destination already knows where it came from: keep the guide folded away.
-  keyGuideExpanded = false;
   $("#key-modal-title").innerText = "Edit destination";
   $("#save-key-btn").innerText = "Save changes";
   renderKeyInputs(key.event);
@@ -544,7 +569,13 @@ export async function saveKeyForm(event: Event) {
   const name = input("#key-name-input").value.trim();
   const inputId = select("#key-input-select").value.trim();
   const main = readEndpoint();
-  const backup = readEndpoint("2");
+  const typedBackup = readEndpoint("2");
+  // "Something else" is pre-selected as the backup of a "Something else" destination: with
+  // nothing typed into it, there is simply no backup.
+  const backup: Endpoint =
+    typedBackup.platform === "rtmp" && !typedBackup.check
+      ? { platform: "", streamKey: "", check: "" }
+      : typedBackup;
 
   // The platform decides what a backup can be: some have none, some are fixed.
   const rules = normalizeBackup({

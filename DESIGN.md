@@ -115,9 +115,9 @@ Admin screens, so the wording is technical but clear. Two views over one log of 
 
 A guided form in four steps, numbered by CSS counters so a hidden step never leaves a gap:
 
-1. **Where are you streaming to?** Big platform tiles (`platform-tile`), not a dropdown. The hidden `#key-server-input` select still holds the value, so the save and validation code is unchanged.
-2. **Get your stream key.** Shown once a platform is chosen: a folded-away numbered guide for finding the key on that platform (`PLATFORM_GUIDES` in `platform-guides.ts`), then the key box with a Paste button. A pasted full address is cut down to the key (`cleanStreamKeyInput` in the shared `platforms.ts`, which the server uses too).
-3. **Name this stream.** Input, name (left empty on purpose, so the editor has to type one and it is never left as a generic "YouTube"), watch link, notes.
+1. **Name this stream.** Input, name (left empty on purpose, so the editor has to type one and it is never left as a generic "YouTube"). The watch link and notes are the last fields of the form, after the backup.
+2. **Where are you streaming to?** Big platform tiles (`platform-tile`), not a dropdown. The hidden `#key-server-input` select still holds the value, so the save and validation code is unchanged.
+3. **Get your stream key.** Shown once a platform is chosen: a "Where do I find this?" link beside the step title that opens the numbered guide for that platform (`PLATFORM_GUIDES` in `platform-guides.ts`) as a card over the form, so it takes no room until asked for, then the key box with a Paste button. A pasted full address is cut down to the key (`cleanStreamKeyInput` in the shared `platforms.ts`, which the server uses too).
 4. **Backup** (optional, folded away). A note above it says what each platform does, because the backup was a common confusion: YouTube's backup uses the same key with a different server (added for you, nothing to fill in); Facebook's uses the same server with a different key (the box is shown); Instagram has none (nothing to fill in). The box is hidden for YouTube and Instagram.
 
 Errors (`getStreamKeyProblem` and the checks in `saveKeyFormBtn`) say what to do, mark the field, and scroll to it. The platform guides name each platform's screens loosely and tell people they may look different, because those screens change; recheck the wording now and then.

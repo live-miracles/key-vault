@@ -8,7 +8,7 @@ import {
   parseTheme,
   readSavedTheme,
   saveTheme,
-} from "../frontend/src/theme.ts";
+} from "./theme.ts";
 
 test("the theme is dark unless a person has picked light", () => {
   assert.equal(parseTheme(undefined), "dark");
@@ -21,10 +21,10 @@ test("the theme is dark unless a person has picked light", () => {
 });
 
 test("the last choice is remembered", () => {
-  const data = new Map();
+  const data = new Map<string, string>();
   const storage = {
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => data.set(k, v),
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
   };
   assert.equal(readSavedTheme(storage), "dark");
   saveTheme(storage, "light");
@@ -50,16 +50,13 @@ test("blocked or missing storage never breaks the page", () => {
 });
 
 test("the script in the page head reads the same key the app saves", () => {
-  const html = readFileSync(
-    new URL("../frontend/index.html", import.meta.url),
-    "utf8",
-  );
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const script = readFileSync(
-    new URL("../frontend/theme-init.js", import.meta.url),
+    new URL("../theme-init.js", import.meta.url),
     "utf8",
   );
   assert.ok(
-    script.includes(`localStorage.getItem('${THEME_KEY}') === 'light'`),
+    script.includes(`localStorage.getItem("${THEME_KEY}") === "light"`),
   );
   // The page has no inline script, so its Content-Security-Policy can refuse them.
   assert.match(html, /<script src="\.\/theme-init\.js"><\/script>/);

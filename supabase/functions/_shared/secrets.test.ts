@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  deriveSecrets,
-  MIN_SECRET_LENGTH,
-} from "../supabase/functions/_shared/secrets.ts";
+import { deriveSecrets, MIN_SECRET_LENGTH } from "./secrets.ts";
 
 const SECRET = "a".repeat(MIN_SECRET_LENGTH);
 
 test("one secret yields a token and a hash secret that differ", async () => {
   const derived = await deriveSecrets(SECRET);
+  assert.ok(derived);
   assert.match(derived.ingestToken, /^[0-9a-f]{64}$/);
   assert.match(derived.hashSecret, /^[0-9a-f]{64}$/);
   assert.notEqual(derived.ingestToken, derived.hashSecret);
@@ -23,6 +21,8 @@ test("the derivation is stable and depends on the secret", async () => {
   assert.deepEqual(await deriveSecrets(SECRET), await deriveSecrets(SECRET));
   const other = await deriveSecrets("b".repeat(MIN_SECRET_LENGTH));
   const derived = await deriveSecrets(SECRET);
+  assert.ok(other);
+  assert.ok(derived);
   assert.notEqual(other.ingestToken, derived.ingestToken);
   assert.notEqual(other.hashSecret, derived.hashSecret);
 });

@@ -1,6 +1,6 @@
 // The hash both Key Vault and bunryu use to recognise a destination without ever sending it.
 // normalizeUrl and hashUrl mirror bunryu's src/utils/keyVaultPayload.ts. The agreed vectors
-// are in test/fixtures/key-vault-hash-vectors.json (copied from bunryu). The address itself
+// are in key-vault-hash-vectors.json beside this file (copied from bunryu). The address itself
 // comes from platforms.ts.
 
 // The URL trimmed, with a lowercase scheme and host (the rest, including the stream

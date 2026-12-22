@@ -6,27 +6,36 @@ import {
   callApi,
   createHttpBackend,
   operationNames,
-} from "../frontend/src/api-client.ts";
+} from "./api-client.ts";
 
 const config = {
   supabaseUrl: "https://abc.supabase.co",
   publishableKey: "sb_publishable_x",
 };
 
-function fakeFetch(status, body) {
-  const calls = [];
-  const fetchImpl = async (url, init) => {
-    calls.push({ url, init });
-    return {
-      ok: status >= 200 && status < 300,
-      status,
-      json: async () => {
-        if (body === undefined) throw new Error("not json");
-        return body;
-      },
-    };
+interface Call {
+  url: string;
+  init: RequestInit;
+}
+
+function fakeFetch(status: number, body: unknown) {
+  const calls: Call[] = [];
+  const fetchImpl: typeof fetch = async (url, init) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    if (body === undefined) return new Response("not json", { status });
+    return new Response(JSON.stringify(body), { status });
   };
   return { fetchImpl, calls };
+}
+
+function firstCall(calls: Call[]): Call {
+  const call = calls[0];
+  assert.ok(call);
+  return call;
+}
+
+function header(call: Call, name: string): string | null {
+  return new Headers(call.init.headers).get(name);
 }
 
 test("an operation is a POST to its own path with the user token and the publishable key", async () => {
@@ -37,20 +46,18 @@ test("an operation is a POST to its own path with the user token and the publish
   });
 
   assert.deepEqual(result, { id: "k1" });
-  assert.equal(
-    calls[0].url,
-    "https://abc.supabase.co/functions/v1/api/deleteKey",
-  );
-  assert.equal(calls[0].init.method, "POST");
-  assert.equal(calls[0].init.headers.Authorization, "Bearer user-token");
-  assert.equal(calls[0].init.headers.apikey, "sb_publishable_x");
-  assert.deepEqual(JSON.parse(calls[0].init.body), { id: "k1" });
+  const call = firstCall(calls);
+  assert.equal(call.url, "https://abc.supabase.co/functions/v1/api/deleteKey");
+  assert.equal(call.init.method, "POST");
+  assert.equal(header(call, "Authorization"), "Bearer user-token");
+  assert.equal(header(call, "apikey"), "sb_publishable_x");
+  assert.deepEqual(JSON.parse(String(call.init.body)), { id: "k1" });
 });
 
 test("an operation with no input sends no body", async () => {
   const { fetchImpl, calls } = fakeFetch(200, null);
   await callApi(fetchImpl, config, "t", "getAllData");
-  assert.equal(calls[0].init.body, undefined);
+  assert.equal(firstCall(calls).init.body, undefined);
 });
 
 test("a refusal is an ApiError with the server code and plain message", async () => {
@@ -70,14 +77,15 @@ test("a refusal is an ApiError with the server code and plain message", async ()
 });
 
 test("the code falls back to the HTTP status when the body has none", async () => {
-  for (const [status, code] of [
+  const cases: [number, string][] = [
     [400, "invalid"],
     [401, "denied"],
     [403, "denied"],
     [404, "not_found"],
     [409, "conflict"],
     [500, "unavailable"],
-  ]) {
+  ];
+  for (const [status, code] of cases) {
     const { fetchImpl } = fakeFetch(status, { message: "x" });
     await assert.rejects(
       () => callApi(fetchImpl, config, "t", "getAllData"),
@@ -117,11 +125,14 @@ test("the backend has one method per operation, each using a fresh token", async
     fetchImpl,
   );
 
-  assert.deepEqual(Object.keys(backend).sort(), [...operationNames()].sort());
+  assert.deepEqual(
+    Object.keys(backend).toSorted(),
+    [...operationNames()].toSorted(),
+  );
   await backend.editEvent({ id: "e1", name: "x" });
   await backend.deleteRole({ id: "r1" });
   assert.deepEqual(
-    calls.map((c) => [c.url.split("/").pop(), c.init.headers.Authorization]),
+    calls.map((c) => [c.url.split("/").pop(), header(c, "Authorization")]),
     [
       ["editEvent", "Bearer token-1"],
       ["deleteRole", "Bearer token-2"],

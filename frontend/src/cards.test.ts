@@ -10,8 +10,17 @@ import {
   renderDestinationList,
   renderLastEdit,
   statusPillsHtml,
-} from "../frontend/src/cards.ts";
-import { summarizeKeyStatuses } from "../frontend/src/overview.ts";
+} from "./cards.ts";
+import { emptyData } from "./model.ts";
+import type { EventItem, InputItem, KeyItem, LoadedData } from "./model.ts";
+import { summarizeKeyStatuses } from "./overview.ts";
+import type {
+  InputStatus,
+  KeyStatus,
+  StatusReport,
+} from "../../supabase/functions/_shared/status.ts";
+import type { EventCan } from "../../supabase/functions/_shared/types.ts";
+import type { CardContext } from "./cards.ts";
 
 test("a card says who last added or edited the destination, when that is known", () => {
   const at = "2026-11-17T15:42:00";
@@ -36,7 +45,7 @@ test("a card says who last added or edited the destination, when that is known",
     renderLastEdit({ updatedBy: "", updatedAction: "", updatedAt: "" }),
     "",
   );
-  assert.equal(renderLastEdit({ name: "Pending" }), "");
+  assert.equal(renderLastEdit(key({ name: "Pending", pending: true })), "");
   // An email is text, never markup.
   assert.doesNotMatch(
     renderLastEdit({
@@ -48,22 +57,36 @@ test("a card says who last added or edited the destination, when that is known",
   );
 });
 
-const event = {
+const CANNOT: EventCan = {
+  rename: false,
+  delete: false,
+  manageInputs: false,
+  viewRoles: false,
+  addRoleTypes: [],
+  addKeys: false,
+  seeTechnicalStatus: false,
+};
+const event: EventItem = {
   id: "e1",
   name: "Event",
-  can: { seeTechnicalStatus: false },
+  can: CANNOT,
 };
-const data = (extra = {}) => ({
+const input = (id: string, name: string, position: number): InputItem => ({
+  id,
+  event: "e1",
+  name,
+  position,
+  canAddKeys: false,
+});
+const data = (extra: Partial<LoadedData> = {}): LoadedData => ({
+  ...emptyData(),
   events: [event],
-  inputs: [
-    { id: "i1", event: "e1", name: "Hindi", position: 1 },
-    { id: "i2", event: "e1", name: "Tamil", position: 2 },
-  ],
+  inputs: [input("i1", "Hindi", 1), input("i2", "Tamil", 2)],
   keys: [],
   roles: [],
   ...extra,
 });
-const key = (extra = {}) => ({
+const key = (extra: Partial<KeyItem> = {}): KeyItem => ({
   id: "k1",
   event: "e1",
   name: "YouTube <Hindi>",
@@ -81,9 +104,10 @@ const key = (extra = {}) => ({
   ...extra,
 });
 const NOW = Date.parse("2026-11-16T10:00:00Z");
-const errorStatus = {
+const errorStatus: KeyStatus = {
   state: "error",
   side: "main",
+  sides: { main: null, backup: null },
   message: "Connection refused",
   failures: 0,
   stoppedAfterFailures: false,
@@ -92,7 +116,7 @@ const errorStatus = {
   output: "YouTube",
   inputMismatch: false,
 };
-const ctx = (extra = {}) => ({
+const ctx = (extra: Partial<CardContext> = {}): CardContext => ({
   data: data(),
   report: null,
   nowMs: NOW,
@@ -124,8 +148,8 @@ test("a card shows a dot before Main and before Backup, and none before a link t
     backupPlatform: "rtmp",
     backupStreamKey: "rtmp://b.test/live/k",
   });
-  const sides = { main: "running", backup: "stopped" };
-  const report = {
+  const sides: KeyStatus["sides"] = { main: "running", backup: "stopped" };
+  const report: StatusReport = {
     online: true,
     instances: [],
     inputs: {
@@ -146,7 +170,7 @@ test("a card shows a dot before Main and before Backup, and none before a link t
 });
 
 test("a card for a destination in trouble says what to try on the card, with no hover for anyone", () => {
-  const report = {
+  const report: StatusReport = {
     online: true,
     instances: [],
     inputs: {},
@@ -164,7 +188,7 @@ test("a card for a destination in trouble says what to try on the card, with no 
 
   const admin = {
     ...data(),
-    events: [{ ...event, can: { seeTechnicalStatus: true } }],
+    events: [{ ...event, can: { ...CANNOT, seeTechnicalStatus: true } }],
   };
   assert.equal(
     renderCard(key(), [key()], ctx({ report, data: admin })),
@@ -193,12 +217,12 @@ test("under All the cards are split into one section per input, in the given ord
   );
   assert.match(grouped, /dest-section-count">2</);
 
-  const flat = renderDestinationList([keys[2]], keys, false, ctx());
+  const flat = renderDestinationList(keys.slice(2), keys, false, ctx());
   assert.doesNotMatch(flat, /dest-section/);
 });
 
 test("an input in trouble has a banner at the top of its section", () => {
-  const report = {
+  const report: StatusReport = {
     online: true,
     instances: [],
     keys: {},
@@ -239,16 +263,16 @@ test("pills count destinations by state, and a missing input is flagged", () => 
 
 test("destinations of an input that is off count as unreported, not as errors", () => {
   const now = Date.parse("2026-11-16T10:00:00Z");
-  const off = {
+  const off: InputStatus = {
     status: "error",
     message: "",
     sinceMs: now - 11 * 60000,
     pipeline: "Hindi",
   };
-  const report = {
+  const report: StatusReport = {
     online: true,
     instances: [],
-    keys: { k1: { state: "error", inputMismatch: false } },
+    keys: { k1: errorStatus },
     inputs: { i1: off },
   };
   const summary = summarizeKeyStatuses(

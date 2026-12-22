@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { operationFrom, readBody } from "../supabase/functions/_shared/http.ts";
+import { operationFrom, readBody } from "./http.ts";
 
 test("operationFrom takes the last segment of the path", () => {
   assert.equal(operationFrom("/functions/v1/api/addKey"), "addKey");
@@ -14,8 +14,11 @@ test("operationFrom does not throw on a malformed escape", () => {
   assert.equal(operationFrom("/functions/v1/api/%E0%A4%A"), "");
 });
 
+// Node needs `duplex` to send a stream, which the DOM typings do not know yet.
+type StreamingInit = RequestInit & { duplex: "half" };
+
 // A body sent in pieces with no Content-Length, as a chunked upload is.
-function streamed(...parts) {
+function streamed(...parts: string[]) {
   const encoder = new TextEncoder();
   const body = new ReadableStream({
     start(controller) {
@@ -23,11 +26,8 @@ function streamed(...parts) {
       controller.close();
     },
   });
-  return new Request("https://example.test/api/x", {
-    method: "POST",
-    body,
-    duplex: "half",
-  });
+  const init: StreamingInit = { method: "POST", body, duplex: "half" };
+  return new Request("https://example.test/api/x", init);
 }
 
 test("readBody returns the body as text", async () => {

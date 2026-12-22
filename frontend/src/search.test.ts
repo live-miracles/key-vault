@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  describeLinkClashes,
-  matchesDestinationSearch,
-} from "../frontend/src/search.ts";
+import { describeLinkClashes, matchesDestinationSearch } from "./search.ts";
+
+function must<T>(value: T | undefined): T {
+  assert.ok(value !== undefined);
+  return value;
+}
 
 test("finds destinations by name, platform, input, notes or watch link", () => {
   const key = {
     name: "Hindi Main",
     platform: "yt",
     streamKey: "abcd-1234",
+    backupPlatform: "",
+    backupStreamKey: "",
     remarks: "Studio feed",
     link: "https://example.test/watch/hindi",
   };
@@ -47,7 +51,13 @@ test("finds a destination by its stream key or address, main or backup", () => {
   assert.equal(matches(facebook, "not-a-key"), false);
 
   // A YouTube main gets YouTube's own backup server, with the same key.
-  const youtube = { name: "Main", platform: "yt", streamKey: "yt-key-42" };
+  const youtube = {
+    name: "Main",
+    platform: "yt",
+    streamKey: "yt-key-42",
+    backupPlatform: "",
+    backupStreamKey: "",
+  };
   assert.equal(matches(youtube, "yt-key-42"), true);
   assert.equal(matches(youtube, "a.rtmp.youtube.com"), true);
   assert.equal(matches(youtube, "b.rtmp.youtube.com"), true);
@@ -55,8 +65,8 @@ test("finds a destination by its stream key or address, main or backup", () => {
 });
 
 test("a card warns, in words, when its main or backup link is used by another destination", () => {
-  const nameOf = (id) => ({ en: "English", hi: "Hindi" })[id];
-  const yt = (id, name, input, streamKey) => ({
+  const nameOf = (id: string) => ({ en: "English", hi: "Hindi" })[id] ?? "";
+  const yt = (id: string, name: string, input: string, streamKey: string) => ({
     id,
     name,
     input,
@@ -70,14 +80,14 @@ test("a card warns, in words, when its main or backup link is used by another de
     yt("b", "Channel 3", "hi", "same-key"),
     yt("c", "Channel 5", "hi", "other-key"),
   ];
-  const texts = (key) =>
+  const texts = (key: (typeof keys)[number]) =>
     describeLinkClashes(key, keys, nameOf).map((clash) => clash.text);
 
   // YouTube's backup is made from the same key, so both links clash and it is said once.
-  assert.deepEqual(texts(keys[0]), [
+  assert.deepEqual(texts(must(keys[0])), [
     "Main and Backup links are also used by “Channel 3” (Hindi).",
   ]);
-  assert.deepEqual(texts(keys[2]), []);
+  assert.deepEqual(texts(must(keys[2])), []);
 
   // A destination whose own main and backup are one link.
   const same = {
@@ -96,7 +106,7 @@ test("a card warns, in words, when its main or backup link is used by another de
 
 test("only one link clashing names just that link, and many clashes are counted", () => {
   const nameOf = () => "English";
-  const vc = (id, streamKey, backup = "") => ({
+  const vc = (id: string, streamKey: string, backup = "") => ({
     id,
     name: `Key ${id}`,
     input: "en",
@@ -111,7 +121,8 @@ test("only one link clashing names just that link, and many clashes are counted"
     vc("c", "spare"),
     vc("d", "spare"),
   ];
-  const [clash] = describeLinkClashes(keys[0], keys, nameOf);
+  const [clash] = describeLinkClashes(must(keys[0]), keys, nameOf);
+  assert.ok(clash);
   assert.equal(clash.label, "Backup");
   assert.match(
     clash.text,

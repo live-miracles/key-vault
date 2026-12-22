@@ -1,19 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hashUrl } from "../supabase/functions/_shared/link-hash.ts";
-import { streamUrl } from "../supabase/functions/_shared/platforms.ts";
+import { hashUrl } from "./link-hash.ts";
+import { streamUrl } from "./platforms.ts";
+import type { Destination } from "./platforms.ts";
 import {
   buildStatusReport,
   FRESH_MS,
   normalizeInputName,
   parseHeartbeat,
-} from "../supabase/functions/_shared/status.ts";
+} from "./status.ts";
+import type { PipelineRow, Status, StatusRow } from "./status.ts";
 
 const SECRET = "test-secret";
 const NOW = Date.parse("2026-11-13T10:00:00Z");
 
-function heartbeat(overrides = {}) {
+// A value the test knows is there, narrowed for the type checker.
+function must<T>(value: T | null | undefined): T {
+  assert.ok(value);
+  return value;
+}
+
+function heartbeat(overrides: Record<string, unknown> = {}) {
   return {
     version: 1,
     instance: "prod",
@@ -121,7 +129,7 @@ test("parseHeartbeat hides secret parameters that are not inside a URL", () => {
   assert.match(out.message, /retrying/);
 });
 
-const row = (status, extra = {}) => ({
+const row = (status: Status, extra: Partial<StatusRow> = {}): StatusRow => ({
   instance: "prod",
   hash: "h",
   pipeline: "P",
@@ -134,7 +142,10 @@ const row = (status, extra = {}) => ({
   ...extra,
 });
 
-const dest = (id, extra = {}) => ({
+const dest = (
+  id: string,
+  extra: Partial<Destination & { input: string }> = {},
+) => ({
   id,
   platform: "yt",
   streamKey: "abcd-1234",
@@ -165,14 +176,17 @@ test("buildStatusReport takes the worse of main and backup, and says which", asy
   const report = await buildStatusReport(keys, rows, instances, SECRET, NOW);
 
   assert.equal(report.online, true);
-  assert.equal(report.keys.K1.state, "error");
-  assert.equal(report.keys.K1.side, "backup");
-  assert.equal(report.keys.K1.stoppedAfterFailures, true);
+  assert.equal(must(report.keys.K1).state, "error");
+  assert.equal(must(report.keys.K1).side, "backup");
+  assert.equal(must(report.keys.K1).stoppedAfterFailures, true);
   // Each stream keeps its own status, so a card can show main and backup apart.
-  assert.deepEqual(report.keys.K1.sides, { main: "running", backup: "error" });
+  assert.deepEqual(must(report.keys.K1).sides, {
+    main: "running",
+    backup: "error",
+  });
   // bunryu has no output with this link: not set up.
-  assert.equal(report.keys.K2.state, "not_configured");
-  assert.deepEqual(report.keys.K2.sides, {
+  assert.equal(must(report.keys.K2).state, "not_configured");
+  assert.deepEqual(must(report.keys.K2).sides, {
     main: "not_configured",
     backup: "not_configured",
   });
@@ -197,12 +211,15 @@ test("each side is reported on its own: a stopped backup, and no backup at all",
     SECRET,
     NOW,
   );
-  assert.deepEqual(report.keys.K1.sides, {
+  assert.deepEqual(must(report.keys.K1).sides, {
     main: "running",
     backup: "stopped",
   });
   // A destination with no backup link has no backup side to show.
-  assert.deepEqual(report.keys.K2.sides, { main: "running", backup: null });
+  assert.deepEqual(must(report.keys.K2).sides, {
+    main: "running",
+    backup: null,
+  });
 });
 
 test("each stream says which bunryu it comes from, and the worst one when two run a link", async () => {
@@ -236,18 +253,18 @@ test("each stream says which bunryu it comes from, and the worst one when two ru
     NOW,
   );
   // The worse of the two outputs for the main link is the one that is named.
-  assert.deepEqual(report.keys.K1.sideInstances, {
+  assert.deepEqual(must(report.keys.K1).sideInstances, {
     main: "Studio 2",
     backup: "Studio 1",
   });
   // No backup link, or a link no bunryu has: nothing to name.
-  assert.deepEqual(report.keys.K2.sideInstances, {
+  assert.deepEqual(must(report.keys.K2).sideInstances, {
     main: "Studio 2",
     backup: null,
   });
-  assert.deepEqual(report.keys.K3.sideInstances, undefined);
+  assert.deepEqual(must(report.keys.K3).sideInstances, undefined);
   // The name is not left loose on the status itself.
-  assert.equal("instance" in report.keys.K1, false);
+  assert.equal("instance" in must(report.keys.K1), false);
 });
 
 test("a healthy main stream outranks a stopped backup, and a destination with no link has no status", async () => {
@@ -271,8 +288,8 @@ test("a healthy main stream outranks a stopped backup, and a destination with no
     SECRET,
     NOW,
   );
-  assert.equal(report.keys.K1.state, "running");
-  assert.equal(report.keys.K1.side, "main");
+  assert.equal(must(report.keys.K1).state, "running");
+  assert.equal(must(report.keys.K1).side, "main");
   assert.equal(report.keys.K2, null);
 });
 
@@ -289,7 +306,7 @@ test("one link used by several outputs shows the worst", async () => {
     SECRET,
     NOW,
   );
-  assert.equal(report.keys.K1.state, "error");
+  assert.equal(must(report.keys.K1).state, "error");
 });
 
 test("names are compared ignoring case and runs of spaces, not the letter s", () => {
@@ -317,7 +334,7 @@ test("a bunryu that stopped reporting is offline, and what it last did is not sh
   assert.equal(report.online, false);
   assert.equal(report.instances[0].online, false);
   // Its "running" is not repeated: the link is remembered, but as off.
-  assert.equal(report.keys.K1.state, "stopped");
+  assert.equal(must(report.keys.K1).state, "stopped");
 });
 
 // Once bunryu has stopped reporting it is off: nothing it last said about running is shown, but which
@@ -351,17 +368,17 @@ test("a bunryu that stopped reporting shows every link it knew as stopped, and t
   assert.equal(report.online, false);
   assert.equal(report.off, true);
   // Known to bunryu: off, with nothing left of the last live state.
-  assert.equal(report.keys.K1.state, "stopped");
-  assert.equal(report.keys.K1.message, "");
-  assert.equal(report.keys.K1.failures, 0);
-  assert.equal(report.keys.K1.stoppedAfterFailures, false);
+  assert.equal(must(report.keys.K1).state, "stopped");
+  assert.equal(must(report.keys.K1).message, "");
+  assert.equal(must(report.keys.K1).failures, 0);
+  assert.equal(must(report.keys.K1).stoppedAfterFailures, false);
   // YouTube's backup address has no row in the last report, so it was not set up either.
-  assert.deepEqual(report.keys.K1.sides, {
+  assert.deepEqual(must(report.keys.K1).sides, {
     main: "stopped",
     backup: "not_configured",
   });
   // Added after the last report: bunryu has not had it.
-  assert.equal(report.keys.K2.state, "not_configured");
+  assert.equal(must(report.keys.K2).state, "not_configured");
 });
 
 test("before any bunryu has reported nothing is off and nothing is claimed", async () => {
@@ -383,7 +400,7 @@ test("a live bunryu is never off, even beside one that went quiet long ago", asy
     NOW,
   );
   assert.equal(report.off, false);
-  assert.equal(report.keys.K1.state, "running");
+  assert.equal(must(report.keys.K1).state, "running");
 });
 
 test("inputs are not remembered when bunryu is off", async () => {
@@ -420,12 +437,16 @@ test("with two instances only the live one counts", async () => {
     SECRET,
     NOW,
   );
-  assert.equal(report.keys.K1.state, "running");
+  assert.equal(must(report.keys.K1).state, "running");
 });
 
 // ---- inputs ----
 
-const inputRow = (pipeline, status, extra = {}) => ({
+const inputRow = (
+  pipeline: string,
+  status: Status,
+  extra: Partial<PipelineRow> = {},
+): PipelineRow => ({
   instance: "prod",
   pipeline,
   status,
@@ -533,9 +554,9 @@ test("an input is matched to a pipeline by name, ignoring case and spaces", asyn
     ],
     inputs,
   );
-  assert.equal(report.inputs.L1.status, "running");
+  assert.equal(must(report.inputs.L1).status, "running");
   // Two pipelines of one name: the worse one shows.
-  assert.equal(report.inputs.L2.status, "error");
+  assert.equal(must(report.inputs.L2).status, "error");
   // No pipeline of that name is reported.
   assert.equal(report.inputs.L3, null);
 });
@@ -568,9 +589,9 @@ test("an output running in another pipeline than its input is marked", async () 
     inputs,
   );
   // The link of a Hindi stream runs in the Tamil pipeline: probably put in the wrong place.
-  assert.equal(report.keys.K1.inputMismatch, true);
+  assert.equal(must(report.keys.K1).inputMismatch, true);
   // Same name apart from case and spaces: fine.
-  assert.equal(report.keys.K2.inputMismatch, false);
+  assert.equal(must(report.keys.K2).inputMismatch, false);
 
   // Nothing is claimed when the input or the pipeline is unknown.
   const unknown = await buildStatusReport(
@@ -582,7 +603,7 @@ test("an output running in another pipeline than its input is marked", async () 
     [],
     inputs,
   );
-  assert.equal(unknown.keys.K1.inputMismatch, false);
+  assert.equal(must(unknown.keys.K1).inputMismatch, false);
   const noInputs = await buildStatusReport(
     keys,
     [row("running", { hash: mainHash, pipeline: "Tamil" })],
@@ -590,7 +611,7 @@ test("an output running in another pipeline than its input is marked", async () 
     SECRET,
     NOW,
   );
-  assert.equal(noInputs.keys.K1.inputMismatch, false);
+  assert.equal(must(noInputs.keys.K1).inputMismatch, false);
 });
 
 test("inputs of a bunryu that went quiet are ignored", async () => {

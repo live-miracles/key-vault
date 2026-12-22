@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createAccess } from "../supabase/functions/_shared/access.ts";
+import { createAccess } from "./access.ts";
+import type { RoleType } from "./types.ts";
 
-const role = (event, email, type, input = null) => ({
+const role = (
+  event: string,
+  email: string,
+  type: RoleType,
+  input: string | null = null,
+) => ({
   event,
   email,
   type,
@@ -43,7 +49,7 @@ test("an admin can do everything an owner can, except see the technical status",
 });
 
 test("a role in an event never makes someone an admin", () => {
-  for (const type of ["editor", "viewer"]) {
+  for (const type of ["editor", "viewer"] as const) {
     const access = createAccess(ME, null, [role("e1", ME, type)]);
     assert.equal(access.isAdmin(), false);
     assert.equal(access.canManageAdmins(), false);
@@ -66,7 +72,7 @@ test("someone with no role sees nothing and can do nothing", () => {
 });
 
 test("editors and viewers cannot rename, delete or manage an event", () => {
-  for (const type of ["viewer", "editor"]) {
+  for (const type of ["viewer", "editor"] as const) {
     const access = createAccess(ME, null, [role("e1", ME, type)]);
     assert.equal(access.canChangeEvent("e1"), false);
     assert.equal(access.canManageInputs("e1"), false);

@@ -7,7 +7,7 @@ import test from "node:test";
 // version, the one package-lock.json has. Dependabot updates package-lock.json only; when it
 // does, this fails until the functions' imports are moved to the same version.
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = path.resolve(import.meta.dirname, "..", "..");
 const functions = path.join(root, "supabase", "functions");
 const lock = JSON.parse(
   readFileSync(path.join(root, "package-lock.json"), "utf8"),

@@ -66,7 +66,7 @@ try {
   }
 
   const dir = path.join(root, "supabase", "migrations");
-  for (const file of readdirSync(dir).sort()) {
+  for (const file of readdirSync(dir).toSorted()) {
     if (file.endsWith("_global_admins.sql")) {
       // This one moves data, so give it some to move: an admin or owner of an event
       // becomes an admin of every event, once however many events or cases they had.
@@ -269,8 +269,10 @@ try {
 
   // Turning an event into an earlier version, and recording it, is one transaction.
   const historic = newEvent("Event four");
-  const input = (name) =>
-    JSON.parse(psql(`select public.create_input('${historic}', '${name}')`));
+  const input = (inputName) =>
+    JSON.parse(
+      psql(`select public.create_input('${historic}', '${inputName}')`),
+    );
   const a = input("English");
   const b = input("Hindi");
   const c = input("Tamil");
@@ -424,11 +426,11 @@ try {
   );
 
   // ---- heartbeat ----
-  const hash = (c) => c.repeat(32);
+  const hash = (letter) => letter.repeat(32);
   const beat = (outputs) =>
     `select public.ingest_heartbeat('prod', now(), '${JSON.stringify(outputs)}'::jsonb)`;
-  const output = (c, status, extra = {}) => ({
-    hash: hash(c),
+  const output = (letter, status, extra = {}) => ({
+    hash: hash(letter),
     pipeline: "Hindi",
     output: "YouTube",
     status,

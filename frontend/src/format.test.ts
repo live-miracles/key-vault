@@ -6,9 +6,9 @@ import {
   formatDaysLeft,
   formatWhen,
   listInstances,
-} from "../frontend/src/format.ts";
-import { escapeHtml, safeUrl } from "../frontend/src/html.ts";
-import { newTempId } from "../frontend/src/store.ts";
+} from "./format.ts";
+import { escapeHtml, safeUrl } from "./html.ts";
+import { newTempId } from "./store.ts";
 
 test("escapes HTML-sensitive characters", () => {
   assert.equal(
@@ -39,7 +39,7 @@ test("makes a different stand-in id each time, never an empty one", () => {
 
 test("describes whether bunryu is connected or when it was last seen", () => {
   const now = Date.parse("2026-11-15T12:00:00Z");
-  const ago = (ms) => new Date(now - ms).toISOString();
+  const ago = (ms: number) => new Date(now - ms).toISOString();
 
   assert.equal(describeBunryu(undefined, now).state, "unknown");
   assert.equal(
@@ -51,7 +51,7 @@ test("describes whether bunryu is connected or when it was last seen", () => {
     "bunryu not connected",
   );
 
-  const offline = (...ms) => ({
+  const offline = (...ms: number[]) => ({
     online: false,
     instances: ms.map((m, i) => ({
       instance: `i${i}`,
@@ -94,7 +94,7 @@ test("formats when something happened, with the year only when it is not this on
 
 test("counts the connected bunryu and lists them, connected ones first", () => {
   const now = Date.parse("2026-11-15T12:00:00Z");
-  const at = (ms) => new Date(now - ms).toISOString();
+  const at = (ms: number) => new Date(now - ms).toISOString();
   const report = {
     online: true,
     instances: [
@@ -119,7 +119,7 @@ test("counts the connected bunryu and lists them, connected ones first", () => {
 
 test("the days left in the trash count whole days, rounded up", () => {
   const now = Date.parse("2026-11-18T10:00:00Z");
-  const at = (hours) => new Date(now + hours * 3600000).toISOString();
+  const at = (hours: number) => new Date(now + hours * 3600000).toISOString();
   assert.equal(formatDaysLeft(at(30 * 24), now), "30 days left");
   assert.equal(formatDaysLeft(at(29 * 24 + 1), now), "30 days left");
   assert.equal(formatDaysLeft(at(24), now), "1 day left");

@@ -1,14 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { hashUrl } from "../supabase/functions/_shared/link-hash.ts";
-import { createMemoryStore } from "../supabase/functions/_shared/memory-store.ts";
-import * as ops from "../supabase/functions/_shared/operations.ts";
-import { streamUrl } from "../supabase/functions/_shared/platforms.ts";
-import { ApiError } from "../supabase/functions/_shared/types.ts";
+import { hashUrl } from "./link-hash.ts";
+import { createMemoryStore, type MemoryStore } from "./memory-store.ts";
+import * as ops from "./operations.ts";
+import { streamUrl } from "./platforms.ts";
+import {
+  ApiError,
+  type ChangeAction,
+  type ChangeRow,
+  type KeyFields,
+  type KeyRow,
+  type KeyView,
+  type Operations,
+  type RowDiff,
+  type RowSnapshot,
+} from "./types.ts";
 
 const NOW = Date.parse("2026-11-13T10:00:00Z");
-const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 // Two events. The first has English and Hindi, the second its own English.
 const E1 = uuid(1);
@@ -20,7 +31,28 @@ const K1 = uuid(21);
 const K2 = uuid(22);
 const K3 = uuid(23);
 
-const key = (id, event, input, extra = {}) => ({
+// Input the types forbid, which the browser could still send: the server must refuse it.
+function malformed(value: object): never {
+  return value as never;
+}
+
+// The destination fields the browser sends. Those left out are left out of the request.
+const keyFields = (fields: Partial<KeyFields>): KeyFields => malformed(fields);
+
+// The value, or a failure of the test when there is none.
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) {
+    throw new Error("expected a value, got " + value);
+  }
+  return value;
+}
+
+const key = (
+  id: string,
+  event: string,
+  input: string,
+  extra: Partial<KeyRow> = {},
+): KeyRow => ({
   id,
   event,
   name: `Key ${id.slice(-2)}`,
@@ -55,6 +87,7 @@ function seed() {
         email: "editor@example.test",
         type: "editor",
         input: ENGLISH,
+        addedBy: "",
       },
       {
         id: uuid(33),
@@ -62,6 +95,7 @@ function seed() {
         email: "viewer@example.test",
         type: "viewer",
         input: HINDI,
+        addedBy: "",
       },
     ],
     keys: [key(K1, E1, ENGLISH), key(K2, E1, HINDI), key(K3, E2, ENGLISH2)],
@@ -75,7 +109,7 @@ function seed() {
   });
 }
 
-const as = (email, isAppOwner = false) => ({
+const as = (email: string, isAppOwner = false): ops.Context => ({
   email,
   isAppOwner,
   ownerEmails: isAppOwner ? [email] : [],
@@ -89,16 +123,25 @@ const viewer = as("viewer@example.test");
 const stranger = as("nobody@example.test");
 
 // The code of the error an operation fails with, or null when it succeeds.
-async function failure(promise) {
+async function failure(promise: Promise<unknown>): Promise<ApiError | null> {
   try {
     await promise;
     return null;
   } catch (error) {
-    assert.ok(error instanceof ApiError, `expected an ApiError, got ${error}`);
+    assert.ok(
+      error instanceof ApiError,
+      `expected an ApiError, got ${String(error)}`,
+    );
     return error;
   }
 }
-const refused = async (promise) => (await failure(promise))?.code;
+const refused = async (promise: Promise<unknown>) =>
+  (await failure(promise))?.code;
+
+// The error an operation must fail with.
+async function mustFail(promise: Promise<unknown>): Promise<ApiError> {
+  return must(await failure(promise));
+}
 
 test("a user only receives the events, roles and destinations they may view", async () => {
   const store = seed();
@@ -160,11 +203,17 @@ test("what the user may do is sent with each item, so the browser works nothing 
   assert.deepEqual(asAdmin.events[0].can.addRoleTypes, ["viewer", "editor"]);
   assert.equal(asAdmin.events[0].can.rename, true);
   assert.equal(asAdmin.events[0].can.delete, true);
-  assert.equal(asAdmin.roles.find((r) => r.type === "editor").canChange, true);
+  assert.equal(
+    must(asAdmin.roles.find((r) => r.type === "editor")).canChange,
+    true,
+  );
   assert.equal(asAdmin.canManageAdmins, true);
   assert.equal(asAdmin.canRestoreEvents, true);
   // An admin has every event, not only the ones they have a role in.
-  assert.deepEqual(asAdmin.events.map((e) => e.id).sort(), [E1, E2].sort());
+  assert.deepEqual(
+    asAdmin.events.map((e) => e.id).toSorted(),
+    [E1, E2].toSorted(),
+  );
   assert.equal(asAdmin.keys.length, 3);
   assert.equal(asAdmin.isAppOwner, false);
 
@@ -177,7 +226,10 @@ test("what the user may do is sent with each item, so the browser works nothing 
 test("who has access to every event is sent to the people who see a Share list", async () => {
   const store = seed();
   const everyone = { ...owner, ownerEmails: ["owner@example.test"] };
-  const named = (ctx) => ({ ...ctx, ownerEmails: ["owner@example.test"] });
+  const named = (ctx: ops.Context): ops.Context => ({
+    ...ctx,
+    ownerEmails: ["owner@example.test"],
+  });
 
   const expected = [
     { email: "owner@example.test", owner: true, addedBy: "" },
@@ -230,13 +282,16 @@ test("events: admins create, edit and delete any; editors and strangers cannot",
     await refused(ops.addEvent(store, editor, { name: "X" })),
     "denied",
   );
-  assert.equal(await refused(ops.addEvent(store, admin, {})), "invalid");
+  assert.equal(
+    await refused(ops.addEvent(store, admin, malformed({}))),
+    "invalid",
+  );
 
   // Admins have every event, so nobody is given a role in the event they create.
   const created = await ops.addEvent(store, admin, { name: "  New event  " });
   assert.equal(created.name, "New event");
   assert.equal(created.can.manageInputs, true);
-  assert.equal(created.adminRole, undefined);
+  assert.equal(Reflect.get(created, "adminRole"), undefined);
   assert.equal(store.state.roles.length, 2);
 
   const byOwner = await ops.addEvent(store, owner, { name: "Owner event" });
@@ -293,7 +348,10 @@ test("events: admins create, edit and delete any; editors and strangers cannot",
 });
 
 const DAY = 24 * 60 * 60 * 1000;
-const inDays = (ctx, days) => ({ ...ctx, nowMs: NOW + days * DAY });
+const inDays = (ctx: ops.Context, days: number): ops.Context => ({
+  ...ctx,
+  nowMs: NOW + days * DAY,
+});
 
 test("a deleted event goes to the trash with everything it holds, out of sight", async () => {
   const store = seed();
@@ -323,13 +381,17 @@ test("a deleted event goes to the trash with everything it holds, out of sight",
   );
   assert.equal(
     await refused(
-      ops.addKey(store, owner, {
-        event: E1,
-        name: "New",
-        input: ENGLISH,
-        platform: "yt",
-        streamKey: "abcd-9999",
-      }),
+      ops.addKey(
+        store,
+        owner,
+        keyFields({
+          event: E1,
+          name: "New",
+          input: ENGLISH,
+          platform: "yt",
+          streamKey: "abcd-9999",
+        }),
+      ),
     ),
     "not_found",
   );
@@ -377,7 +439,10 @@ test("restoring an event brings back its inputs, destinations and people as they
     await refused(ops.restoreEvent(store, owner, { id: uuid(404) })),
     "not_found",
   );
-  assert.equal(await refused(ops.restoreEvent(store, owner, {})), "invalid");
+  assert.equal(
+    await refused(ops.restoreEvent(store, owner, malformed({}))),
+    "invalid",
+  );
   // An event that is not in the trash cannot be "restored".
   assert.equal(
     await refused(ops.restoreEvent(store, owner, { id: E2 })),
@@ -394,11 +459,12 @@ test("restoring an event brings back its inputs, destinations and people as they
     "not_found",
   );
 
-  const byId = (a, b) => a.id.localeCompare(b.id);
-  for (const table of ["events", "roles", "inputs", "keys"]) {
+  const byId = (a: { id: string }, b: { id: string }) =>
+    a.id.localeCompare(b.id);
+  for (const table of ["events", "roles", "inputs", "keys"] as const) {
     assert.deepEqual(
-      [...store.state[table]].sort(byId),
-      [...before[table]].sort(byId),
+      [...store.state[table]].toSorted(byId),
+      [...before[table]].toSorted(byId),
     );
   }
   // The people who had access have it again, with the same limits.
@@ -409,7 +475,7 @@ test("restoring an event brings back its inputs, destinations and people as they
   );
   // The order the store keeps them in is its own business.
   assert.deepEqual(
-    (await ops.getAllData(store, admin)).events.map((e) => e.id).sort(),
+    (await ops.getAllData(store, admin)).events.map((e) => e.id).toSorted(),
     [E1, E2],
   );
 });
@@ -449,6 +515,7 @@ test("roles: admins remove people from any event", async () => {
     email: "someone@example.test",
     type: "viewer",
     input: null,
+    addedBy: "",
   });
 
   // An editor can see the list of their event, but not change it.
@@ -467,13 +534,14 @@ test("roles: admins remove people from any event", async () => {
 
 test("destinations: editors write only their input, viewers nothing", async () => {
   const store = seed();
-  const fields = (input) => ({
-    event: E1,
-    name: "New",
-    input,
-    platform: "yt",
-    streamKey: "abcd-9999",
-  });
+  const fields = (input: string) =>
+    keyFields({
+      event: E1,
+      name: "New",
+      input,
+      platform: "yt",
+      streamKey: "abcd-9999",
+    });
 
   assert.equal(
     await refused(ops.addKey(store, viewer, fields(HINDI))),
@@ -532,21 +600,22 @@ test("destinations: editors write only their input, viewers nothing", async () =
 
 test("a destination cannot move between events", async () => {
   const store = seed();
-  const error = await failure(ops.editKey(store, owner, key(K1, E2, ENGLISH)));
+  const error = await mustFail(ops.editKey(store, owner, key(K1, E2, ENGLISH)));
   assert.equal(error.code, "invalid");
   assert.match(error.message, /another event/);
 });
 
 test("the server refuses a destination the form would have refused", async () => {
   const store = seed();
-  const base = {
+  const base = keyFields({
     event: E1,
     name: "New",
     input: ENGLISH,
     platform: "yt",
     streamKey: "abcd-9999",
-  };
-  const add = (extra) => ops.addKey(store, admin, { ...base, ...extra });
+  });
+  const add = (extra: Partial<KeyFields>) =>
+    ops.addKey(store, admin, { ...base, ...extra });
 
   assert.equal(await refused(add({ platform: "nope" })), "invalid");
   // A full address where a key belongs, spaces in a key, a bad Instagram key.
@@ -583,12 +652,12 @@ test("the server refuses a destination the form would have refused", async () =>
 
 test("a platform that sets its own backup up (or has none) stores no backup", async () => {
   const store = seed();
-  const base = {
+  const base = keyFields({
     event: E1,
     name: "New",
     input: ENGLISH,
     streamKey: "abcd-9999",
-  };
+  });
 
   const yt = await ops.addKey(store, admin, {
     ...base,
@@ -613,16 +682,16 @@ test("a platform that sets its own backup up (or has none) stores no backup", as
 
 test("one address cannot be used by two destinations of an event", async () => {
   const store = seed();
-  const base = {
+  const base = keyFields({
     event: E1,
     name: "Copy",
     input: ENGLISH,
     platform: "yt",
     streamKey: "abcd-21",
-  };
+  });
 
   // K1 already uses abcd-21 on YouTube.
-  const clash = await failure(ops.addKey(store, admin, base));
+  const clash = await mustFail(ops.addKey(store, admin, base));
   assert.equal(clash.code, "conflict");
   assert.match(clash.message, /already added/);
 
@@ -640,7 +709,7 @@ test("one address cannot be used by two destinations of an event", async () => {
   };
   assert.equal(
     (
-      await failure(
+      await mustFail(
         ops.addKey(store, admin, { ...backup, backupStreamKey: "new-key" }),
       )
     ).code,
@@ -649,7 +718,7 @@ test("one address cannot be used by two destinations of an event", async () => {
   // YouTube's derived backup counts too: a second YouTube destination can reuse neither.
   assert.equal(
     (
-      await failure(
+      await mustFail(
         ops.addKey(store, admin, {
           ...base,
           platform: "yt",
@@ -666,14 +735,18 @@ test("one address cannot be used by two destinations of an event", async () => {
 
 test("roles: admins manage roles, emails are validated and lowercased", async () => {
   const store = seed();
-  const add = (ctx, extra) =>
-    ops.addRole(store, ctx, {
-      event: E1,
-      email: "New@Example.test",
-      type: "editor",
-      input: ENGLISH,
-      ...extra,
-    });
+  const add = (ctx: ops.Context, extra: object = {}) =>
+    ops.addRole(
+      store,
+      ctx,
+      malformed({
+        event: E1,
+        email: "New@Example.test",
+        type: "editor",
+        input: ENGLISH,
+        ...extra,
+      }),
+    );
 
   assert.equal(await refused(add(editor)), "denied");
   const added = await add(admin);
@@ -700,7 +773,10 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
     input: HINDI,
   });
   assert.equal(edited.type, "viewer");
-  assert.equal(store.state.roles.find((r) => r.id === added.id).type, "viewer");
+  assert.equal(
+    must(store.state.roles.find((r) => r.id === added.id)).type,
+    "viewer",
+  );
 
   assert.equal(
     await refused(ops.deleteRole(store, editor, { id: uuid(32) })),
@@ -715,7 +791,7 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
 
 test("inputs: admins manage an event's list, and one in use stays", async () => {
   const store = seed();
-  const addInput = (who, event, name) =>
+  const addInput = (who: ops.Context, event: string, name: string) =>
     ops.addInput(store, who, { event, name });
 
   // Editors and viewers cannot.
@@ -731,16 +807,16 @@ test("inputs: admins manage an event's list, and one in use stays", async () => 
   const other = await addInput(admin, E2, "Tamil");
   assert.equal(other.position, 2);
   // The id is made by the store, never taken from the caller, and is never reused.
-  const again = await ops.addInput(store, admin, {
-    event: E1,
-    id: added.id,
-    name: "Again",
-  });
+  const again = await ops.addInput(
+    store,
+    admin,
+    malformed({ event: E1, id: added.id, name: "Again" }),
+  );
   assert.notEqual(again.id, added.id);
   await ops.deleteInput(store, admin, { id: again.id });
   assert.equal(await refused(addInput(admin, E1, "   ")), "invalid");
   assert.equal(
-    await refused(ops.addInput(store, admin, { name: "No event" })),
+    await refused(ops.addInput(store, admin, malformed({ name: "No event" }))),
     "invalid",
   );
   assert.equal(await refused(addInput(admin, uuid(404), "Lost")), "not_found");
@@ -756,7 +832,7 @@ test("inputs: admins manage an event's list, and one in use stays", async () => 
     },
   );
   assert.equal(
-    store.state.inputs.find((i) => i.id === added.id).name,
+    must(store.state.inputs.find((i) => i.id === added.id)).name,
     "Tamizh",
   );
   assert.equal(
@@ -768,7 +844,7 @@ test("inputs: admins manage an event's list, and one in use stays", async () => 
     "denied",
   );
 
-  const inUse = await failure(ops.deleteInput(store, admin, { id: ENGLISH }));
+  const inUse = await mustFail(ops.deleteInput(store, admin, { id: ENGLISH }));
   assert.equal(inUse.code, "conflict");
   assert.match(inUse.message, /still has destinations or shared people/);
   assert.equal(
@@ -778,7 +854,7 @@ test("inputs: admins manage an event's list, and one in use stays", async () => 
   await ops.deleteInput(store, admin, { id: added.id });
 
   // Reordering covers exactly the inputs of that event.
-  const reorder = (who, event, ids) =>
+  const reorder = (who: ops.Context, event: string, ids: string[]) =>
     ops.reorderInputs(store, who, { event, ids });
   assert.equal(await refused(reorder(admin, E1, [HINDI])), "conflict");
   assert.equal(await refused(reorder(admin, E1, [HINDI, HINDI])), "conflict");
@@ -796,28 +872,39 @@ test("inputs: admins manage an event's list, and one in use stays", async () => 
       [ENGLISH, 2],
     ],
   );
-  assert.equal(store.state.inputs.find((i) => i.id === ENGLISH2).position, 1);
+  assert.equal(
+    must(store.state.inputs.find((i) => i.id === ENGLISH2)).position,
+    1,
+  );
   assert.equal(await refused(reorder(editor, E1, [HINDI, ENGLISH])), "denied");
   assert.equal(await refused(reorder(admin, E2, [ENGLISH2])), "conflict");
   await reorder(admin, E2, [other.id, ENGLISH2]);
-  assert.equal(store.state.inputs.find((i) => i.id === other.id).position, 1);
+  assert.equal(
+    must(store.state.inputs.find((i) => i.id === other.id)).position,
+    1,
+  );
 });
 
 test("an input of one event cannot be used by another event's destinations or roles", async () => {
   const store = seed();
-  const asKey = (input) => ({
-    event: E1,
-    name: "New",
-    input,
-    platform: "yt",
-    streamKey: "abcd-7777",
-  });
+  const asKey = (input: string) =>
+    keyFields({
+      event: E1,
+      name: "New",
+      input,
+      platform: "yt",
+      streamKey: "abcd-7777",
+    });
   assert.equal(
     await refused(ops.addKey(store, admin, asKey(ENGLISH2))),
     "not_found",
   );
   assert.ok(await ops.addKey(store, admin, asKey(ENGLISH)));
-  const role = { event: E1, email: "new@example.test", type: "editor" };
+  const role = {
+    event: E1,
+    email: "new@example.test",
+    type: "editor" as const,
+  };
   assert.equal(
     await refused(ops.addRole(store, admin, { ...role, input: ENGLISH2 })),
     "not_found",
@@ -858,17 +945,17 @@ test("getStatus covers only the destinations the user may see", async () => {
 
   const asViewer = await ops.getStatus(store, viewer);
   assert.deepEqual(Object.keys(asViewer.keys), [K2]);
-  assert.equal(asViewer.keys[K2].state, "error");
-  assert.equal(asViewer.keys[K2].side, "main");
-  assert.equal(asViewer.keys[K2].inputMismatch, false);
+  assert.equal(must(asViewer.keys[K2]).state, "error");
+  assert.equal(must(asViewer.keys[K2]).side, "main");
+  assert.equal(must(asViewer.keys[K2]).inputMismatch, false);
   // Only the inputs of destinations the user may see, matched to the pipeline by name.
   assert.deepEqual(Object.keys(asViewer.inputs), [HINDI]);
-  assert.equal(asViewer.inputs[HINDI].status, "error");
+  assert.equal(must(asViewer.inputs[HINDI]).status, "error");
   assert.equal(asViewer.online, true);
 
   const asEditor = await ops.getStatus(store, editor);
   assert.deepEqual(Object.keys(asEditor.keys), [K1]);
-  assert.equal(asEditor.keys[K1].state, "not_configured");
+  assert.equal(must(asEditor.keys[K1]).state, "not_configured");
   assert.deepEqual(Object.keys(asEditor.inputs), [ENGLISH]);
   assert.equal(asEditor.inputs[ENGLISH], null);
 
@@ -906,8 +993,8 @@ test("YouTube's backup is looked for in bunryu too", async () => {
   };
 
   const report = await ops.getStatus(store, editor);
-  assert.equal(report.keys[K1].state, "warning");
-  assert.equal(report.keys[K1].side, "backup");
+  assert.equal(must(report.keys[K1]).state, "warning");
+  assert.equal(must(report.keys[K1]).side, "backup");
 });
 
 test("only owners can read the settings bunryu needs", async () => {
@@ -926,7 +1013,7 @@ test("only owners can read the settings bunryu needs", async () => {
   );
 
   for (const user of [admin, editor, viewer, stranger]) {
-    const error = await failure(
+    const error = await mustFail(
       ops.getBunryuSettings(store, { ...user, ...configured }),
     );
     assert.equal(error.code, "denied");
@@ -940,7 +1027,7 @@ test("only owners can read the settings bunryu needs", async () => {
 });
 
 test("only the listed operations are callable", async () => {
-  assert.deepEqual(Object.keys(ops.operations).sort(), [
+  assert.deepEqual(Object.keys(ops.operations).toSorted(), [
     "addAdmin",
     "addEvent",
     "addInput",
@@ -978,26 +1065,30 @@ test("only the listed operations are callable", async () => {
 
 test("a destination records who last added or edited it, and when", async () => {
   const store = seed();
-  const input = {
+  const input = keyFields({
     event: E1,
     name: "New",
     input: ENGLISH,
     platform: "yt",
     streamKey: "abcd-9999",
-  };
+  });
   const at = new Date(NOW).toISOString();
 
   // Added: the signed-in email, never one the browser sends.
-  const added = await ops.addKey(store, editor, {
-    ...input,
-    updatedBy: "someone-else@example.test",
-    updatedAt: "2000-01-01T00:00:00.000Z",
-  });
+  const added = await ops.addKey(
+    store,
+    editor,
+    malformed({
+      ...input,
+      updatedBy: "someone-else@example.test",
+      updatedAt: "2000-01-01T00:00:00.000Z",
+    }),
+  );
   assert.equal(added.updatedBy, "editor@example.test");
   assert.equal(added.updatedAction, "added");
   assert.equal(added.updatedAt, at);
   assert.equal(
-    store.state.keys.find((k) => k.id === added.id).updatedBy,
+    must(store.state.keys.find((k) => k.id === added.id)).updatedBy,
     "editor@example.test",
   );
 
@@ -1007,7 +1098,7 @@ test("a destination records who last added or edited it, and when", async () => 
   assert.equal(edited.updatedBy, "admin@example.test");
   assert.equal(edited.updatedAction, "edited");
   assert.equal(edited.updatedAt, new Date(NOW + 3600000).toISOString());
-  const after = store.state.keys.find((k) => k.id === added.id);
+  const after = must(store.state.keys.find((k) => k.id === added.id));
   assert.equal(after.updatedBy, "admin@example.test");
   assert.equal(after.name, "Renamed");
 
@@ -1017,14 +1108,14 @@ test("a destination records who last added or edited it, and when", async () => 
     "denied",
   );
   assert.equal(
-    store.state.keys.find((k) => k.id === added.id).updatedBy,
+    must(store.state.keys.find((k) => k.id === added.id)).updatedBy,
     "admin@example.test",
   );
 
   // Anyone who may see the destination is told who last changed it.
   const seen = await ops.getAllData(store, admin);
   assert.equal(
-    seen.keys.find((k) => k.id === added.id).updatedBy,
+    must(seen.keys.find((k) => k.id === added.id)).updatedBy,
     "admin@example.test",
   );
 });
@@ -1069,7 +1160,10 @@ test("admins: the owners are fixed, the rest are managed by any admin", async ()
     await refused(ops.addAdmin(store, asAdmin, { email: "nope" })),
     "invalid",
   );
-  assert.equal(await refused(ops.addAdmin(store, asAdmin, {})), "invalid");
+  assert.equal(
+    await refused(ops.addAdmin(store, asAdmin, malformed({}))),
+    "invalid",
+  );
   const added = await ops.addAdmin(store, asAdmin, {
     email: "  Boss@Example.test ",
   });
@@ -1079,7 +1173,10 @@ test("admins: the owners are fixed, the rest are managed by any admin", async ()
   const asBoss = await ops.getAllData(store, boss);
   assert.equal(asBoss.canManageAdmins, true);
   assert.equal(asBoss.canCreateEvents, true);
-  assert.deepEqual(asBoss.events.map((e) => e.id).sort(), [E1, E2].sort());
+  assert.deepEqual(
+    asBoss.events.map((e) => e.id).toSorted(),
+    [E1, E2].toSorted(),
+  );
   // Not an owner: no technical status, no bunryu settings.
   assert.equal(asBoss.events[0].can.seeTechnicalStatus, false);
   assert.equal(
@@ -1121,7 +1218,10 @@ test("admins: the owners are fixed, the rest are managed by any admin", async ()
     await refused(ops.removeAdmin(store, boss, { id: third.id })),
     "not_found",
   );
-  assert.equal(await refused(ops.removeAdmin(store, boss, {})), "invalid");
+  assert.equal(
+    await refused(ops.removeAdmin(store, boss, malformed({}))),
+    "invalid",
+  );
   // Including the one who added them.
   await ops.removeAdmin(store, boss, { id: uuid(31) });
   assert.deepEqual(
@@ -1154,22 +1254,22 @@ test("admins: the owners are fixed, the rest are managed by any admin", async ()
 
 // ===== History =====
 
-const iso = (ms) => new Date(ms).toISOString();
-const minutesLater = (minutes, ctx = admin) => ({
+const iso = (ms: number) => new Date(ms).toISOString();
+const minutesLater = (minutes: number, ctx = admin): ops.Context => ({
   ...ctx,
   nowMs: NOW + minutes * 60_000,
 });
-const NEW_KEY = {
+const NEW_KEY = keyFields({
   event: E1,
   name: "New",
   input: HINDI,
   platform: "yt",
   streamKey: "abcd-9999",
-};
+});
 
 // A recorded change without its id and time, to compare in a few lines.
-const brief = ({ id, at, ...change }) => change;
-const recorded = (store) => store.state.changes.map(brief);
+const brief = ({ id: _id, at: _at, ...change }: ChangeRow) => change;
+const recorded = (store: MemoryStore) => store.state.changes.map(brief);
 
 test("events, admins and the trash are recorded, with who did it and when", async () => {
   const store = seed();
@@ -1302,8 +1402,13 @@ test("destinations are recorded, and an edit that changes nothing is not", async
   await ops.editKey(store, minutesLater(2, editor), { ...edited });
   await ops.deleteKey(store, admin, { id: added.id });
 
-  const keyOf = ({ canChange, ...key }) => key;
-  const log = (by, action, before, after) => ({
+  const keyOf = ({ canChange: _canChange, ...rest }: KeyView) => rest;
+  const log = (
+    by: string,
+    action: ChangeAction,
+    before: RowSnapshot | null,
+    after: RowSnapshot | null,
+  ) => ({
     by,
     event: E1,
     kind: "key",
@@ -1321,9 +1426,9 @@ test("destinations are recorded, and an edit that changes nothing is not", async
     // The row as it was just before it was deleted: the second save stamped it.
     log("admin@example.test", "deleted", store.state.changes[2].before, null),
   ]);
-  assert.equal(store.state.changes[2].before.name, "Renamed");
+  assert.equal(must(store.state.changes[2].before).name, "Renamed");
   // The stream key is recorded as it was: this is what a version is made from.
-  assert.equal(store.state.changes[0].after.streamKey, "abcd-9999");
+  assert.equal(must(store.state.changes[0].after).streamKey, "abcd-9999");
 });
 
 test("a role given a new email is added by whoever changed it", async () => {
@@ -1342,7 +1447,7 @@ test("a role given a new email is added by whoever changed it", async () => {
   });
   assert.equal(moved.addedBy, "owner@example.test");
   assert.equal(
-    store.state.roles.find((r) => r.id === role.id).addedBy,
+    must(store.state.roles.find((r) => r.id === role.id)).addedBy,
     "owner@example.test",
   );
 });
@@ -1360,7 +1465,7 @@ test("people are recorded", async () => {
   const same = {
     id: role.id,
     email: "new@example.test",
-    type: "viewer",
+    type: "viewer" as const,
     input: null,
   };
   await ops.editRole(store, admin, same); // unchanged
@@ -1371,7 +1476,7 @@ test("people are recorded", async () => {
   });
   assert.equal(changed.addedBy, "admin@example.test");
   assert.equal(
-    store.state.roles.find((r) => r.id === role.id).addedBy,
+    must(store.state.roles.find((r) => r.id === role.id)).addedBy,
     "admin@example.test",
   );
   await ops.deleteRole(store, admin, { id: role.id });
@@ -1409,9 +1514,9 @@ test("a change that fails records nothing, and a failed record does not fail the
   store.recordChanges = async () => {
     throw new Error("disk full");
   };
-  const logged = [];
+  const logged: unknown[][] = [];
   const log = console.error;
-  console.error = (...args) => logged.push(args);
+  console.error = (...args: unknown[]) => logged.push(args);
   try {
     assert.deepEqual(
       await ops.editEvent(store, admin, { id: E1, name: "Renamed" }),
@@ -1423,7 +1528,10 @@ test("a change that fails records nothing, and a failed record does not fail the
   } finally {
     console.error = log;
   }
-  assert.equal(store.state.events.find((e) => e.id === E1).name, "Renamed");
+  assert.equal(
+    must(store.state.events.find((e) => e.id === E1)).name,
+    "Renamed",
+  );
   assert.equal(logged.length, 1);
 });
 
@@ -1450,7 +1558,7 @@ test("only admins read the history, compare an event or restore a version", asyn
       "denied",
     );
   }
-  assert.equal(store.state.events.find((e) => e.id === E1).name, "First");
+  assert.equal(must(store.state.events.find((e) => e.id === E1)).name, "First");
 });
 
 test("the history lists changes newest first, with names, in pages, and only those still kept", async () => {
@@ -1462,7 +1570,7 @@ test("the history lists changes newest first, with names, in pages, and only tho
   });
   await ops.addAdmin(store, minutesLater(2), { email: "boss@example.test" });
   await ops.editEvent(store, minutesLater(3), { id: E2, name: "Second" });
-  const ids = async (input) =>
+  const ids = async (input: Operations["getHistory"]["input"]) =>
     (await ops.getHistory(store, admin, input)).map((c) => c.id);
 
   const all = await ops.getHistory(store, admin, {});
@@ -1487,7 +1595,7 @@ test("the history lists changes newest first, with names, in pages, and only tho
   assert.deepEqual(await ids({ event: E1 }), [2, 1]);
   assert.deepEqual(await ids({ kind: "admin" }), [3]);
   assert.equal(
-    await refused(ops.getHistory(store, admin, { kind: "nope" })),
+    await refused(ops.getHistory(store, admin, malformed({ kind: "nope" }))),
     "invalid",
   );
   assert.equal(
@@ -1495,7 +1603,7 @@ test("the history lists changes newest first, with names, in pages, and only tho
     "invalid",
   );
   assert.equal(
-    await refused(ops.getHistory(store, admin, { limit: "many" })),
+    await refused(ops.getHistory(store, admin, malformed({ limit: "many" }))),
     "invalid",
   );
 
@@ -1520,7 +1628,7 @@ test("changes are kept 30 days, then removed with the trash", async () => {
   assert.equal(store.state.changes.length, 2);
   await ops.getAllData(store, inDays(admin, 31));
   assert.deepEqual(
-    store.state.changes.map((c) => c.after.name),
+    store.state.changes.map((c) => must(c.after).name),
     ["Second"],
   );
 });
@@ -1535,22 +1643,22 @@ test("compare shows an event as it was right after a change, and how it differs 
   await ops.deleteEvent(store, admin, { id: E1 }); // 5
   await ops.restoreEvent(store, admin, { id: E1 }); // 6
 
-  const compare = (atChange, event = E1) =>
+  const compare = (atChange: number, event = E1) =>
     ops.compareEvent(store, admin, { event, atChange });
-  const summary = (diff) =>
-    diff.map((d) => `${d.kind} ${d.status} ${d.fields}`).sort();
+  const summary = (diff: RowDiff[]) =>
+    diff.map((d) => `${d.kind} ${d.status} ${d.fields.join(",")}`).toSorted();
 
   const start = await compare(0);
   assert.equal(start.then.event.name, "Event one");
-  assert.deepEqual(start.then.keys.map((k) => k.id).sort(), [K1, K2]);
+  assert.deepEqual(start.then.keys.map((k) => k.id).toSorted(), [K1, K2]);
   assert.deepEqual(summary(start.diff), [
     "event changed name",
     "key added ",
     "key deleted ",
   ]);
   assert.deepEqual(
-    start.diff.map((d) => d.rowId).sort(),
-    [E1, K1, added.id].sort(),
+    start.diff.map((d) => d.rowId).toSorted(),
+    [E1, K1, added.id].toSorted(),
   );
 
   const afterDelete = await compare(2);
@@ -1569,9 +1677,14 @@ test("compare shows an event as it was right after a change, and how it differs 
   assert.equal(await refused(compare(4)), "invalid");
   assert.equal(await refused(compare(999)), "invalid");
   assert.equal(await refused(compare(-1)), "invalid");
-  assert.equal(await refused(compare("x")), "invalid");
   assert.equal(
-    await refused(ops.compareEvent(store, admin, { event: E1 })),
+    await refused(
+      ops.compareEvent(store, admin, malformed({ event: E1, atChange: "x" })),
+    ),
+    "invalid",
+  );
+  assert.equal(
+    await refused(ops.compareEvent(store, admin, malformed({ event: E1 }))),
     "invalid",
   );
   assert.equal(await refused(compare(0, uuid(404))), "not_found");
@@ -1587,7 +1700,7 @@ test("an event in the trash is compared and restored only once it is back", asyn
   await ops.deleteEvent(store, admin, { id: E1 });
 
   for (const run of [ops.compareEvent, ops.restoreEventVersion]) {
-    const error = await failure(run(store, admin, { event: E1, atChange: 0 }));
+    const error = await mustFail(run(store, admin, { event: E1, atChange: 0 }));
     assert.equal(error.code, "invalid");
     assert.equal(error.message, "Bring the event back first.");
   }
@@ -1599,26 +1712,30 @@ test("an event in the trash is compared and restored only once it is back", asyn
   assert.equal(compared.then.event.name, "Event one");
 });
 
-const own = (rows, event) =>
+const own = <T extends { id: string; event: string }>(
+  rows: T[],
+  event: string,
+) =>
   rows
     .filter((r) => r.event === event)
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .toSorted((a, b) => a.id.localeCompare(b.id));
 
 // What a version of an event holds, without who last edited a destination. People's access is
 // not part of a version.
-function held(store, event) {
+function held(store: MemoryStore, event: string) {
   return structuredClone({
-    event: store.state.events.find((e) => e.id === event),
+    event: must(store.state.events.find((e) => e.id === event)),
     inputs: own(store.state.inputs, event),
     keys: own(store.state.keys, event).map(
-      ({ updatedBy, updatedAction, updatedAt, ...rest }) => rest,
+      ({ updatedBy: _by, updatedAction: _action, updatedAt: _at, ...rest }) =>
+        rest,
     ),
   });
 }
 
 // A lot has happened to Event one since the seed: a rename, an input added and one renamed,
 // destinations added, edited and deleted, a person removed and one added.
-async function messAbout(store, ctx = admin) {
+async function messAbout(store: MemoryStore, ctx = admin) {
   await ops.editEvent(store, ctx, { id: E1, name: "First" }); // 1
   const tamil = await ops.addInput(store, ctx, { event: E1, name: "Tamil" }); // 2
   await ops.editInput(store, ctx, { id: HINDI, name: "Hindi 2" }); // 3
@@ -1633,7 +1750,7 @@ async function messAbout(store, ctx = admin) {
   const person = {
     event: E1,
     email: "new@example.test",
-    type: "viewer",
+    type: "viewer" as const,
     input: null,
   };
   await ops.addRole(store, ctx, person);
@@ -1664,7 +1781,7 @@ test("restoring a version makes the event equal to it, and no other event is tou
   assert.ok(store.state.keys.some((k) => k.id === K1));
   assert.ok(!store.state.keys.some((k) => k.name === "New"));
   // Whoever restored it is the one who last edited what came back.
-  const back = store.state.keys.find((k) => k.id === K1);
+  const back = must(store.state.keys.find((k) => k.id === K1));
   assert.deepEqual(
     [back.updatedBy, back.updatedAction, back.updatedAt],
     ["admin@example.test", "added", iso(NOW + 30 * 60_000)],
@@ -1683,16 +1800,16 @@ test("restoring to the middle of the timeline keeps what was done before it", as
   assert.equal(now.event.name, "First");
   assert.deepEqual(
     now.inputs,
-    [...then.inputs].sort((a, b) => a.id.localeCompare(b.id)),
+    [...then.inputs].toSorted((a, b) => a.id.localeCompare(b.id)),
   );
-  assert.deepEqual(now.keys.map((k) => k.id).sort(), [K1, K2]);
+  assert.deepEqual(now.keys.map((k) => k.id).toSorted(), [K1, K2]);
 });
 
 test("a restore is one entry that can be undone by restoring the version before it", async () => {
   const store = seed();
   await messAbout(store);
   const beforeRestore = held(store, E1);
-  const lastBefore = store.state.changes.at(-1).id;
+  const lastBefore = must(store.state.changes.at(-1)).id;
 
   const ctx = minutesLater(30);
   const { changed } = await ops.restoreEventVersion(store, ctx, {
@@ -1717,7 +1834,7 @@ test("a restore is one entry that can be undone by restoring the version before 
   );
 
   // Nothing is left to restore now.
-  const latest = { event: E1, atChange: store.state.changes.at(-1).id };
+  const latest = { event: E1, atChange: must(store.state.changes.at(-1)).id };
   assert.deepEqual(await ops.restoreEventVersion(store, admin, latest), {
     changed: 0,
   });
@@ -1741,7 +1858,7 @@ test("a restore that would remove an input someone’s access is limited to is r
     input: tamil.id,
   });
   const before = structuredClone(store.state);
-  const error = await failure(
+  const error = await mustFail(
     ops.restoreEventVersion(store, admin, { event: E1, atChange: 0 }),
   );
   assert.equal(error.code, "invalid");
@@ -1792,24 +1909,25 @@ test("a restore that would put in something invalid is refused with the reasons,
   const store = seed();
   await ops.deleteKey(store, admin, { id: K1 });
   await ops.editEvent(store, admin, { id: E1, name: "First" });
-  const deleted = store.state.changes.find((c) => c.kind === "key");
+  const deleted = must(store.state.changes.find((c) => c.kind === "key"));
+  const snapshot = must(deleted.before);
   const here = { event: E1, atChange: 0 };
 
   // The rules have changed since: this destination's platform is not allowed any more.
-  deleted.before.platform = "tiktok";
+  snapshot.platform = "tiktok";
   const before = structuredClone(store.state);
-  const error = await failure(ops.restoreEventVersion(store, admin, here));
+  const error = await mustFail(ops.restoreEventVersion(store, admin, here));
   assert.equal(error.code, "invalid");
   assert.match(error.message, /cannot be restored/);
   assert.match(error.message, /• The destination "Key 21": /);
   assert.deepEqual(store.state, before);
 
   // Another rule is the same: nothing is half done.
-  deleted.before.platform = "yt";
-  deleted.before.streamKey = "abcd-22"; // the address of K2, which is still there
-  const clash = await failure(ops.restoreEventVersion(store, admin, here));
+  snapshot.platform = "yt";
+  snapshot.streamKey = "abcd-22"; // the address of K2, which is still there
+  const clash = await mustFail(ops.restoreEventVersion(store, admin, here));
   assert.match(clash.message, /already added in this event/);
-  assert.equal(store.state.events.find((e) => e.id === E1).name, "First");
+  assert.equal(must(store.state.events.find((e) => e.id === E1)).name, "First");
   assert.ok(!store.state.keys.some((k) => k.id === K1));
 });
 
@@ -1817,11 +1935,11 @@ test("an event is not restored to before it existed", async () => {
   const store = seed();
   const created = await ops.addEvent(store, admin, { name: "Event three" }); // 1
   await ops.addInput(store, admin, { event: created.id, name: "English" }); // 2
-  const at = (atChange) => ({ event: created.id, atChange });
+  const at = (atChange: number) => ({ event: created.id, atChange });
   const inputsOfNew = () =>
     store.state.inputs.filter((i) => i.event === created.id);
 
-  const error = await failure(ops.restoreEventVersion(store, admin, at(0)));
+  const error = await mustFail(ops.restoreEventVersion(store, admin, at(0)));
   assert.equal(error.code, "conflict");
   assert.match(error.message, /did not exist yet/);
   assert.equal(inputsOfNew().length, 1);

@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ApiError } from "../supabase/functions/_shared/types.ts";
-import { createDemoBackend } from "../frontend/src/demo/demo-backend.ts";
-import { DEMO_EMAIL } from "../frontend/src/demo/demo-data.ts";
-import { platformName } from "../supabase/functions/_shared/platforms.ts";
+import { ApiError } from "../../../supabase/functions/_shared/types.ts";
+import { createDemoBackend } from "./demo-backend.ts";
+import { DEMO_EMAIL } from "./demo-data.ts";
+import { platformName } from "../../../supabase/functions/_shared/platforms.ts";
+
+function must<T>(value: T | undefined | null): T {
+  assert.ok(value !== undefined && value !== null);
+  return value;
+}
 
 test("the demo is the real operations on an in-memory store, as an app owner", async () => {
   const backend = await createDemoBackend();
@@ -42,10 +47,12 @@ test("bunryu's report matches the destinations by really hashing their addresses
   const backend = await createDemoBackend();
   const { keys, inputs } = await backend.getAllData();
   const report = await backend.getStatus();
-  const byName = (name) => keys.find((k) => k.name === name);
+  const byName = (name: string) => must(keys.find((k) => k.name === name));
 
   assert.equal(report.online, true);
-  const seen = new Set(keys.map((k) => report.keys[k.id]?.state));
+  const seen = new Set<string | undefined>(
+    keys.map((k) => report.keys[k.id]?.state),
+  );
   for (const state of [
     "running",
     "warning",
@@ -56,32 +63,41 @@ test("bunryu's report matches the destinations by really hashing their addresses
     assert.ok(seen.has(state), `no destination is ${state}`);
   }
 
-  assert.equal(report.keys[byName("Facebook English").id].state, "warning");
-  assert.equal(report.keys[byName("Instagram English").id].state, "error");
   assert.equal(
-    report.keys[byName("Instagram English").id].stoppedAfterFailures,
+    must(report.keys[byName("Facebook English").id]).state,
+    "warning",
+  );
+  assert.equal(
+    must(report.keys[byName("Instagram English").id]).state,
+    "error",
+  );
+  assert.equal(
+    must(report.keys[byName("Instagram English").id]).stoppedAfterFailures,
     true,
   );
   assert.equal(
-    report.keys[byName("Channel 3 SRT Hindi").id].state,
+    must(report.keys[byName("Channel 3 SRT Hindi").id]).state,
     "not_configured",
   );
-  assert.equal(report.keys[byName("VdoCipher Hindi").id].state, "stopped");
+  assert.equal(
+    must(report.keys[byName("VdoCipher Hindi").id]).state,
+    "stopped",
+  );
 
   // A link that runs in another input's pipeline, and an input with no signal.
   assert.equal(
-    report.keys[byName("Partner Stream German").id].inputMismatch,
+    must(report.keys[byName("Partner Stream German").id]).inputMismatch,
     true,
   );
-  const tamil = inputs.find((i) => i.name === "Tamil");
-  assert.equal(report.inputs[tamil.id].status, "error");
-  assert.equal(report.keys[byName("YouTube Tamil").id].state, "error");
+  const tamil = must(inputs.find((i) => i.name === "Tamil"));
+  assert.equal(must(report.inputs[tamil.id]).status, "error");
+  assert.equal(must(report.keys[byName("YouTube Tamil").id]).state, "error");
 });
 
 test("the demo reports bunryu as online however long the page has been open", async () => {
   const backend = await createDemoBackend();
   // An old heartbeat: the demo refreshes it, as a bunryu that keeps reporting would.
-  backend.store.state.status.instances[0].lastSeenAt =
+  must(backend.store.state.status.instances[0]).lastSeenAt =
     "2000-01-01T00:00:00.000Z";
   assert.equal((await backend.getStatus()).online, true);
 });
@@ -89,14 +105,18 @@ test("the demo reports bunryu as online however long the page has been open", as
 test("the demo refuses what the server refuses, in the server’s own words", async () => {
   const backend = await createDemoBackend();
   const { events, inputs } = await backend.getAllData();
-  const event = events[0].id;
-  const input = inputs.find((i) => i.event === event).id;
+  const event = must(events[0]).id;
+  const input = must(inputs.find((i) => i.event === event)).id;
   const fields = {
     event,
     name: "New one",
     input,
     platform: "yt",
     streamKey: "fresh-key-1",
+    backupPlatform: "",
+    backupStreamKey: "",
+    link: "",
+    remarks: "",
   };
 
   await assert.rejects(
@@ -125,14 +145,14 @@ test("the demo has a history, and every version of Winter Retreat can be compare
   const backend = await createDemoBackend();
   const data = await backend.getAllData();
   assert.equal(data.canSeeHistory, true);
-  const winter = data.events.find((e) => e.name === "Winter Retreat");
+  const winter = must(data.events.find((e) => e.name === "Winter Retreat"));
 
   const history = await backend.getHistory({ event: winter.id });
   assert.ok(history.length >= 8);
   // Newest first, each with the names the dialog needs.
   assert.deepEqual(
     history.map((c) => c.id),
-    history.map((c) => c.id).sort((a, b) => b - a),
+    history.map((c) => c.id).toSorted((a, b) => b - a),
   );
   assert.ok(history.every((c) => c.eventName === "Winter Retreat"));
   // The admin change is in the history of everything, and in no event's own.
@@ -141,8 +161,12 @@ test("the demo has a history, and every version of Winter Retreat can be compare
 
   // The newest version is the event as it is.
   assert.deepEqual(
-    (await backend.compareEvent({ event: winter.id, atChange: history[0].id }))
-      .diff,
+    (
+      await backend.compareEvent({
+        event: winter.id,
+        atChange: must(history[0]).id,
+      })
+    ).diff,
     [],
   );
   // Every version in between can be worked out.
@@ -158,7 +182,7 @@ test("the demo has a history, and every version of Winter Retreat can be compare
   assert.equal(start.then.event.name, "Winter Retreat draft");
   const statuses = Object.fromEntries(
     start.diff
-      .filter((d) => d.kind === "key" || d.kind === "role")
+      .filter((d) => d.kind === "key")
       .map((d) => [d.then?.name ?? d.then?.email ?? d.now?.name, d.status]),
   );
   // The destination that was deleted since was there at the start.
@@ -170,7 +194,7 @@ test("the demo has a history, and every version of Winter Retreat can be compare
 test("the demo can restore Winter Retreat to the start of its history, and undo that", async () => {
   const backend = await createDemoBackend();
   const { events } = await backend.getAllData();
-  const winter = events.find((e) => e.name === "Winter Retreat");
+  const winter = must(events.find((e) => e.name === "Winter Retreat"));
   const before = await backend.getAllData();
 
   const { changed } = await backend.restoreEventVersion({
@@ -180,19 +204,20 @@ test("the demo can restore Winter Retreat to the start of its history, and undo 
   assert.ok(changed > 0);
   const after = await backend.getAllData();
   assert.equal(
-    after.events.find((e) => e.id === winter.id).name,
+    must(after.events.find((e) => e.id === winter.id)).name,
     "Winter Retreat draft",
   );
   assert.ok(after.keys.some((k) => k.name === "YouTube German old"));
   // The other event is untouched.
-  const spring = (data) => data.keys.filter((k) => k.event !== winter.id);
+  const spring = (data: typeof before) =>
+    data.keys.filter((k) => k.event !== winter.id);
   assert.deepEqual(spring(after), spring(before));
 
   // The restore is the newest entry, one line for all its rows, and reverting it brings back
   // what there was.
-  const newest = (
-    await backend.getHistory({ event: winter.id, limit: changed })
-  )[0];
+  const newest = must(
+    (await backend.getHistory({ event: winter.id, limit: changed }))[0],
+  );
   assert.ok(newest.batch);
   assert.equal(newest.restoredTo, 0);
   const lastBefore =
@@ -204,7 +229,7 @@ test("the demo can restore Winter Retreat to the start of its history, and undo 
   await backend.restoreEventVersion({ event: winter.id, atChange: lastBefore });
   const undone = await backend.getAllData();
   assert.equal(
-    undone.events.find((e) => e.id === winter.id).name,
+    must(undone.events.find((e) => e.id === winter.id)).name,
     "Winter Retreat",
   );
   assert.ok(!undone.keys.some((k) => k.name === "YouTube German old"));

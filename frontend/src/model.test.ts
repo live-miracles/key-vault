@@ -1,32 +1,70 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareRoles } from "../frontend/src/roles.ts";
+import type {
+  KeyStatus,
+  Status,
+  StatusReport,
+} from "../../supabase/functions/_shared/status.ts";
+import type { RoleType } from "../../supabase/functions/_shared/types.ts";
+import { compareRoles } from "./roles.ts";
 import {
+  emptyData,
   eventKeysOf,
   hasMissingInput,
   inputName,
   inputsOf,
-} from "../frontend/src/model.ts";
+} from "./model.ts";
+import type { InputItem, KeyItem, LoadedData, RoleItem } from "./model.ts";
 import {
   listEventInputs,
   resolveInputFilter,
   summarizeKeyStatuses,
-} from "../frontend/src/overview.ts";
+} from "./overview.ts";
 
-const data = {
+const inputItem = (
+  id: string,
+  event: string,
+  name: string,
+  position: number,
+): InputItem => ({ id, event, name, position, canAddKeys: false });
+
+const keyItem = (
+  id: string,
+  event: string,
+  inputId: string,
+  name: string,
+): KeyItem => ({
+  id,
+  event,
+  input: inputId,
+  name,
+  platform: "yt",
+  streamKey: "",
+  backupPlatform: "",
+  backupStreamKey: "",
+  link: "",
+  remarks: "",
+  updatedBy: "",
+  updatedAction: "",
+  updatedAt: "",
+  canChange: false,
+});
+
+const data: LoadedData = {
+  ...emptyData(),
   inputs: [
-    { id: "L2", event: "E1", name: "German", position: 2 },
-    { id: "L1", event: "E1", name: "English", position: 1 },
-    { id: "", event: "E1", name: "No id", position: 3 },
-    { id: "L3", event: "E1", name: "", position: 4 },
-    { id: "L4", event: "E2", name: "Tamil", position: 1 },
-    { id: "L5", event: "E2", name: "English", position: 2 },
+    inputItem("L2", "E1", "German", 2),
+    inputItem("L1", "E1", "English", 1),
+    inputItem("", "E1", "No id", 3),
+    inputItem("L3", "E1", "", 4),
+    inputItem("L4", "E2", "Tamil", 1),
+    inputItem("L5", "E2", "English", 2),
   ],
   keys: [
-    { id: "K1", event: "E1", input: "L2", name: "b" },
-    { id: "K2", event: "E1", input: "L1", name: "a" },
-    { id: "K3", event: "E2", input: "L5", name: "c" },
+    keyItem("K1", "E1", "L2", "b"),
+    keyItem("K2", "E1", "L1", "a"),
+    keyItem("K3", "E2", "L5", "c"),
   ],
 };
 
@@ -55,8 +93,24 @@ test("the destinations of an event come grouped by its input order", () => {
   assert.deepEqual(eventKeysOf(data, "E3"), []);
 });
 
-const state = (state) => ({ state, side: "main", message: "", failures: 0 });
-const report = (keys) => ({ online: true, instances: [], keys, inputs: {} });
+const state = (value: Status | "not_configured"): KeyStatus => ({
+  state: value,
+  side: "main",
+  sides: { main: null, backup: null },
+  message: "",
+  failures: 0,
+  stoppedAfterFailures: false,
+  sinceMs: 0,
+  pipeline: "",
+  output: "",
+  inputMismatch: false,
+});
+const report = (keys: StatusReport["keys"]): StatusReport => ({
+  online: true,
+  instances: [],
+  keys,
+  inputs: {},
+});
 
 test("counts destinations by the status the server decided", () => {
   const keys = [
@@ -117,8 +171,20 @@ test("the list opens on All unless the wanted input is in it", () => {
 });
 
 test("roles read editors first, and those who see every input before those limited to one", () => {
-  const position = (id) => ({ L1: 1, L2: 2 })[id];
-  const role = (email, type, input) => ({ email, type, input });
+  const position = (id: string) => ({ L1: 1, L2: 2 })[id] ?? 0;
+  const role = (
+    email: string,
+    type: RoleType,
+    input: string | null,
+  ): RoleItem => ({
+    id: email,
+    event: "E1",
+    email,
+    type,
+    input,
+    addedBy: "",
+    canChange: false,
+  });
   const roles = [
     role("viewer-l1@example.test", "viewer", "L1"),
     role("editor-l2@example.test", "editor", "L2"),
@@ -127,7 +193,7 @@ test("roles read editors first, and those who see every input before those limit
     role("editor-all@example.test", "editor", null),
   ];
   const sorted = roles
-    .sort((a, b) => compareRoles(a, b, position))
+    .toSorted((a, b) => compareRoles(a, b, position))
     .map((r) => r.email);
   assert.deepEqual(sorted, [
     "editor-all@example.test",

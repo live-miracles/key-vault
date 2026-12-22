@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import * as p from "../supabase/functions/_shared/platforms.ts";
+import * as p from "./platforms.ts";
 
-const dest = (extra = {}) => ({
+// A value the test knows is there, narrowed for the type checker.
+function must<T>(value: T | null | undefined): T {
+  assert.ok(value);
+  return value;
+}
+
+const dest = (extra: Partial<p.Destination> = {}): p.Destination => ({
   platform: "yt",
   streamKey: "abcd-1234",
   backupPlatform: "",
@@ -153,10 +159,8 @@ test("parses and builds SRT links with defaults and encryption settings", () => 
 
 test("detects a change to where the stream goes, not to its name or notes", () => {
   const before = dest();
-  assert.equal(
-    p.destinationChanged(before, { ...before, name: "x", remarks: "y" }),
-    false,
-  );
+  const renamed = { ...before, name: "x", remarks: "y" };
+  assert.equal(p.destinationChanged(before, renamed), false);
   for (const field of [
     "platform",
     "streamKey",
@@ -211,46 +215,56 @@ test("keeps only the stream key when a whole address is pasted", () => {
 });
 
 test("explains what is wrong with a stream key in plain words", () => {
-  assert.match(p.streamKeyProblem("yt", ""), /Paste your YouTube stream key/);
   assert.match(
-    p.streamKeyProblem("rtmp", ""),
+    must(p.streamKeyProblem("yt", "")),
+    /Paste your YouTube stream key/,
+  );
+  assert.match(
+    must(p.streamKeyProblem("rtmp", "")),
     /Paste the stream key your provider gave you/,
   );
-  assert.match(p.streamKeyProblem("yt", "ab cd"), /no spaces/);
-  assert.match(p.streamKeyProblem("yt", "rtmp://x.test/key"), /full address/);
-  assert.match(p.streamKeyProblem("ig", "nokey"), /s_prp/);
+  assert.match(must(p.streamKeyProblem("yt", "ab cd")), /no spaces/);
+  assert.match(
+    must(p.streamKeyProblem("yt", "rtmp://x.test/key")),
+    /full address/,
+  );
+  assert.match(must(p.streamKeyProblem("ig", "nokey")), /s_prp/);
   assert.equal(p.streamKeyProblem("ig", "k?s_prp=abc"), null);
   assert.equal(p.streamKeyProblem("yt", "abcd-1234"), null);
 });
 
 test("says which box of the form is wrong", () => {
-  assert.equal(p.endpointProblem("", "", true).field, "platform");
+  assert.equal(must(p.endpointProblem("", "", true)).field, "platform");
   assert.equal(p.endpointProblem("", "", false), null);
-  assert.equal(p.endpointProblem("yt", "", true).field, "streamKey");
-  assert.equal(p.endpointProblem("rtmp", "justakey", true).field, "address");
+  assert.equal(must(p.endpointProblem("yt", "", true)).field, "streamKey");
   assert.equal(
-    p.endpointProblem("rtmp", "ftp://x.test/a", true).field,
+    must(p.endpointProblem("rtmp", "justakey", true)).field,
     "address",
   );
   assert.equal(
-    p.endpointProblem("rtmp", "rtmp://x.test/live/", true).field,
+    must(p.endpointProblem("rtmp", "ftp://x.test/a", true)).field,
+    "address",
+  );
+  assert.equal(
+    must(p.endpointProblem("rtmp", "rtmp://x.test/live/", true)).field,
     "streamKey",
   );
   assert.equal(p.endpointProblem("rtmp", "rtmp://x.test/live/key", true), null);
 
-  const srt = (query, host = "h.test", port = "1") =>
+  const srt = (query: string, host = "h.test", port = "1") =>
     p.endpointProblem("srt", `srt://${host}:${port}?${query}`, true);
-  assert.equal(srt("mode=caller&latency=240000", "").field, "srtHost");
+  assert.equal(must(srt("mode=caller&latency=240000", "")).field, "srtHost");
   // The form checks the typed settings, so a port that is not a number is caught there.
   const typed = { ...p.DEFAULT_SRT_SETTINGS, host: "h.test", port: 70000 };
-  assert.equal(p.srtProblem(typed).field, "srtPort");
+  assert.equal(must(p.srtProblem(typed)).field, "srtPort");
   assert.equal(p.srtProblem({ ...typed, port: 9000 }), null);
   assert.equal(
-    srt("mode=caller&latency=240000&passphrase=short&pbkeylen=32").field,
+    must(srt("mode=caller&latency=240000&passphrase=short&pbkeylen=32")).field,
     "srtPassphrase",
   );
   assert.equal(
-    srt("mode=caller&latency=240000&passphrase=0123456789&pbkeylen=7").field,
+    must(srt("mode=caller&latency=240000&passphrase=0123456789&pbkeylen=7"))
+      .field,
     "srtKeyLen",
   );
   assert.equal(srt("mode=caller&latency=240000"), null);
@@ -258,7 +272,10 @@ test("says which box of the form is wrong", () => {
 
 test("a destination is valid when its main is, and its backup where the platform allows one", () => {
   assert.equal(p.destinationProblem(dest()), null);
-  assert.equal(p.destinationProblem(dest({ streamKey: "a b" })).part, "main");
+  assert.equal(
+    must(p.destinationProblem(dest({ streamKey: "a b" }))).part,
+    "main",
+  );
   // YouTube and Instagram ignore whatever was sent as a backup.
   assert.equal(
     p.destinationProblem(
@@ -268,21 +285,27 @@ test("a destination is valid when its main is, and its backup where the platform
   );
   const vc = { platform: "vc", streamKey: "key" };
   assert.equal(
-    p.destinationProblem(
-      dest({ ...vc, backupPlatform: "rtmp", backupStreamKey: "bad" }),
+    must(
+      p.destinationProblem(
+        dest({ ...vc, backupPlatform: "rtmp", backupStreamKey: "bad" }),
+      ),
     ).part,
     "backup",
   );
   assert.equal(
-    p.destinationProblem(dest({ ...vc, backupStreamKey: "orphan" })).field,
+    must(p.destinationProblem(dest({ ...vc, backupStreamKey: "orphan" })))
+      .field,
     "platform",
   );
 });
 
 test("names use letters, numbers, spaces, - and _", () => {
   assert.equal(p.destinationNameProblem("YouTube English_1-b"), null);
-  assert.match(p.destinationNameProblem(""), /Give this destination a name/);
-  assert.match(p.destinationNameProblem("a/b"), /letters, numbers/);
+  assert.match(
+    must(p.destinationNameProblem("")),
+    /Give this destination a name/,
+  );
+  assert.match(must(p.destinationNameProblem("a/b")), /letters, numbers/);
 });
 
 test("a watch link is empty or a whole http or https address", () => {
@@ -290,15 +313,15 @@ test("a watch link is empty or a whole http or https address", () => {
   assert.equal(p.watchLinkProblem("https://www.youtube.com/watch?v=abc"), null);
   assert.equal(p.watchLinkProblem("http://example.org/live"), null);
   assert.match(
-    p.watchLinkProblem("www.youtube.com/watch?v=abc"),
+    must(p.watchLinkProblem("www.youtube.com/watch?v=abc")),
     /starting with https:\/\//,
   );
   assert.match(
-    p.watchLinkProblem("javascript:alert(1)"),
+    must(p.watchLinkProblem("javascript:alert(1)")),
     /starting with https:\/\//,
   );
   assert.match(
-    p.watchLinkProblem("rtmp://a.rtmp.youtube.com/live2/abc"),
+    must(p.watchLinkProblem("rtmp://a.rtmp.youtube.com/live2/abc")),
     /https:\/\//,
   );
 });
@@ -315,12 +338,14 @@ test("finds an address another destination already uses, or a backup equal to th
     null,
   );
   assert.equal(
-    p.findClash(dest({ platform: "vc", streamKey: "other" }), [other]).part,
+    must(p.findClash(dest({ platform: "vc", streamKey: "other" }), [other]))
+      .part,
     "main",
   );
   // Another destination's backup counts.
   assert.equal(
-    p.findClash(dest({ platform: "vc", streamKey: "spare" }), [other]).part,
+    must(p.findClash(dest({ platform: "vc", streamKey: "spare" }), [other]))
+      .part,
     "main",
   );
   const backupUsed = dest({
@@ -329,14 +354,14 @@ test("finds an address another destination already uses, or a backup equal to th
     backupPlatform: "vc",
     backupStreamKey: "spare",
   });
-  assert.equal(p.findClash(backupUsed, [other]).part, "backup");
+  assert.equal(must(p.findClash(backupUsed, [other])).part, "backup");
   const same = dest({
     platform: "vc",
     streamKey: "x",
     backupPlatform: "vc",
     backupStreamKey: "x",
   });
-  assert.match(p.findClash(same, []).message, /different from the main/);
+  assert.match(must(p.findClash(same, [])).message, /different from the main/);
   // YouTube's derived backup is a different address from its main.
   assert.equal(p.findClash(dest(), []), null);
 });

@@ -2,17 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
-import {
-  hashUrl,
-  normalizeUrl,
-} from "../supabase/functions/_shared/link-hash.ts";
-import { streamUrl } from "../supabase/functions/_shared/platforms.ts";
+import { hashUrl, normalizeUrl } from "./link-hash.ts";
+import { streamUrl } from "./platforms.ts";
 
 // The vectors are shared with bunryu (its test/fixtures/key-vault-hash-vectors.json):
 // the same URL must hash to the same value on both sides or no destination will ever match.
 const fixture = JSON.parse(
   fs.readFileSync(
-    new URL("./fixtures/key-vault-hash-vectors.json", import.meta.url),
+    new URL("./key-vault-hash-vectors.json", import.meta.url),
     "utf8",
   ),
 );

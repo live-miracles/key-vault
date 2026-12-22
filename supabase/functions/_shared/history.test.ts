@@ -7,9 +7,20 @@ import {
   restoreSteps,
   stateAt,
   stepCount,
-} from "../supabase/functions/_shared/history.ts";
+} from "./history.ts";
+import type {
+  ChangeAction,
+  ChangeKind,
+  ChangeRow,
+  EventState,
+  InputRow,
+  KeyRow,
+  RoleRow,
+  RowSnapshot,
+} from "./types.ts";
 
-const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const uuid = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const EVENT = uuid(1);
 const OTHER = uuid(2);
 const A = uuid(11);
@@ -17,8 +28,13 @@ const B = uuid(12);
 const K = uuid(21);
 const R = uuid(31);
 
-const input = (id, name, position) => ({ id, event: EVENT, name, position });
-const key = (id, extra = {}) => ({
+const input = (id: string, name: string, position: number): InputRow => ({
+  id,
+  event: EVENT,
+  name,
+  position,
+});
+const key = (id: string, extra: Partial<KeyRow> = {}): KeyRow => ({
   id,
   event: EVENT,
   name: "YouTube",
@@ -34,28 +50,41 @@ const key = (id, extra = {}) => ({
   updatedAt: "2026-11-01T10:00:00.000Z",
   ...extra,
 });
-const role = (id, email) => ({
+const role = (id: string, email: string): RoleRow => ({
   id,
   event: EVENT,
   email,
   type: "viewer",
   input: null,
+  addedBy: "",
 });
-const state = (extra = {}) => ({
+const state = (extra: Partial<EventState> = {}): EventState => ({
   event: { id: EVENT, name: "Event" },
   inputs: [],
   keys: [],
   ...extra,
 });
 
+// A value the test knows is there, narrowed for the type checker.
+function must<T>(value: T | null | undefined): T {
+  assert.ok(value);
+  return value;
+}
+
 let lastId = 0;
-const change = (kind, action, before, after, extra = {}) => ({
+const change = (
+  kind: ChangeKind,
+  action: ChangeAction,
+  before: RowSnapshot | null,
+  after: RowSnapshot | null,
+  extra: Partial<ChangeRow> = {},
+): ChangeRow => ({
   id: ++lastId,
   at: "2026-11-19T10:00:00.000Z",
   by: "ann@example.test",
   event: EVENT,
   kind,
-  rowId: (after ?? before).id,
+  rowId: must(after ?? before).id,
   action,
   before,
   after,
@@ -63,17 +92,23 @@ const change = (kind, action, before, after, extra = {}) => ({
   restoredTo: null,
   ...extra,
 });
-const log = (...changes) => {
+const log = (...changes: (() => ChangeRow)[]) => {
   lastId = 0;
   return changes.map((make) => make());
 };
 
 test("an added row is removed again, an edited one comes back as it was, a deleted one is put back", () => {
-  for (const [kind, make, field, edited] of [
+  const cases: [
+    "input" | "key",
+    (id: string) => InputRow | KeyRow,
+    string,
+    string,
+  ][] = [
     ["input", (id) => input(id, "Hindi", 1), "name", "Hindi 2"],
     ["key", (id) => key(id), "name", "Renamed"],
-  ]) {
-    const list = `${kind}s`;
+  ];
+  for (const [kind, make, field, edited] of cases) {
+    const list = `${kind}s` as const;
     const row = make(K);
     const edit = { ...row, [field]: edited };
 
@@ -106,7 +141,8 @@ test("several changes to one row are undone newest first", () => {
     () => change("key", "edited", v2, v3),
     () => change("key", "deleted", v3, null),
   );
-  const names = (at) => stateAt(state(), changes, at).keys.map((k) => k.name);
+  const names = (at: number) =>
+    stateAt(state(), changes, at).keys.map((k) => k.name);
   assert.deepEqual(names(4), []);
   assert.deepEqual(names(3), ["Three"]);
   assert.deepEqual(names(2), ["Two"]);
@@ -247,8 +283,8 @@ test("differences are matched by id, and say what changed", () => {
   const changed = diffStates(then, now).find(
     (d) => d.kind === "key" && d.status === "changed",
   );
-  assert.equal(changed.then.streamKey, "abcd-1111");
-  assert.equal(changed.now.streamKey, "zzzz-9999");
+  assert.equal(must(changed?.then).streamKey, "abcd-1111");
+  assert.equal(must(changed?.now).streamKey, "zzzz-9999");
   assert.deepEqual(diffStates(then, then), []);
 });
 

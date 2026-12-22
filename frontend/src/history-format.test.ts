@@ -11,37 +11,67 @@ import {
   groupOperations,
   summarizeDiff,
   who,
-} from "../frontend/src/history-format.ts";
-import { formatDay } from "../frontend/src/format.ts";
-import { app } from "../frontend/src/app.ts";
-import { changesHtml, deletedEventHtml } from "../frontend/src/history.ts";
+} from "./history-format.ts";
+import type {
+  ChangeKind,
+  ChangeAction,
+  ChangeView,
+  EventCan,
+  RowDiff,
+  RowSnapshot,
+} from "../../supabase/functions/_shared/types.ts";
+import { formatDay } from "./format.ts";
+import { app } from "./app.ts";
+import { changesHtml, deletedEventHtml } from "./history.ts";
 
 const EVENT = "00000000-0000-4000-8000-000000000001";
 const NOW = Date.parse("2026-11-19T12:00:00.000Z");
-const at = (minutesAgo) => new Date(NOW - minutesAgo * 60_000).toISOString();
+const at = (minutesAgo: number) =>
+  new Date(NOW - minutesAgo * 60_000).toISOString();
+
+const CANNOT: EventCan = {
+  rename: false,
+  delete: false,
+  manageInputs: false,
+  viewRoles: false,
+  addRoleTypes: [],
+  addKeys: false,
+  seeTechnicalStatus: false,
+};
 
 let id = 0;
-const change = (minutesAgo, kind, action, before, after, extra = {}) => ({
-  id: ++id,
-  at: at(minutesAgo),
-  by: "ravi@example.org",
-  event: EVENT,
-  kind,
-  rowId: (after ?? before).id ?? "row",
-  action,
-  before,
-  after,
-  batch: null,
-  restoredTo: null,
-  eventName: "Winter Retreat",
-  rowName: String((after ?? before).name ?? (after ?? before).email ?? ""),
-  restoredToAt: null,
-  ...extra,
-});
+const change = (
+  minutesAgo: number,
+  kind: ChangeKind,
+  action: ChangeAction,
+  before: RowSnapshot | null,
+  after: RowSnapshot | null,
+  extra: Partial<ChangeView> = {},
+): ChangeView => {
+  const row = after ?? before ?? {};
+  return {
+    id: ++id,
+    at: at(minutesAgo),
+    by: "ravi@example.org",
+    event: EVENT,
+    kind,
+    rowId: row.id ?? "row",
+    action,
+    before,
+    after,
+    batch: null,
+    restoredTo: null,
+    eventName: "Winter Retreat",
+    rowName: String(row.name ?? row.email ?? ""),
+    restoredToAt: null,
+    ...extra,
+  };
+};
 // The server sends the newest first.
-const newestFirst = (...changes) => [...changes].sort((a, b) => b.id - a.id);
+const newestFirst = (...changes: ChangeView[]) =>
+  [...changes].toSorted((a, b) => b.id - a.id);
 
-const key = (name, extra = {}) => ({
+const key = (name: string, extra: RowSnapshot = {}): RowSnapshot => ({
   id: name,
   name,
   streamKey: "abcd-1111",
@@ -193,7 +223,13 @@ test("a restore is never folded into the changes beside it", () => {
 });
 
 test("each change is described in plain words, never with a stream key", () => {
-  const text = (kind, action, before, after, extra) => {
+  const text = (
+    kind: ChangeKind,
+    action: ChangeAction,
+    before: RowSnapshot | null,
+    after: RowSnapshot | null,
+    extra?: Partial<ChangeView>,
+  ) => {
     id = 100;
     return describeChange(change(1, kind, action, before, after, extra));
   };
@@ -365,7 +401,11 @@ test("lines are grouped under a heading for each day", () => {
 });
 
 test("what changed since, and what a restore would do, in words", () => {
-  const row = (kind, status, fields = []) => ({
+  const row = (
+    kind: RowDiff["kind"],
+    status: RowDiff["status"],
+    fields: string[] = [],
+  ): RowDiff => ({
     kind,
     rowId: "r",
     status,
@@ -424,7 +464,7 @@ test("names in the lists are escaped, and a change in an event that is gone is n
       eventName: "Gone",
     }),
   ];
-  app.data.events = [{ id: EVENT, name: evil, can: {} }];
+  app.data.events = [{ id: EVENT, name: evil, can: CANNOT }];
   const html = changesHtml([list[1], list[0]], true, NOW);
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);

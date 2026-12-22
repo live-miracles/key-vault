@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import vm from "node:vm";
 
-import { root, stampServiceWorker } from "../build-tools/build.mjs";
+import { root, stampServiceWorker } from "./build.mjs";
 
 const frontend = path.join(root, "frontend");
 const read = (file) => readFileSync(path.join(frontend, file), "utf8");
@@ -48,7 +48,7 @@ test("the page links the manifest, the touch icon and a theme color", () => {
 test("the build id is written into the service worker, and a missing placeholder fails", () => {
   const stamped = stampServiceWorker(read("sw.js"), "abc123");
   assert.ok(!stamped.includes("__BUILD_ID__"));
-  assert.match(stamped, /const BUILD_ID = 'abc123';/);
+  assert.match(stamped, /const BUILD_ID = "abc123";/);
   assert.throws(
     () => stampServiceWorker("nothing to replace", "abc123"),
     /__BUILD_ID__/,
@@ -114,6 +114,6 @@ test("the service worker serves the app from its own origin", async () => {
   const { listeners, fetched } = loadWorker();
   const handled = dispatchFetch(listeners, "https://vault.example/app.js");
   assert.ok(handled, "a same-origin GET is handled");
-  await handled;
+  await Promise.resolve(handled);
   assert.deepEqual(fetched, ["https://vault.example/app.js"]);
 });

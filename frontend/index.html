@@ -1170,48 +1170,21 @@
               <div class="event-card-head">
                 <h2 id="event-card-name" class="event-card-name"></h2>
                 <button
-                  title="History: see what changed in this event, and go back to an earlier version"
-                  aria-label="History of this event"
+                  title="More: rename or delete this event, see its history"
+                  aria-label="More about this event"
+                  aria-haspopup="menu"
                   class="btn btn-ghost btn-square btn-xs text-accent hidden"
-                  id="history-event-btn"
-                  data-action="open-compare"
+                  id="event-menu-btn"
+                  data-action="show-event-menu"
                 >
-                  <span data-icon="history" class="h-4 w-4"></span>
-                </button>
-                <button
-                  title="Rename this event"
-                  aria-label="Edit event"
-                  class="btn btn-accent btn-square btn-xs hidden"
-                  id="edit-event-btn"
-                  data-action="edit-event"
-                  disabled
-                >
-                  <span data-icon="pen" class="h-4 w-4"></span>
-                </button>
-                <button
-                  title="Delete this event"
-                  aria-label="Delete event"
-                  class="btn btn-error btn-square btn-xs hidden"
-                  id="delete-event-btn"
-                  data-action="delete-event"
-                  disabled
-                >
-                  <span data-icon="trash" class="h-4 w-4"></span>
+                  <span data-icon="more" class="h-4 w-4"></span>
                 </button>
               </div>
               <div class="event-card-actions">
                 <button
-                  class="btn btn-primary btn-sm hidden flex-1"
-                  id="add-key-btn"
-                  data-action="add-key"
-                >
-                  <span data-icon="plus" class="h-4 w-4"></span>
-                  Add destination
-                </button>
-                <button
                   title="Choose who can see or edit this event"
                   aria-label="Share event"
-                  class="btn btn-ghost btn-sm hidden"
+                  class="btn btn-sm hidden w-full"
                   id="show-roles-btn"
                   data-action="show-share"
                 >
@@ -1223,15 +1196,6 @@
             <section class="input-panel" aria-label="Inputs of this event">
               <div class="input-panel-head">
                 <span>Inputs</span>
-                <button
-                  class="btn btn-accent btn-square btn-xs hidden"
-                  id="add-input-btn"
-                  data-action="add-input"
-                  title="Add an input"
-                  aria-label="Add input"
-                >
-                  <span data-icon="plus" class="h-4 w-4"></span>
-                </button>
               </div>
               <nav id="input-list" class="input-list" aria-label="Inputs"></nav>
             </section>
@@ -1276,6 +1240,15 @@
                   <span data-icon="copy" class="h-4 w-4"></span>
                   <span>Copy all</span>
                   <span data-icon="chevron" class="h-4 w-4 opacity-70"></span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm hidden h-9 shrink-0"
+                  id="add-key-btn"
+                  data-action="add-key"
+                >
+                  <span data-icon="plus" class="h-4 w-4"></span>
+                  Add destination
                 </button>
               </div>
               <p
@@ -1332,24 +1305,24 @@
 
       <div class="bg-base-200 z-40 mt-1 min-h-10 shrink-0">
         <div class="flex min-h-10 shrink-0 items-center px-3 py-1">
-          <button
-            class="btn btn-accent btn-square btn-xs hidden"
-            id="add-event-btn"
-            title="Add"
-            aria-label="Add event"
-            data-action="add-event"
-          >
-            <span data-icon="plus" class="h-4 w-4"></span>
-          </button>
-
           <div
             role="tablist"
-            class="tabs tabs-sm tabs-box ml-3 min-h-8 min-w-0 overflow-x-auto"
+            class="tabs tabs-sm tabs-box min-h-8 min-w-0 overflow-x-auto"
           >
             <a role="tab" class="tab tab-active"
               ><span class="loading loading-dots loading-sm"></span>
             </a>
           </div>
+
+          <button
+            type="button"
+            class="add-row ml-2 hidden"
+            id="add-event-btn"
+            data-action="add-event"
+          >
+            <span data-icon="plus" class="h-4 w-4"></span>
+            <span>New event</span>
+          </button>
 
           <label class="swap ml-auto mr-2">
             <input id="saving-badge" type="checkbox" disabled>

@@ -3,6 +3,8 @@
 import { TRASH_DAYS } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { $, confirmAction } from "./dom.ts";
+import { eventMenuItems } from "./event-menu.ts";
+import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
 import { route } from "./route.ts";
 
 const NAME_PATTERN = /^[a-zA-Z0-9_\- ]*$/;
@@ -19,7 +21,6 @@ export function selectEvent(eventId: string, input: string | null = null) {
 export function renderEventBar(eventId: string) {
   const { data } = app;
   const event = data.events.find((e) => e.id === eventId);
-  const isPending = Boolean(event?.pending);
   const hasEvents = data.events.length > 0;
 
   // An event is named in its own card, beside the controls that act on it alone.
@@ -28,10 +29,7 @@ export function renderEventBar(eventId: string) {
 
   $<HTMLButtonElement>("#add-event-btn").disabled = !data.canCreateEvents;
   show("#add-event-btn", data.canCreateEvents);
-  show("#edit-event-btn", Boolean(event?.can.rename) && !isPending);
-  show("#delete-event-btn", Boolean(event?.can.delete) && !isPending);
-  $<HTMLButtonElement>("#edit-event-btn").disabled = isPending;
-  $<HTMLButtonElement>("#delete-event-btn").disabled = isPending;
+  show("#event-menu-btn", Boolean(event && menuItemsOf(event.id).length));
 
   $("#no-events-message").innerText = data.canCreateEvents
     ? "No events currently configured. Please add them."
@@ -50,10 +48,6 @@ export function renderEventBar(eventId: string) {
   show("#edit-role-btn", canManageRoles);
   show("#delete-role-btn", canManageRoles);
   show("#add-key-btn", Boolean(event?.can.addKeys));
-  show(
-    "#history-event-btn",
-    data.canSeeHistory && Boolean(event) && !isPending,
-  );
 
   $(".tabs").replaceChildren(
     ...data.events.map((e) => {
@@ -64,6 +58,34 @@ export function renderEventBar(eventId: string) {
       tab.addEventListener("click", () => selectEvent(e.id));
       return tab;
     }),
+  );
+}
+
+// Rename, Delete and History live in one menu on the event card, so the card is not a row of
+// icons. What it offers is the server's answer for this person.
+const EVENT_MENU = "event";
+
+function menuItemsOf(eventId: string) {
+  const event = app.data.events.find((e) => e.id === eventId);
+  return event ? eventMenuItems(event, app.data.canSeeHistory) : [];
+}
+
+export function toggleEventMenu(button: HTMLElement) {
+  if (menuOwner() === EVENT_MENU) return hideMenu();
+  const items = menuItemsOf(route.event() ?? "");
+  if (!items.length) return;
+  openMenu(
+    EVENT_MENU,
+    items
+      .map((item) =>
+        menuItemHtml(item.action, "", item.label, {
+          icon: item.icon,
+          danger: item.danger,
+        }),
+      )
+      .join(""),
+    { clientX: 0, clientY: 0 },
+    button.getBoundingClientRect(),
   );
 }
 

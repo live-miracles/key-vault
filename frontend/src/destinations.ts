@@ -14,9 +14,9 @@ import {
   renderDestinationList,
 } from "./cards.ts";
 import { $, confirmAction, copyTextValue, isHoverPointer } from "./dom.ts";
-import { escapeHtml, iconSvg } from "./html.ts";
 import { eventKeysOf, inputName, inputsOf } from "./model.ts";
 import type { KeyItem } from "./model.ts";
+import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
 import { ALL_INPUTS } from "./overview.ts";
 import { hideRoleContextMenu } from "./roles.ts";
 import { matchesDestinationSearch } from "./search.ts";
@@ -218,19 +218,13 @@ export async function deleteKeyById(keyId: string | undefined) {
 // Opened by the card's "more" button, and as a shortcut by double-clicking or holding the card.
 // It copies the name, or one link as the {name, url} JSON that bunryu takes when pasted.
 
+const KEY_MENU = "key";
+const COPY_ALL_MENU = "copy-all";
 let menuKeyId: string | null = null;
-// Whether the open menu is the "Copy all" one, which belongs to no single destination.
-let copyAllMenuOpen = false;
-
-export function hideLinksMenu() {
-  $("#key-links-menu")?.classList.add("hidden");
-}
 
 // The "more" button: opens the menu under the button, or closes it if it is already open there.
 export function toggleKeyMenu(button: HTMLElement, keyId: string | undefined) {
-  const menu = $("#key-links-menu");
-  if (!menu.classList.contains("hidden") && menuKeyId === keyId)
-    return hideLinksMenu();
+  if (menuOwner() === KEY_MENU && menuKeyId === keyId) return hideMenu();
   showLinksMenu(
     { clientX: 0, clientY: 0, preventDefault() {} },
     keyId,
@@ -245,10 +239,9 @@ function showLinksMenu(
 ) {
   event.preventDefault();
   const key = app.data.keys.find((k) => k.id === keyId);
-  if (!key || key.pending) return hideLinksMenu();
+  if (!key || key.pending) return hideMenu();
 
   menuKeyId = key.id;
-  copyAllMenuOpen = false;
   hideRoleContextMenu();
 
   const copyActions = [
@@ -272,70 +265,12 @@ function showLinksMenu(
         action.label,
       ),
     );
-  if (!copyActions.length) return hideLinksMenu();
-  openMenu(copyActions.join(""), event, anchor);
-}
-
-function menuItemHtml(
-  action: string,
-  attributes: string,
-  label: string,
-): string {
-  return `
-        <li>
-            <button type="button" data-action="${action}" ${attributes}>
-                ${iconSvg("copy")}
-                <span>${escapeHtml(label)}</span>
-            </button>
-        </li>
-    `;
-}
-
-// Fills the menu and puts it by the click, or under the button when there is one.
-function openMenu(
-  itemsHtml: string,
-  event: Pick<MouseEvent, "clientX" | "clientY">,
-  anchor?: DOMRect,
-) {
-  $("#key-links-menu-options").innerHTML = itemsHtml;
-
-  const menu = $("#key-links-menu");
-  menu.classList.remove("hidden");
-  const rect = menu.getBoundingClientRect();
-  const margin = 8;
-  let x: number;
-  let y: number;
-  if (anchor) {
-    // Under the button, its right edge lined up; above it when there is no room below.
-    x = anchor.right - rect.width;
-    y = anchor.bottom + 4;
-    if (y + rect.height > window.innerHeight - margin)
-      y = anchor.top - rect.height - 4;
-  } else {
-    x = event.clientX;
-    y = event.clientY - rect.height / 2;
-    if (x + rect.width > window.innerWidth)
-      x = window.innerWidth - rect.width - margin;
-    if (y < margin || y + rect.height > window.innerHeight - margin) {
-      if (event.clientY + rect.height + margin <= window.innerHeight)
-        y = event.clientY;
-      else if (event.clientY - rect.height - margin >= 0)
-        y = event.clientY - rect.height;
-      else
-        y = Math.min(
-          window.innerHeight - rect.height - margin,
-          Math.max(margin, y),
-        );
-    }
-  }
-  x = Math.min(x, window.innerWidth - rect.width - margin);
-  y = Math.min(y, window.innerHeight - rect.height - margin);
-  menu.style.left = `${Math.max(margin, x)}px`;
-  menu.style.top = `${Math.max(margin, y)}px`;
+  if (!copyActions.length) return hideMenu();
+  openMenu(KEY_MENU, copyActions.join(""), event, anchor);
 }
 
 export async function copySelectedKeyItem(type: string | undefined) {
-  hideLinksMenu();
+  hideMenu();
   const key = app.data.keys.find((k) => k.id === menuKeyId);
   if (!key) return;
   if (type === "name") return copyTextValue(key.name);
@@ -353,7 +288,7 @@ export async function copySelectedKeyItem(type: string | undefined) {
 const COPY_ALL_LEAVE_MS = 250;
 
 function isCopyAllMenuOpen(): boolean {
-  return copyAllMenuOpen && !$("#key-links-menu").classList.contains("hidden");
+  return menuOwner() === COPY_ALL_MENU;
 }
 
 // A press on the button. With a mouse the menu is already open from the hover, so the press
@@ -362,7 +297,7 @@ export function toggleCopyAllMenu(button: HTMLElement, event: Event) {
   if (isCopyAllMenuOpen()) {
     const byMouse =
       event instanceof PointerEvent && isHoverPointer(event.pointerType);
-    return byMouse ? undefined : hideLinksMenu();
+    return byMouse ? undefined : hideMenu();
   }
   showCopyAllMenu(button);
 }
@@ -377,7 +312,7 @@ export function initCopyAllHover() {
     if (!isHoverPointer(event.pointerType)) return;
     stay();
     leaveTimer = window.setTimeout(() => {
-      if (isCopyAllMenuOpen()) hideLinksMenu();
+      if (isCopyAllMenuOpen()) hideMenu();
     }, COPY_ALL_LEAVE_MS);
   };
   button.addEventListener("pointerenter", (event) => {
@@ -391,7 +326,6 @@ export function initCopyAllHover() {
 }
 
 function showCopyAllMenu(button: HTMLElement) {
-  copyAllMenuOpen = true;
   menuKeyId = null;
   hideRoleContextMenu();
   const sides: { side: OutputSide; label: string }[] = [
@@ -412,8 +346,9 @@ function showCopyAllMenu(button: HTMLElement) {
         `Copy all ${item.label} for bunryu (${item.count})`,
       ),
     );
-  if (!items.length) return hideLinksMenu();
+  if (!items.length) return hideMenu();
   openMenu(
+    COPY_ALL_MENU,
     items.join(""),
     { clientX: 0, clientY: 0 },
     button.getBoundingClientRect(),
@@ -421,7 +356,7 @@ function showCopyAllMenu(button: HTMLElement) {
 }
 
 export async function copyAllForBunryu(side: string | undefined) {
-  hideLinksMenu();
+  hideMenu();
   if (side !== "main" && side !== "backup") return;
   await copyTextValue(bunryuOutputsJson(shownKeys, side));
 }

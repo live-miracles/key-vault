@@ -1522,6 +1522,9 @@
 .event-card-actions {
   @apply flex items-center gap-1.5;
 }
+.event-card-actions:not(:has(.btn:not(.hidden))) {
+  display: none;
+}
 
 .input-panel {
   @apply flex min-h-0 flex-col p-1.5;
@@ -1534,6 +1537,22 @@
 /* The heading and the add button above stay put; a long list scrolls here. */
 .input-list {
   @apply flex min-h-0 gap-1 overflow-x-auto md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pr-1;
+}
+
+/* "Add input" and "New event": the way to make one more of what sits right beside it, a dashed
+   line that looks like an empty slot, so it is never mistaken for one of the items. The one
+   filled button on the page is Add destination, the thing most people come here to do. */
+@layer components {
+  .add-row {
+    @apply text-ink-muted hover:bg-surface-3 hover:text-base-content flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-dashed px-2.5 py-1.5 text-sm whitespace-nowrap;
+    border-color: var(--color-hairline-strong);
+  }
+  .add-row.hidden {
+    display: none;
+  }
+  .input-list .add-row {
+    @apply md:mt-1 md:w-full;
+  }
 }
 
 /* Search, the input's status and the empty notices stay on top; the cards scroll below them. */
@@ -1690,10 +1709,10 @@
   display: none;
 }
 .dest-search-row {
-  @apply flex items-center gap-2;
+  @apply flex flex-wrap items-center gap-2;
 }
 .dest-search-field {
-  @apply bg-base-200 min-w-0 flex-1 border-hairline-strong rounded-field text-ink-subtle flex h-9 items-center gap-2 border px-2.5;
+  @apply bg-base-200 min-w-0 flex-[1_1_12rem] border-hairline-strong rounded-field text-ink-subtle flex h-9 items-center gap-2 border px-2.5;
 }
 .dest-search-field:focus-within {
   @apply border-primary;
@@ -1907,7 +1926,8 @@ dest-card-edit {
   .btn-sm,
   .tab,
   .tabs-sm .tab,
-  .lang-item {
+  .lang-item,
+  .add-row {
     min-height: 2.75rem;
   }
   .btn-xs,

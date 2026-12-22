@@ -19,7 +19,6 @@ import {
   copyAllForBunryu,
   initCopyAllHover,
   copySelectedKeyItem,
-  hideLinksMenu,
   renderDestinations,
   setDestinationSearch,
   toggleCopyAllMenu,
@@ -46,7 +45,9 @@ import {
   editEventBtn,
   renderEventBar,
   saveEventForm,
+  toggleEventMenu,
 } from "./events.ts";
+import { hideMenu } from "./menu.ts";
 import {
   addInputBtn,
   deleteInputById,
@@ -160,6 +161,7 @@ function handleClick(event: MouseEvent) {
 
   const actions: Record<string, () => unknown> = {
     "add-event": () => addEventBtn(),
+    "show-event-menu": () => toggleEventMenu(target),
     "edit-event": () => editEventBtn(),
     "delete-event": () => deleteEventBtn(),
     "save-event": () => saveEventForm(event),
@@ -252,11 +254,11 @@ async function start() {
     if (
       event.target instanceof Element &&
       event.target.closest(
-        '[data-action="show-key-menu"], [data-action="show-copy-all-menu"]',
+        '[data-action="show-key-menu"], [data-action="show-copy-all-menu"], [data-action="show-event-menu"]',
       )
     )
       return;
-    hideLinksMenu();
+    hideMenu();
   });
   document.addEventListener("change", (event) => {
     const target =

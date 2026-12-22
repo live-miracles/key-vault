@@ -33,7 +33,6 @@ export function renderInputPanel(
   const canManage = Boolean(
     data.events.find((e) => e.id === eventId)?.can.manageInputs,
   );
-  $("#add-input-btn").classList.toggle("hidden", !canManage);
 
   const row = (input: string, keys: KeyItem[]) => {
     const active = input === selected;
@@ -75,6 +74,10 @@ export function renderInputPanel(
                 </button>
             </div>`;
   };
+  // The way to add one is the last line of the list, where the new input will appear.
+  const addRow = canManage
+    ? `<button type="button" class="add-row" data-action="add-input">${iconSvg("plus")}<span>Add input</span></button>`
+    : "";
   $("#input-list").innerHTML =
     (inputIds.length ? allRow() : "") +
     inputIds
@@ -84,7 +87,8 @@ export function renderInputPanel(
           eventKeys.filter((key) => key.input === input),
         ),
       )
-      .join("");
+      .join("") +
+    addRow;
 
   for (const el of $$('#input-list .lang-row[draggable="true"]')) {
     el.addEventListener("dragstart", dragInputStart);

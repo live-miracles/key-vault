@@ -44,6 +44,9 @@ function messageOf(error: unknown): string {
 
 export class AppStore {
   data: LoadedData = emptyData();
+  // True once the server's data has arrived at least once; until then `data` is only empty, so
+  // an event that is not in it may simply not have loaded yet.
+  loaded = false;
   status: StatusReport | null = null;
   backend: Backend | null = null;
 
@@ -97,6 +100,7 @@ export class AppStore {
       return false;
     }
     this.data = loaded;
+    this.loaded = true;
     this.#notify();
     return true;
   }

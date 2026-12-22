@@ -290,3 +290,10 @@ test("listeners are told whether the data or only the status changed", async () 
   assert.ok(kinds.slice(1).every((kind) => kind === "data"));
   assert.ok(kinds.length >= 3);
 });
+
+test("the store is not loaded until the first data arrives", async () => {
+  const store = new AppStore();
+  assert.equal(store.loaded, false);
+  const { store: loaded } = await setup();
+  assert.equal(loaded.loaded, true);
+});

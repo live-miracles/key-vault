@@ -107,9 +107,12 @@ const DATA_REFRESH_MS = 5 * 60 * 1000;
 const STATUS_REFRESH_MS = 30 * 1000;
 
 // The event the page is on: the one in the address, else the first the person can see.
+// Before the first load nothing is known, so the address is kept as it is: correcting it then
+// would drop the event a reloaded page was opened on.
 function currentEventId(): string {
   const { events } = app.data;
   const wanted = route.event();
+  if (!app.loaded) return wanted ?? "";
   const id = events.some((e) => e.id === wanted)
     ? (wanted as string)
     : (events[0]?.id ?? "");

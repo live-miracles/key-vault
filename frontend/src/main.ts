@@ -11,14 +11,17 @@ import {
   showBunryuModal,
   toggleBunryuSecrets,
   copyBunryuValue,
+  replaceBunryuSecret,
 } from "./bunryu.ts";
 import { initControls, refreshDataBtn, toggleProfileMenu } from "./controls.ts";
 import {
   deleteKeyById,
+  copyAllForBunryu,
   copySelectedKeyItem,
   hideLinksMenu,
   renderDestinations,
   setDestinationSearch,
+  toggleCopyAllMenu,
   toggleKeyMenu,
 } from "./destinations.ts";
 import {
@@ -191,6 +194,8 @@ function handleClick(event: MouseEvent) {
     "show-key-menu": () => toggleKeyMenu(target, keyId),
     "copy-selected-key-item": () =>
       copySelectedKeyItem(target.dataset.actionType),
+    "show-copy-all-menu": () => toggleCopyAllMenu(target),
+    "copy-all-for-bunryu": () => copyAllForBunryu(target.dataset.side),
     "clear-destination-search": clearSearch,
     "show-share": () => showShareModal(),
     "add-role": () => addRoleBtn(),
@@ -203,6 +208,7 @@ function handleClick(event: MouseEvent) {
     "show-bunryu": () => showBunryuModal(),
     "toggle-bunryu-secrets": () => toggleBunryuSecrets(),
     "copy-bunryu-value": () => copyBunryuValue(target.dataset.field),
+    "replace-bunryu-secret": () => replaceBunryuSecret(),
     "refresh-data": () => refreshDataBtn(),
     "toggle-theme": () => toggleTheme(),
     "toggle-profile-menu": () => toggleProfileMenu(),
@@ -240,10 +246,12 @@ async function start() {
   document.addEventListener("click", handleClick);
   document.addEventListener("click", (event) => {
     hideRoleContextMenu();
-    // The "more" button decides for itself whether its menu opens or closes.
+    // The buttons that open this menu decide for themselves whether it opens or closes.
     if (
       event.target instanceof Element &&
-      event.target.closest('[data-action="show-key-menu"]')
+      event.target.closest(
+        '[data-action="show-key-menu"], [data-action="show-copy-all-menu"]',
+      )
     )
       return;
     hideLinksMenu();

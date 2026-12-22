@@ -4,6 +4,7 @@
 // bunryu would, so the server's own status code matches them to the destinations.
 
 import { hashUrl } from "../../../supabase/functions/_shared/link-hash.ts";
+import { deriveSecrets } from "../../../supabase/functions/_shared/secrets.ts";
 import type { MemoryState } from "../../../supabase/functions/_shared/memory-store.ts";
 import {
   backupUrl,
@@ -21,7 +22,6 @@ import type {
 } from "../../../supabase/functions/_shared/types.ts";
 
 export const DEMO_EMAIL = "demo@example.org";
-export const DEMO_HASH_SECRET = "demo-hash-secret";
 export const DEMO_SECRET = "demo-secret-this-is-not-a-real-key-0123456789";
 
 const MINUTE = 60_000;
@@ -164,6 +164,7 @@ export async function buildDemoState(
 
   // One output of bunryu for an address, as bunryu reports it: by hash, never by address.
   const rows: StatusRow[] = [];
+  const hashSecret = (await deriveSecrets(DEMO_SECRET))!.hashSecret;
   const output = async (
     url: string,
     status: Status,
@@ -173,7 +174,7 @@ export async function buildDemoState(
   ) => {
     rows.push({
       instance: "demo",
-      hash: await hashUrl(DEMO_HASH_SECRET, url),
+      hash: await hashUrl(hashSecret, url),
       pipeline,
       output: label,
       status,
@@ -465,6 +466,7 @@ export async function buildDemoState(
     admins,
     trash: [],
     changes,
+    bunryuSecret: DEMO_SECRET,
     status: {
       rows,
       pipelines: [

@@ -12,7 +12,8 @@
       "!**/dist",
       "!**/package-lock.json",
       "!**/*.min.js",
-      "!**/*.min.css"
+      "!**/*.min.css",
+      "!**/CLAUDE-SECURITY-*"
     ]
   },
   "formatter": {

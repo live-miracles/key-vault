@@ -6,10 +6,9 @@ import { parseHeartbeat } from "../_shared/status.ts";
 // Where bunryu reports. It is called with a shared bearer token, not a Supabase user
 // token, so this function is deployed without JWT verification (supabase/config.toml)
 // and checks the token itself. It stores hashes and statuses, never destinations.
-
-const ingestToken = (
-  await deriveSecrets(Deno.env.get("KEY_VAULT_SECRET") || "")
-)?.ingestToken;
+//
+// The token is derived from the secret in public.bunryu_secret, read on every heartbeat, so a
+// secret an owner replaces in the app stops working at once.
 const MAX_BODY_BYTES = 1024 * 1024;
 
 function respond(body: unknown, status = 200): Response {
@@ -41,7 +40,7 @@ Deno.serve(async (request) => {
 
   const url = Deno.env.get("SUPABASE_URL") || "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
-  if (!ingestToken || !url || !serviceKey) {
+  if (!url || !serviceKey) {
     console.error("The ingest function is missing configuration.");
     return respond({ error: "The server is not configured." }, 500);
   }
@@ -50,7 +49,24 @@ Deno.serve(async (request) => {
     /^Bearer\s+/i,
     "",
   );
-  if (!given || !(await sameToken(given, ingestToken))) {
+  if (!given) return respond({ error: "Authentication is required." }, 401);
+
+  const admin = createClient(url, serviceKey, {
+    auth: { persistSession: false },
+  });
+  // No row yet means no owner has opened the bunryu settings, so nobody can hold a token.
+  const { data: stored, error: secretError } = await admin
+    .from("bunryu_secret")
+    .select("secret")
+    .maybeSingle();
+  if (secretError) {
+    console.error("Reading the bunryu secret failed:", secretError.message);
+    return respond({ error: "The server is not configured." }, 500);
+  }
+  const ingestToken = stored
+    ? (await deriveSecrets(stored.secret))?.ingestToken
+    : undefined;
+  if (!ingestToken || !(await sameToken(given, ingestToken))) {
     return respond({ error: "Authentication is required." }, 401);
   }
 
@@ -74,9 +90,6 @@ Deno.serve(async (request) => {
     );
   }
 
-  const admin = createClient(url, serviceKey, {
-    auth: { persistSession: false },
-  });
   const { data, error } = await admin.rpc("ingest_heartbeat", {
     p_instance: heartbeat.instance,
     p_sent_at: heartbeat.sentAt,
@@ -84,17 +97,6 @@ Deno.serve(async (request) => {
     p_inputs: heartbeat.inputs,
   });
   if (error) {
-    // At most 20 bunryu servers are kept (see the migration that set the limit). Many new
-    // Server Names at once may mean the ingest token is being misused: replace the secret.
-    if (error.message.includes("too many bunryu servers")) {
-      console.error(
-        `Refused a report from a new bunryu "${heartbeat.instance}": ${error.message}.`,
-      );
-      return respond(
-        { error: "Too many bunryu servers are reporting already." },
-        409,
-      );
-    }
     console.error("ingest_heartbeat failed:", error.message);
     return respond({ error: "The heartbeat could not be stored." }, 500);
   }

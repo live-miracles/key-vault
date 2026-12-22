@@ -5,6 +5,7 @@ import { hashUrl } from "./link-hash.ts";
 import { createMemoryStore, type MemoryStore } from "./memory-store.ts";
 import * as ops from "./operations.ts";
 import { streamUrl } from "./platforms.ts";
+import { deriveSecrets } from "./secrets.ts";
 import {
   ApiError,
   type ChangeAction,
@@ -18,6 +19,9 @@ import {
 } from "./types.ts";
 
 const NOW = Date.parse("2026-11-13T10:00:00Z");
+// The secret the seeded store holds, and the hash secret bunryu would derive from it.
+const SECRET = "f".repeat(64);
+const HASH_SECRET = (await deriveSecrets(SECRET))?.hashSecret ?? "";
 const uuid = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -106,6 +110,7 @@ function seed() {
         addedBy: "owner@example.test",
       },
     ],
+    bunryuSecret: SECRET,
   });
 }
 
@@ -113,7 +118,6 @@ const as = (email: string, isAppOwner = false): ops.Context => ({
   email,
   isAppOwner,
   ownerEmails: isAppOwner ? [email] : [],
-  hashSecret: "secret",
   nowMs: NOW,
 });
 const owner = as("owner@example.test", true);
@@ -598,6 +602,67 @@ test("destinations: editors write only their input, viewers nothing", async () =
   );
 });
 
+test("a write is refused when the destination moved or went after the permission was checked", async () => {
+  // Someone else changes the destination just after the operation has loaded the data.
+  const racing = (change: (store: MemoryStore) => void) => {
+    const store = seed();
+    const load = store.load.bind(store);
+    store.load = async () => {
+      const data = await load();
+      change(store);
+      return data;
+    };
+    return store;
+  };
+  const moveToHindi = (store: MemoryStore) => {
+    must(store.state.keys.find((k) => k.id === K1)).input = HINDI;
+  };
+  const remove = (store: MemoryStore) => {
+    store.state.keys = store.state.keys.filter((k) => k.id !== K1);
+  };
+
+  // The editor may change English only; the key is in Hindi by the time it is written.
+  for (const change of [moveToHindi, remove]) {
+    const editing = racing(change);
+    const edited = await mustFail(
+      ops.editKey(editing, editor, {
+        ...key(K1, E1, ENGLISH),
+        name: "Renamed",
+      }),
+    );
+    assert.equal(edited.code, "conflict");
+    assert.match(edited.message, /Reload and try again/);
+    // Nothing was written or recorded.
+    assert.notEqual(
+      editing.state.keys.find((k) => k.id === K1)?.name,
+      "Renamed",
+    );
+    assert.equal(editing.state.changes.length, 0);
+
+    const deleting = racing(change);
+    const deleted = await mustFail(ops.deleteKey(deleting, editor, { id: K1 }));
+    assert.equal(deleted.code, "conflict");
+    assert.equal(deleting.state.changes.length, 0);
+    // A destination that was only moved is still there, in its new input.
+    assert.equal(
+      deleting.state.keys.some((k) => k.id === K1),
+      change === moveToHindi,
+    );
+  }
+
+  // Without a race the same operations work.
+  const calm = seed();
+  await ops.editKey(calm, editor, {
+    ...key(K1, E1, ENGLISH),
+    name: "Renamed",
+  });
+  await ops.deleteKey(calm, editor, { id: K1 });
+  assert.equal(
+    calm.state.keys.some((k) => k.id === K1),
+    false,
+  );
+});
+
 test("a destination cannot move between events", async () => {
   const store = seed();
   const error = await mustFail(ops.editKey(store, owner, key(K1, E2, ENGLISH)));
@@ -914,7 +979,7 @@ test("an input of one event cannot be used by another event's destinations or ro
 
 test("getStatus covers only the destinations the user may see", async () => {
   const store = seed();
-  const hash = await hashUrl("secret", streamUrl("yt", "abcd-22"));
+  const hash = await hashUrl(HASH_SECRET, streamUrl("yt", "abcd-22"));
   store.state.status = {
     rows: [
       {
@@ -969,7 +1034,7 @@ test("getStatus covers only the destinations the user may see", async () => {
 test("YouTube's backup is looked for in bunryu too", async () => {
   const store = seed();
   const hash = await hashUrl(
-    "secret",
+    HASH_SECRET,
     "rtmp://b.rtmp.youtube.com/live2?backup=1/abcd-21",
   );
   store.state.status = {
@@ -999,16 +1064,13 @@ test("YouTube's backup is looked for in bunryu too", async () => {
 
 test("only owners can read the settings bunryu needs", async () => {
   const store = seed();
-  const configured = {
-    secret: "secret-123",
-    ingestUrl: "https://x.supabase.co/functions/v1/ingest",
-  };
+  const configured = { ingestUrl: "https://x.supabase.co/functions/v1/ingest" };
 
   assert.deepEqual(
     await ops.getBunryuSettings(store, { ...owner, ...configured }),
     {
       url: "https://x.supabase.co/functions/v1/ingest",
-      secret: "secret-123",
+      secret: SECRET,
     },
   );
 
@@ -1017,12 +1079,56 @@ test("only owners can read the settings bunryu needs", async () => {
       ops.getBunryuSettings(store, { ...user, ...configured }),
     );
     assert.equal(error.code, "denied");
-    assert.ok(!error.message.includes("secret-123"));
+    assert.ok(!error.message.includes(SECRET));
   }
 
   assert.equal(
     await refused(ops.getBunryuSettings(store, owner)),
     "unavailable",
+  );
+});
+
+test("the secret is made the first time it is needed, and then kept", async () => {
+  const store = createMemoryStore();
+  const ctx = { ...owner, ingestUrl: "u" };
+  const first = await ops.getBunryuSettings(store, ctx);
+  assert.match(first.secret, /^[0-9a-f]{64}$/);
+  assert.equal((await ops.getBunryuSettings(store, ctx)).secret, first.secret);
+  assert.equal(store.state.bunryuSecret, first.secret);
+});
+
+test("only owners can replace the secret, which forgets every bunryu server", async () => {
+  const store = seed();
+  const configured = { ingestUrl: "https://x.supabase.co/functions/v1/ingest" };
+  store.state.status.instances = [
+    { instance: "prod", lastSeenAt: new Date(NOW).toISOString() },
+  ];
+
+  for (const user of [admin, editor, viewer, stranger]) {
+    assert.equal(
+      await refused(ops.replaceBunryuSecret(store, { ...user, ...configured })),
+      "denied",
+    );
+  }
+  assert.equal(store.state.bunryuSecret, SECRET);
+  assert.equal(store.state.status.instances.length, 1);
+
+  const replaced = await ops.replaceBunryuSecret(store, {
+    ...owner,
+    ...configured,
+  });
+  assert.equal(replaced.url, configured.ingestUrl);
+  assert.match(replaced.secret, /^[0-9a-f]{64}$/);
+  assert.notEqual(replaced.secret, SECRET);
+  assert.equal(store.state.bunryuSecret, replaced.secret);
+  assert.deepEqual(store.state.status, {
+    rows: [],
+    pipelines: [],
+    instances: [],
+  });
+  assert.deepEqual(
+    await ops.getBunryuSettings(store, { ...owner, ...configured }),
+    replaced,
   );
 });
 
@@ -1050,6 +1156,7 @@ test("only the listed operations are callable", async () => {
     "getTrash",
     "removeAdmin",
     "reorderInputs",
+    "replaceBunryuSecret",
     "restoreEvent",
     "restoreEventVersion",
   ]);
@@ -1180,9 +1287,7 @@ test("admins: the owners are fixed, the rest are managed by any admin", async ()
   // Not an owner: no technical status, no bunryu settings.
   assert.equal(asBoss.events[0].can.seeTechnicalStatus, false);
   assert.equal(
-    await refused(
-      ops.getBunryuSettings(store, { ...boss, secret: "s", ingestUrl: "u" }),
-    ),
+    await refused(ops.getBunryuSettings(store, { ...boss, ingestUrl: "u" })),
     "denied",
   );
 

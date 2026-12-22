@@ -20,6 +20,7 @@ import {
   stateAt,
   stepCount,
 } from "./history.ts";
+import { deriveSecrets, newSecret } from "./secrets.ts";
 import { buildStatusReport } from "./status.ts";
 import type { InstanceInfo, PipelineRow, StatusRow } from "./status.ts";
 import {
@@ -86,8 +87,15 @@ export interface Store {
   reorderInputs(event: string, ids: string[]): Promise<void>;
   deleteInput(id: string): Promise<void>;
   createKey(key: Omit<KeyRow, "id">): Promise<KeyRow>;
-  updateKey(id: string, key: Omit<KeyRow, "id" | "event">): Promise<void>;
-  deleteKey(id: string): Promise<void>;
+  // Both write only while the destination is still in the input the caller was allowed to
+  // change, and say whether they did: someone else may have moved or removed it since the
+  // caller's permission was checked.
+  updateKey(
+    id: string,
+    input: string,
+    key: Omit<KeyRow, "id" | "event">,
+  ): Promise<boolean>;
+  deleteKey(id: string, input: string): Promise<boolean>;
   // The history of changes. Nothing else in the store knows about it.
   recordChanges(changes: NewChange[], at: string): Promise<void>;
   // Newest first. `before` and `after` are exclusive change ids; no `limit` means every match.
@@ -102,6 +110,11 @@ export interface Store {
   purgeChanges(before: string): Promise<void>;
   // Turns an event into an earlier version and records that, in one transaction: all of it is
   // applied or none. Rows keep their ids. Throws when a step cannot be applied.
+  // The secret bunryu is set up with. The first call stores `candidate` and returns it; later
+  // calls return what is stored.
+  bunryuSecret(candidate: string): Promise<string>;
+  // Stores a new secret and forgets every bunryu server with its statuses, in one step.
+  replaceBunryuSecret(secret: string): Promise<void>;
   applyEventVersion(
     event: string,
     steps: VersionSteps,
@@ -117,9 +130,6 @@ export interface Context {
   isAppOwner: boolean;
   // Everyone named in KEY_VAULT_OWNER_EMAILS, lowercase, for listing them.
   ownerEmails?: string[];
-  hashSecret: string;
-  // KEY_VAULT_SECRET itself, which bunryu is given; hashSecret is derived from it.
-  secret?: string;
   ingestUrl?: string;
   nowMs: number;
 }
@@ -141,6 +151,11 @@ const denied = () =>
   new ApiError("denied", "You do not have permission to do that.");
 const notFound = (what: string) =>
   new ApiError("not_found", `${what} was not found.`);
+const changedMeanwhile = () =>
+  new ApiError(
+    "conflict",
+    "Someone else has just changed or removed this destination. Reload and try again.",
+  );
 
 function body(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -330,34 +345,60 @@ export async function getStatus(
   const { data, access } = await load(store, ctx);
   // Someone with no access to any event is told nothing, not even which bunryu servers report.
   if (!data.events.some((e) => access.canViewEvent(e.id))) {
-    return buildStatusReport([], [], [], ctx.hashSecret, ctx.nowMs);
+    return buildStatusReport([], [], [], "", ctx.nowMs);
   }
   const visible = data.keys.filter((k) => access.canViewKey(k.event, k.input));
   const usedInputs = new Set(visible.map((k) => k.input));
   const inputs = data.inputs.filter((i) => usedInputs.has(i.id));
-  const { rows, pipelines, instances } = await store.loadStatus();
+  const [{ rows, pipelines, instances }, hashSecret] = await Promise.all([
+    store.loadStatus(),
+    bunryuHashSecret(store),
+  ]);
   return buildStatusReport(
     visible,
     rows,
     instances,
-    ctx.hashSecret,
+    hashSecret,
     ctx.nowMs,
     pipelines,
     inputs,
   );
 }
 
-// What bunryu's `key_vault` setting needs. Owners only, not admins: it contains KEY_VAULT_SECRET.
-// bunryu derives the token and the hash secret from it, as secrets.ts does here.
-export async function getBunryuSettings(_store: Store, ctx: Context) {
+// The hash secret the status report matches bunryu's hashes with, derived from the stored secret.
+async function bunryuHashSecret(store: Store): Promise<string> {
+  const derived = await deriveSecrets(await store.bunryuSecret(newSecret()));
+  if (!derived)
+    throw new ApiError("unavailable", "The bunryu secret is not usable.");
+  return derived.hashSecret;
+}
+
+// What bunryu's `key_vault` setting needs. Owners only, not admins: it contains the secret.
+// bunryu derives the token and the hash secret from it, as secrets.ts does here. The secret is
+// made the first time it is asked for.
+export async function getBunryuSettings(
+  store: Store,
+  ctx: Context,
+): Promise<Operations["getBunryuSettings"]["output"]> {
   if (!ctx.isAppOwner) throw denied();
-  if (!ctx.secret || !ctx.ingestUrl) {
-    throw new ApiError(
-      "unavailable",
-      "KEY_VAULT_SECRET is not set on the server.",
-    );
-  }
-  return { url: ctx.ingestUrl, secret: ctx.secret };
+  if (!ctx.ingestUrl)
+    throw new ApiError("unavailable", "The ingest link is not known.");
+  return { url: ctx.ingestUrl, secret: await store.bunryuSecret(newSecret()) };
+}
+
+// Owners only. Replaces the secret, for when it may have leaked. Every bunryu server is
+// forgotten with its statuses, and reports again once it has the new secret; until then
+// destinations show "Not set up yet".
+export async function replaceBunryuSecret(
+  store: Store,
+  ctx: Context,
+): Promise<Operations["replaceBunryuSecret"]["output"]> {
+  if (!ctx.isAppOwner) throw denied();
+  if (!ctx.ingestUrl)
+    throw new ApiError("unavailable", "The ingest link is not known.");
+  const secret = newSecret();
+  await store.replaceBunryuSecret(secret);
+  return { url: ctx.ingestUrl, secret };
 }
 
 // ===== Events =====
@@ -886,7 +927,8 @@ export async function editKey(
 
   const { event: _event, ...fields } = key;
   const edit = lastEdit(ctx, "edited");
-  await store.updateKey(id, { ...fields, ...edit });
+  if (!(await store.updateKey(id, old.input, { ...fields, ...edit })))
+    throw changedMeanwhile();
   const saved = { ...key, ...edit, id };
   if (!sameFields(old, saved, KEY_FIELDS)) {
     await record(store, ctx, [
@@ -908,7 +950,7 @@ export async function deleteKey(
   if (!key) throw notFound("The destination");
   if (!access.canChangeKey(key.event, key.input)) throw denied();
 
-  await store.deleteKey(id);
+  if (!(await store.deleteKey(id, key.input))) throw changedMeanwhile();
   await record(store, ctx, [rowChange("key", key.event, { ...key }, null)]);
 }
 
@@ -1206,6 +1248,7 @@ export const operations: { [N in OperationName]: Operation<N> } = {
   getAllData,
   getStatus,
   getBunryuSettings,
+  replaceBunryuSecret,
   addEvent,
   editEvent,
   deleteEvent,

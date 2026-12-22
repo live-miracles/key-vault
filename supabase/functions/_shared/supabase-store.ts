@@ -244,6 +244,16 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       };
     },
 
+    async bunryuSecret(candidate) {
+      return check<string>(
+        await db.rpc("bunryu_secret", { p_candidate: candidate }),
+      );
+    },
+
+    async replaceBunryuSecret(secret) {
+      check(await db.rpc("replace_bunryu_secret", { p_secret: secret }));
+    },
+
     async createEvent(name) {
       const row = check(
         await db.from("events").insert({ name }).select("id, name").single(),
@@ -414,18 +424,29 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       );
       return { ...key, id: row.id };
     },
-    async updateKey(id, key) {
-      check(
+    // Matching the input too makes the write fail, rather than overwrite, when someone moved
+    // or removed the destination after the caller's permission was checked.
+    async updateKey(id, input, key) {
+      const rows = check(
         await db
           .from("keys")
           .update(keyColumns(key))
           .eq("id", id)
-          .select("id")
-          .single(),
+          .eq("input_id", input)
+          .select("id"),
       );
+      return rows.length > 0;
     },
-    async deleteKey(id) {
-      check(await db.from("keys").delete().eq("id", id).select("id").single());
+    async deleteKey(id, input) {
+      const rows = check(
+        await db
+          .from("keys")
+          .delete()
+          .eq("id", id)
+          .eq("input_id", input)
+          .select("id"),
+      );
+      return rows.length > 0;
     },
 
     async recordChanges(changes, at) {

@@ -1,6 +1,13 @@
+<img src="frontend/logo.png" alt="Key Vault logo" width="96" align="right">
+
 # Key Vault
 
 [![Build and deploy](https://github.com/live-miracles/key-vault/actions/workflows/deploy.yml/badge.svg)](https://github.com/live-miracles/key-vault/actions/workflows/deploy.yml)
+[![Node 26 or newer](https://img.shields.io/badge/node-%E2%89%A5%2026-5FA04E?logo=nodedotjs&logoColor=white)](docs/4-development.md)
+[![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)](https://vercel.com)
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
 **Add every stream destination for a live event, and see in plain words whether each one is working.**
 
@@ -103,10 +110,10 @@ their free plans.
   open the bunryu settings and read bunryu's technical report.
 
 Editor and viewer are given per event, in **Share**. Admin is not: admins are listed once for the whole app, in the
-**Admins** dialog (bottom right), where the owners are shown as fixed. Share lists them too, read only.
+**Admins** dialog (top bar), where the owners are shown as fixed. Share lists them too, read only.
 
 - Any admin can add and remove the other admins in that dialog, except themselves.
-- A deleted event is kept for 30 days, and an admin brings it back from **History** (bottom right, admins only).
+- A deleted event is kept for 30 days, and an admin brings it back from **History** (top bar, admins only).
 - **History** (admins only) keeps every change of the last 30 days: who, when, and the row before and after. An admin
   can open an event as it was right after any change, see every difference from now, and restore the whole event to
   it. A restore is itself recorded, so it can be undone. See [ADR 5](docs/adr/0005-history-is-a-change-log.md).

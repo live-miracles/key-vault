@@ -24,6 +24,8 @@ export interface MemoryState extends Data {
     pipelines: PipelineRow[];
     instances: InstanceInfo[];
   };
+  // The secret bunryu is set up with, or null until it is first asked for.
+  bunryuSecret: string | null;
 }
 
 export interface MemoryStore extends Store {
@@ -42,6 +44,7 @@ export function createMemoryStore(
     trash: [],
     changes: [],
     status: { rows: [], pipelines: [], instances: [] },
+    bunryuSecret: null,
     ...structuredClone(initial),
   };
   const nextId = () => crypto.randomUUID();
@@ -66,6 +69,14 @@ export function createMemoryStore(
     },
     async loadStatus() {
       return structuredClone(state.status);
+    },
+    async bunryuSecret(candidate) {
+      state.bunryuSecret ??= candidate;
+      return state.bunryuSecret;
+    },
+    async replaceBunryuSecret(secret) {
+      state.bunryuSecret = secret;
+      state.status = { rows: [], pipelines: [], instances: [] };
     },
     async createEvent(name) {
       const event = { id: nextId(), name };
@@ -167,11 +178,18 @@ export function createMemoryStore(
       state.keys.push(created);
       return structuredClone(created);
     },
-    async updateKey(id, key) {
-      Object.assign(find(state.keys, id), key);
+    async updateKey(id, input, key) {
+      const found = state.keys.find((k) => k.id === id && k.input === input);
+      if (!found) return false;
+      Object.assign(found, key);
+      return true;
     },
-    async deleteKey(id) {
-      state.keys = state.keys.filter((k) => k.id !== id);
+    async deleteKey(id, input) {
+      const found = state.keys.some((k) => k.id === id && k.input === input);
+      state.keys = state.keys.filter(
+        (k) => !(k.id === id && k.input === input),
+      );
+      return found;
     },
 
     async recordChanges(changes, at) {

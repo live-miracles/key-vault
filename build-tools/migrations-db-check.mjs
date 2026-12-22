@@ -528,32 +528,86 @@ try {
     "0",
   );
 
-  // At most 20 bunryu servers are kept: a new one is refused once 20 report, a known one never,
-  // and one silent for a month makes room.
+  // At most 20 bunryu servers are kept: once 20 report, a new one takes the place of the one
+  // silent the longest (and its statuses go with it), and a known one is never removed.
   for (let i = 2; i <= 20; i += 1) {
     psql(`select public.ingest_heartbeat('server ${i}', now(), '[]'::jsonb)`);
   }
   assert.equal(psql(`select count(*) from public.ingest_instances`), "20");
-  const refused = psql(
-    `select public.ingest_heartbeat('server 21', now(), '[]'::jsonb)`,
+  psql(beat([output("a", "running")]));
+  // Make 'server 2' the one silent the longest; it is the one a new server replaces.
+  psql(
+    `update public.ingest_instances set last_seen_at = now() - interval '2 days' where instance = 'server 2'`,
+  );
+  psql(`select public.ingest_heartbeat('server 21', now(), '[]'::jsonb)`);
+  assert.equal(psql(`select count(*) from public.ingest_instances`), "20");
+  assert.equal(
+    psql(
+      `select count(*) from public.ingest_instances where instance = 'server 2'`,
+    ),
+    "0",
+  );
+  assert.equal(
+    psql(
+      `select count(*) from public.ingest_instances where instance in ('prod', 'server 21')`,
+    ),
+    "2",
+  );
+  // A known server reporting again never makes room for itself, and its statuses are kept.
+  psql(beat([output("a", "running")]));
+  assert.equal(psql(`select count(*) from public.ingest_instances`), "20");
+  assert.equal(
+    psql(`select count(*) from public.stream_outputs where instance = 'prod'`),
+    "1",
+  );
+  // Each further new server replaces the one silent the longest, and the count stays at 20.
+  psql(
+    `update public.ingest_instances set last_seen_at = now() - interval '3 days' where instance = 'server 3'`,
+  );
+  psql(`select public.ingest_heartbeat('server 22', now(), '[]'::jsonb)`);
+  assert.equal(
+    psql(
+      `select count(*) from public.ingest_instances where instance = 'server 3'`,
+    ),
+    "0",
+  );
+  assert.equal(psql(`select count(*) from public.ingest_instances`), "20");
+  psql(`delete from public.ingest_instances where instance <> 'prod'`);
+
+  // ---- the bunryu secret ----
+  // Made once from the first candidate, then kept; at most one row; 64 hex characters only.
+  const first = "a".repeat(64);
+  assert.equal(psql(`select public.bunryu_secret('${first}')`), first);
+  assert.equal(psql(`select public.bunryu_secret('${"b".repeat(64)}')`), first);
+  assert.equal(psql(`select count(*) from public.bunryu_secret`), "1");
+  psql(
+    `insert into public.bunryu_secret (id, secret) values (false, '${"c".repeat(64)}')`,
     {
       fail: true,
     },
   );
-  assert.match(refused, /too many bunryu servers/);
-  psql(beat([output("a", "running")]));
-  psql(
-    `update public.ingest_instances set last_seen_at = now() - interval '31 days' where instance = 'server 2'`,
+  psql(`select public.replace_bunryu_secret('not-hex')`, { fail: true });
+  // Replacing it forgets every bunryu server, with its statuses, in the same step.
+  assert.notEqual(psql(`select count(*) from public.ingest_instances`), "0");
+  psql(`select public.replace_bunryu_secret('${"d".repeat(64)}')`);
+  assert.equal(psql(`select secret from public.bunryu_secret`), "d".repeat(64));
+  assert.equal(psql(`select count(*) from public.ingest_instances`), "0");
+  assert.equal(psql(`select count(*) from public.stream_outputs`), "0");
+  assert.equal(psql(`select count(*) from public.bunryu_secret`), "1");
+  // Not callable by anyone but the owner of the database (and the service role on Supabase).
+  assert.equal(
+    psql(
+      `select bool_or(has_function_privilege('public', p.oid, 'execute')) from pg_proc p
+             where p.proname in ('bunryu_secret', 'replace_bunryu_secret')`,
+    ),
+    "f",
   );
-  psql(`select public.ingest_heartbeat('server 21', now(), '[]'::jsonb)`);
-  assert.equal(psql(`select count(*) from public.ingest_instances`), "20");
-  psql(`delete from public.ingest_instances where instance <> 'prod'`);
 
   // ---- access ----
   assert.equal(
     psql(
       `select bool_and(relrowsecurity) from pg_class where relnamespace = 'public'::regnamespace
-             and relname in ('events','inputs','roles','keys','changes','ingest_instances','stream_outputs','stream_inputs')`,
+             and relname in ('events','inputs','roles','keys','changes','ingest_instances','stream_outputs','stream_inputs','bunryu_secret')`,
     ),
     "t",
   );

@@ -28,6 +28,7 @@ import type {
   SrtSettings,
 } from "../../supabase/functions/_shared/platforms.ts";
 import { actions, app } from "./app.ts";
+import { platformMarkHtml } from "./cards.ts";
 import { $, $$, showErrorAlert } from "./dom.ts";
 import { escapeHtml } from "./html.ts";
 import { addInputBtn, shownInput } from "./inputs.ts";
@@ -45,6 +46,12 @@ let keyFormBaseline: string | null = null;
 // ===== Setting the form up =====
 
 export function initKeyForm() {
+  // The platform buttons wear the same marks as the destination cards.
+  for (const tile of $$("#platform-picker .platform-tile")) {
+    const mark = platformMarkHtml(tile.dataset.server ?? "");
+    const badge = tile.querySelector(".platform-badge");
+    if (mark && badge) badge.innerHTML = mark;
+  }
   select("#key-server-input").innerHTML =
     '<option value="" disabled selected>Server URL</option>' +
     PLATFORM_IDS.map(

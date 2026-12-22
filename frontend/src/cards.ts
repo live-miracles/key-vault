@@ -40,7 +40,8 @@ export interface CardContext {
 const PLATFORM_LOGOS: Record<string, { name: string; svg: string }> = {
   yt: {
     name: "YouTube",
-    svg: '<path fill="currentColor" d="M9.5 8v8l7-4z" />',
+    // The play triangle, drawn about 35% larger than the other marks so it does not look lost.
+    svg: '<path fill="currentColor" d="M8.28 6.6v10.8l9.45-5.4z" />',
   },
   fb: {
     name: "Facebook",
@@ -52,10 +53,17 @@ const PLATFORM_LOGOS: Record<string, { name: string; svg: string }> = {
   },
 };
 
+// Just the mark, for a place that draws its own box (the form's platform buttons).
+export function platformMarkHtml(platform: string): string {
+  const logo = PLATFORM_LOGOS[platform];
+  if (!logo) return "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${logo.svg}</svg>`;
+}
+
 export function platformLogoHtml(platform: string): string {
   const logo = PLATFORM_LOGOS[platform];
   if (!logo) return "";
-  return `<span class="platform-logo platform-logo-${escapeHtml(platform)}" title="${escapeHtml(logo.name)}" role="img" aria-label="${escapeHtml(logo.name)}"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${logo.svg}</svg></span>`;
+  return `<span class="platform-logo platform-logo-${escapeHtml(platform)}" title="${escapeHtml(logo.name)}" role="img" aria-label="${escapeHtml(logo.name)}">${platformMarkHtml(platform)}</span>`;
 }
 
 // Who last added or edited a destination, and when. Nothing for one made before this was
@@ -263,8 +271,8 @@ export function renderCard(
   return `
                 <article class="dest-card ${tint}" data-key-id="${escapeHtml(key.id)}">
                     <div class="dest-card-head">
-                        ${platformLogoHtml(key.platform)}
                         ${keyStatusPillHtml(note, isPending)}
+                        ${platformLogoHtml(key.platform)}
                         <h4 class="dest-card-name" title="${escapeHtml(key.name)}">${escapeHtml(key.name || "(unnamed)")}</h4>
                         ${moreButton}
                     </div>

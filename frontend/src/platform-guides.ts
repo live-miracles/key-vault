@@ -114,7 +114,7 @@ export const PLATFORM_GUIDES: Record<string, PlatformGuide> = {
 // form hides the backup box (YouTube, Instagram) the note is all there is; for Facebook it
 // explains the box that is left.
 export const BACKUP_NOTES: Record<string, string> = {
-  yt: "YouTube’s backup uses the same stream key as your main stream. Only the server address is different, and we add it for you. Nothing to fill in here.",
+  yt: "YouTube’s backup uses the same stream key as your main stream, with a different server address that we add for you. There is nothing more to add for this destination.",
   fb: "Facebook’s backup uses the same server address as your main stream, but a different stream key. Paste the backup key from Facebook below.",
-  ig: "Instagram has no backup stream. Leave this empty: there is nothing to fill in.",
+  ig: "Instagram does not offer a backup stream, so there is nothing more to add for this destination.",
 };

@@ -22,12 +22,11 @@ export const STATUS_LABELS: Record<string, string> = {
   stopped: "Configured, not running",
 };
 
-// The tint of a card, by the status bunryu reports. Only bunryu's report colors a card.
+// The tint of a card, by the status bunryu reports. Only bunryu's report colors a card, and only
+// when something needs attention: a stream that is live or waiting keeps the plain card.
 const STATUS_TINT: Record<string, string> = {
-  running: "tint-running",
   warning: "tint-warning",
   error: "tint-error",
-  stopped: "tint-configured",
 };
 
 // The status bunryu has for a destination: null unless it runs there (a destination bunryu

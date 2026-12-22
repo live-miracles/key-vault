@@ -12,29 +12,29 @@ The visual language of Key Vault. It is adapted from the Linear analysis in
 
 ## Colors
 
-| Token                      | Value                 | Use                                    |
-| -------------------------- | --------------------- | -------------------------------------- |
-| `base-100`                 | `#010102`             | Canvas                                 |
-| `base-200`                 | `#0f1011`             | Surface: table, cards, menus, inputs   |
-| `surface-2` / `surface-3`  | `#141516` / `#1b1c1e` | Dialogs, tab bar / hover and selected  |
-| `base-300`                 | `#23252a`             | Hairline borders, inset panels         |
-| `hairline-strong`          | `#34343a`             | Control borders                        |
-| `base-content`             | `#f7f8f8`             | Text                                   |
-| `ink-muted` / `ink-subtle` | `#d0d6e0` / `#8a8f98` | Secondary text, column headers         |
-| `primary`                  | `#5e6ad2`             | Primary buttons, focus border          |
-| `accent`                   | `#828fff`             | Accent text and icons, configured tint |
+| Token                      | Value                 | Use                                   |
+| -------------------------- | --------------------- | ------------------------------------- |
+| `base-100`                 | `#010102`             | Canvas                                |
+| `base-200`                 | `#0f1011`             | Surface: table, cards, menus, inputs  |
+| `surface-2` / `surface-3`  | `#141516` / `#1b1c1e` | Dialogs, tab bar / hover and selected |
+| `base-300`                 | `#23252a`             | Hairline borders, inset panels        |
+| `hairline-strong`          | `#34343a`             | Control borders                       |
+| `base-content`             | `#f7f8f8`             | Text                                  |
+| `ink-muted` / `ink-subtle` | `#d0d6e0` / `#8a8f98` | Secondary text, column headers        |
+| `primary`                  | `#5e6ad2`             | Primary buttons, focus border         |
+| `accent`                   | `#828fff`             | Accent text and icons                 |
 
 Status (the color of a key row and card, from bunryu's heartbeat):
 
-| Status                           | Token               | Tint class        |
-| -------------------------------- | ------------------- | ----------------- |
-| Running                          | `success` `#4cb782` | `tint-running`    |
-| Warning                          | `warning` `#e5a23c` | `tint-warning`    |
-| Error, or stopped after failures | `error` `#f0616d`   | `tint-error`      |
-| Configured, not running          | `accent`            | `tint-configured` |
-| Not configured in bunryu         | none                | none              |
+| Status                           | Token               | Tint class     |
+| -------------------------------- | ------------------- | -------------- |
+| Running                          | `success` `#4cb782` | none           |
+| Warning                          | `warning` `#e5a23c` | `tint-warning` |
+| Error, or stopped after failures | `error` `#f0616d`   | `tint-error`   |
+| Configured, not running          | `accent`            | none           |
+| Not configured in bunryu         | none                | none           |
 
-Tints are **opaque** (mixed over `base-200`), so the waves can never show through a row. Only bunryu's report colors a row; there is no manual color.
+Only a warning or an error colors a card; a live or waiting one stays plain, and its status pill says the rest. Tints are **opaque** (mixed over `base-200`), so the waves can never show through a row. Only bunryu's report colors a row; there is no manual color.
 
 ## Light theme
 

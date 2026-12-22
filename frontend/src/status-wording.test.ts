@@ -77,12 +77,12 @@ test("a destination bunryu does not report on has no color", () => {
   assert.equal(reportedStatus(unset, "K1"), null);
 });
 
-test("each reported status gets its own color and an explanation", () => {
+test("only a warning or an error colors a card, and every status has an explanation", () => {
   const cases: [Status, string][] = [
-    ["running", "tint-running"],
+    ["running", ""],
     ["warning", "tint-warning"],
     ["error", "tint-error"],
-    ["stopped", "tint-configured"],
+    ["stopped", ""],
   ];
   for (const [state, tint] of cases) {
     const display = getKeyDisplay(key(), report({ K1: status(state) }));

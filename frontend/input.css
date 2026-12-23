@@ -52,10 +52,10 @@
     --backdrop: rgb(0 0 0 / 0.65);
     --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.55);
     /* How much status color is mixed into a card (soft: running, warning, configured;
-           strong: error) and into a count pill. Light mode is gentler, because its status
+           strong: error, kept calm: the red note on the card already says it) and into a count pill. Light mode is gentler, because its status
            colors are already darker and the text on them must stay readable. */
     --tint-soft: 12%;
-    --tint-strong: 22%;
+    --tint-strong: 14%;
     --pill-soft: 22%;
     --pill-strong: 26%;
   }
@@ -98,7 +98,7 @@
     --backdrop: rgb(16 18 26 / 0.4);
     --shadow-dialog: 0 24px 64px rgb(16 18 26 / 0.18);
     --tint-soft: 9%;
-    --tint-strong: 12%;
+    --tint-strong: 6%;
     --pill-soft: 16%;
     --pill-strong: 18%;
   }
@@ -1466,8 +1466,9 @@
 .dest-grid {
   display: grid;
   gap: 0.5rem;
-  /* 21rem is the least a card needs to show its links and all its buttons on one line. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  /* 17rem is the least a card needs to show the longest status label with Main and Backup on one
+     line; a narrower card wraps them instead of running out. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   align-items: start;
 }
 .dest-section + .dest-section {
@@ -1865,12 +1866,9 @@
 .dest-card-note-text {
   @apply min-w-0 flex-1;
 }
-/* The bottom row: Main and Backup as words with a copy button each, a Watch button, and the
-   card's buttons at the right end. It is one line whenever the card is wide enough (the grid
-   keeps cards at least 21rem); on a very narrow screen the buttons wrap under the links, to the
-   right, instead of running out of the card. */
+/* The row under the head: the status label, then Main and Backup as words with a status dot. */
 .dest-card-links {
-  @apply border-base-300/70 flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-1.5;
+  @apply flex flex-wrap items-center gap-x-3 gap-y-0.5;
 }
 .dest-link {
   @apply inline-flex items-center;
@@ -1892,7 +1890,7 @@
   @apply bg-base-300 my-1 h-px p-0;
 }
 .menu-note {
-  @apply text-ink-subtle max-w-60 px-3 py-1 text-xs;
+  @apply text-ink-subtle px-3 py-1 text-xs whitespace-nowrap;
 }
 
 /* The tip bubble, for hover, focus and touch alike (see tips.ts). */

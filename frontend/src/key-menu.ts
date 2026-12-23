@@ -4,7 +4,7 @@
 export interface KeyMenuItem {
   action: "copy-selected-key-item" | "edit-key-by-id" | "delete-key-by-id";
   // For a copy: what is copied (read by `copySelectedKeyItem`).
-  type?: "name" | "main" | "backup";
+  type?: "name" | "main-link" | "backup-link" | "main" | "backup";
   label: string;
   icon: "copy" | "pen" | "trash";
   danger: boolean;
@@ -26,7 +26,7 @@ export function keyMenu(key: {
   // A destination still being saved has nothing to copy or change yet.
   if (key.pending) return { copy: [], manage: [] };
   const copy: KeyMenuItem[] = [];
-  const add = (type: "name" | "main" | "backup", label: string) =>
+  const add = (type: NonNullable<KeyMenuItem["type"]>, label: string) =>
     copy.push({
       action: "copy-selected-key-item",
       type,
@@ -35,6 +35,9 @@ export function keyMenu(key: {
       danger: false,
     });
   if (key.name) add("name", "Copy name");
+  // The plain address, for pasting anywhere; then the {name, url} that bunryu takes.
+  if (key.main) add("main-link", "Copy Main link");
+  if (key.backup) add("backup-link", "Copy Backup link");
   if (key.main) add("main", "Copy Main for bunryu");
   if (key.backup) add("backup", "Copy Backup for bunryu");
   const manage: KeyMenuItem[] = key.canChange

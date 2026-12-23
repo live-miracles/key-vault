@@ -14,7 +14,7 @@ test("someone who may change a destination gets copy, edit and delete", () => {
   const { copy, manage } = keyMenu(key);
   assert.deepEqual(
     copy.map((item) => item.type),
-    ["name", "main", "backup"],
+    ["name", "main-link", "backup-link", "main", "backup"],
   );
   assert.deepEqual(
     manage.map((item) => item.action),
@@ -28,7 +28,7 @@ test("someone who may change a destination gets copy, edit and delete", () => {
 
 test("someone who may not change a destination can only copy", () => {
   const { copy, manage } = keyMenu({ ...key, canChange: false });
-  assert.equal(copy.length, 3);
+  assert.equal(copy.length, 5);
   assert.deepEqual(manage, []);
 });
 
@@ -36,7 +36,7 @@ test("a link that is not there is not offered", () => {
   const { copy } = keyMenu({ ...key, backup: "" });
   assert.deepEqual(
     copy.map((item) => item.type),
-    ["name", "main"],
+    ["name", "main-link", "main"],
   );
 });
 

@@ -81,19 +81,18 @@ function renderClashWarning(clash: LinkClash): string {
   return `<p class="dest-card-warning" role="alert">${iconSvg("warning", "h-3.5 w-3.5 shrink-0")}<span>${escapeHtml(clash.text)} Each destination needs its own link.</span></p>`;
 }
 
-// "Main" or "Backup" as plain words with a copy button right after. The address itself is
-// not shown: its tip shows it. A link used by another destination too is red.
+// "Main" or "Backup" as a plain word with a status dot before it. The address itself is not
+// shown: its tip shows it, and the card's menu copies it. A link used by another destination
+// too is red.
 function renderLinkChip({
   label,
   value,
   duplicate = false,
-  disabled = false,
   dot = null,
 }: {
   label: string;
   value: string;
   duplicate?: boolean;
-  disabled?: boolean;
   dot?: SideDot | null;
 }): string {
   if (!value) return "";
@@ -109,10 +108,7 @@ ${dot.from}`
   const title = duplicate
     ? `${value}\nAlso used by another destination`
     : value;
-  const copy = disabled
-    ? ""
-    : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="Copy the ${escapeHtml(label.toLowerCase())} link" aria-label="Copy the ${escapeHtml(label.toLowerCase())} link" data-action="copy-text" data-copy-value="${escapeHtml(value)}">${iconSvg("copy")}</button>`;
-  return `<span class="dest-link">${dotHtml}<span class="dest-link-name ${duplicate ? "text-error" : ""}" title="${escapeHtml(title)}">${escapeHtml(label)}</span>${copy}</span>`;
+  return `<span class="dest-link">${dotHtml}<span class="dest-link-name ${duplicate ? "text-error" : ""}" title="${escapeHtml(title)}">${escapeHtml(label)}</span></span>`;
 }
 
 // The card's name. With a watch link (the viewers' web page for the stream) the name is that
@@ -125,9 +121,9 @@ function renderCardName(key: KeyItem, watchUrl: string): string {
   return `<h4 class="dest-card-name"><a href="${escapeHtml(watchUrl)}" class="dest-card-name-link" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(`${key.name || "(unnamed)"}, watch link, opens in a new tab`)}"><span class="truncate">${name}</span>${iconSvg("external", "h-3 w-3 shrink-0")}</a></h4>`;
 }
 
-// The coloured label that starts a card: Live, Unstable, Problem, Not set up yet...
+// The coloured label at the start of a card's second row: Live, Unstable, Problem, Not set up yet...
 // A calm label explains itself in a tip, the same for everyone, and a small "i" says so. Trouble
-// is already written under the name, so its label has no tip and no "i".
+// is already written under the label, so its label has no tip and no "i".
 export function keyStatusPillHtml(
   note: KeyNote | null,
   isPending = false,
@@ -144,7 +140,7 @@ export function keyStatusPillHtml(
   return `<span class="status-pill status-${note.state}${hover ? " status-pill-has-hint" : ""}"${title}>${escapeHtml(note.label)}${hint}</span>`;
 }
 
-// What the status means and what to try, in a sentence under the name. Trouble reads as
+// What the status means and what to try, in a sentence under the status label. Trouble reads as
 // trouble: red with a cross for an error, amber with a triangle for a warning.
 export function keyNoteTextHtml(note: KeyNote | null): string {
   if (!note || !isTroubleNote(note) || !note.text) return "";
@@ -214,8 +210,8 @@ export function bannerFor(ctx: CardContext, inputId: string) {
 
 // ===== A card =====
 
-// A card: the platform, the status, the name and its "more" button on top, then what the status
-// means, then one row with the links.
+// A card: the platform, the name and its "more" button on top, then one row with the status label
+// and the links' status dots, then what the status means, and the remarks.
 export function renderCard(
   key: KeyItem,
   eventKeys: KeyItem[],
@@ -234,24 +230,25 @@ export function renderCard(
     : describeLinkClashes(key, eventKeys, (id) => inputName(data, id));
   const clashing = (label: "Main" | "Backup") =>
     clashes.some((clash) => clash.labels.includes(label));
-  // One line of links: "Main" and "Backup" are just words (hover for the address), each with
-  // its copy button; the watch link is the card's name, up in the head.
+  // "Main" and "Backup" as words with their status dots (hover for the address), after the
+  // status label; the watch link is the card's name, up in the head.
   const linksHtml = [
     renderLinkChip({
       label: "Main",
       value: mainUrl(key),
       duplicate: clashing("Main"),
-      disabled: isPending,
       dot: isPending ? null : describeSide(key, "main", report, nowMs),
     }),
     renderLinkChip({
       label: "Backup",
       value: backupUrl(key),
       duplicate: clashing("Backup"),
-      disabled: isPending,
       dot: isPending ? null : describeSide(key, "backup", report, nowMs),
     }),
   ].join("");
+  const remarksHtml = key.remarks
+    ? `<p class="dest-card-remarks" title="${escapeHtml(key.remarks)}">${escapeHtml(key.remarks)}</p>`
+    : "";
   // The "more" button opens the menu that copies, edits and deletes. A card still being saved
   // has a spinner in its place.
   const moreButton = isPending
@@ -260,17 +257,17 @@ export function renderCard(
   return `
                 <article class="dest-card ${tint}" data-key-id="${escapeHtml(key.id)}">
                     <div class="dest-card-head">
-                        ${keyStatusPillHtml(note, isPending)}
                         ${platformLogoHtml(key.platform)}
                         ${renderCardName(key, safeUrl(key.link))}
                         ${moreButton}
                     </div>
-                    ${keyNoteTextHtml(note)}
-                    ${clashes.map(renderClashWarning).join("")}
                     <div class="dest-card-links">
+                        ${keyStatusPillHtml(note, isPending)}
                         ${linksHtml}
                     </div>
-                    ${key.remarks ? `<p class="dest-card-remarks" title="${escapeHtml(key.remarks)}">${escapeHtml(key.remarks)}</p>` : ""}
+                    ${keyNoteTextHtml(note)}
+                    ${clashes.map(renderClashWarning).join("")}
+                    ${remarksHtml}
                 </article>`;
 }
 

@@ -220,7 +220,8 @@ export async function deleteKeyById(keyId: string | undefined) {
 
 // ===== A destination's menu: copy, edit, delete =====
 // Opened by the card's "more" button, and as a shortcut by double-clicking or holding the card.
-// It copies the name, or one link as the {name, url} JSON that bunryu takes when pasted.
+// It copies the name, a link as it is, or a link as the {name, url} JSON that bunryu takes when
+// pasted; and it edits and deletes the destination.
 
 const KEY_MENU = "key";
 const COPY_ALL_MENU = "copy-all";
@@ -286,6 +287,8 @@ export async function copySelectedKeyItem(type: string | undefined) {
   const key = app.data.keys.find((k) => k.id === menuKeyId);
   if (!key) return;
   if (type === "name") return copyTextValue(key.name);
+  if (type === "main-link") return copyTextValue(mainUrl(key));
+  if (type === "backup-link") return copyTextValue(backupUrl(key));
   const url = type === "backup" ? backupUrl(key) : mainUrl(key);
   if (!url) return;
   await copyTextValue(JSON.stringify({ name: key.name, url }));

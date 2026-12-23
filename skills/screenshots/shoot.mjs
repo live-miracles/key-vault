@@ -2,10 +2,12 @@
 // Starts `npm run dev` on its own port, waits for the page, shoots, and stops the server.
 // See SKILL.md for how to run it.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+
+const onWindows = process.platform === "win32";
 
 const args = parseArgs(process.argv.slice(2));
 const out = args.out;
@@ -113,20 +115,53 @@ function findChrome() {
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    ...windowsBrowsers(),
   ];
   // undefined lets Playwright use its own downloaded Chromium, if there is one.
   return known.find((p) => existsSync(p));
 }
 
-// The demo dev server, in its own process group so the whole tree stops together.
+// The folder that holds package.json, searching upward from this file, so the script works
+// whether it is run from skills/ or through a symlink.
+function findRepoRoot() {
+  let dir = import.meta.dirname;
+  while (!existsSync(path.join(dir, "package.json"))) {
+    const parent = path.dirname(dir);
+    if (parent === dir) fail("Could not find the repo's package.json.");
+    dir = parent;
+  }
+  return dir;
+}
+
+// Chrome, then Edge (also Chromium, which Playwright drives), where Windows keeps them.
+function windowsBrowsers() {
+  if (process.platform !== "win32") return [];
+  const roots = [
+    process.env.PROGRAMFILES,
+    process.env["PROGRAMFILES(X86)"],
+    process.env.LOCALAPPDATA,
+  ].filter(Boolean);
+  const relative = [
+    "Google/Chrome/Application/chrome.exe",
+    "Microsoft/Edge/Application/msedge.exe",
+  ];
+  return roots.flatMap((root) => relative.map((r) => path.join(root, r)));
+}
+
+// The demo dev server. On macOS and Linux it gets its own process group, so the whole tree stops
+// together; on Windows `npm` is a .cmd file, which needs a shell to start, and the tree is
+// stopped with taskkill.
 async function startDemo(demoPort) {
-  const repo = path.resolve(import.meta.dirname, "..", "..", "..");
-  const child = spawn("npm", ["run", "dev"], {
+  const repo = findRepoRoot();
+  const child = spawn(onWindows ? "npm.cmd" : "npm", ["run", "dev"], {
     cwd: repo,
     env: { ...process.env, PORT: String(demoPort) },
-    detached: true,
+    detached: !onWindows,
+    shell: onWindows,
+    windowsHide: true,
     stdio: "ignore",
   });
+  child.on("error", () => {});
   const deadline = Date.now() + 45000;
   while (Date.now() < deadline) {
     try {
@@ -143,7 +178,12 @@ async function startDemo(demoPort) {
 
 function stopServer(child) {
   try {
-    process.kill(-child.pid);
+    if (onWindows)
+      spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], {
+        stdio: "ignore",
+        windowsHide: true,
+      });
+    else process.kill(-child.pid);
   } catch {
     // Already gone.
   }

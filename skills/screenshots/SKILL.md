@@ -16,7 +16,7 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
    PLAYWRIGHT_CORE_DIR=<scratchpad>/pw node skills/screenshots/shoot.mjs --out <scratchpad>/shots --name dashboard
    ```
 
-   It prints the path of each PNG. Done when both themes are written.
+   It prints the path of each PNG. Done when both themes are written. In PowerShell set the variable first (`$env:PLAYWRIGHT_CORE_DIR = "<scratchpad>\pw"`) and run the same `node` line.
 
 3. **Look.** Read each PNG yourself and check that the change you want to show is visible and nothing is cut off. A change that is not visible gets a closer crop (see Options), not a longer description.
 4. **Report** the full absolute paths. The scratchpad is cleared by a reboot, so say so and offer a durable copy.
@@ -42,5 +42,13 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 ## Gotchas
 
 - **The status dots take a moment.** The demo reports its statuses after loading, so wait for `.dest-link .input-dot` when the shot is about the dots (`--wait ".dest-link .input-dot"`).
+- **Windows works.** The script finds Chrome or Edge in Program Files, starts `npm.cmd` through a shell and stops the server with `taskkill`. It looks upward for `package.json`, so it runs from anywhere in the repo.
 - **Headless Chrome's own `--screenshot` flag hangs** on the demo, because the dev page holds a live-reload connection open. Use `shoot.mjs`.
-- **The images in `docs/images` are `.webp`.** `shoot.mjs` writes PNG. Convert with `cwebp` or `sharp` when refreshing those, and keep their file names so the README and docs links stay valid.
+- **The images in `docs/images` are `.webp`.** `shoot.mjs` writes PNG. Convert with `cwebp` or `sharp` when refreshing those, and keep their file names so the README and docs links stay valid. Where neither is installed (usually Windows), Chrome can do it: load the PNG into an `<img>`, draw it on a `<canvas>` and save `canvas.toDataURL("image/webp", 0.85)`.
+
+## Refreshing `docs/images`
+
+Both are dark, 1200 × 649 (`--width 1200 --height 649 --themes dark`), and are used by the README and `docs/1-user-guide.md`.
+
+- `dashboard.webp`: the page as it opens, with `--wait ".dest-link .input-dot"` so the dots are there.
+- `add-destination.webp`: the same, plus `--click '[data-action="add-key"]' --click '[data-action="pick-platform"][data-server="yt"]' --click '.key-guide-box summary'`, which opens the form, picks YouTube and opens its guide.

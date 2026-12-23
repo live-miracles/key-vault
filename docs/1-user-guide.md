@@ -10,7 +10,7 @@ For the media team: how to add a stream destination and tell whether it is worki
 - **Inputs** (on the left) are the feeds of that event, such as English or Hindi. Click one to see only its destinations, or click **All**. A dot beside each says whether its signal is arriving.
 - **Destinations** are the cards: every place an input goes live, such as a YouTube channel, a Facebook page or a TV channel. On each card, a dot before **Main** and before **Backup** says whether that stream is on: green is live, yellow is unstable, red is a problem, and grey is off or not started yet. Hover a dot for the words. A destination with no backup has no backup dot, and while bunryu is not reporting there are no dots.
 - **Search** at the top finds a destination by name, input, platform or note. Paste a stream key into it to find who is using that key.
-- **Copy all** beside the search box is a menu, not a button that copies: point at it (or tap it) and choose **Main** or **Backup**. It copies every destination in the list so the streaming team can paste them into bunryu in one go, the way bunryu copies all the outputs of a pipeline. It copies what you see: the chosen input, every input under **All**, or the search results. A destination with no backup is left out of the Backup copy. In bunryu, open the pipeline and click **Paste** above its outputs. To copy one destination, use the three dots on its card.
+- **Copy all** beside the search box is a menu, not a button that copies: point at it (or tap it) and choose **Main** or **Backup**. It copies every destination in the list so the streaming team can paste them into bunryu in one go, the way bunryu copies all the outputs of a pipeline. It copies what you see: the chosen input, every input under **All**, or the search results. A destination with no backup is left out of the Backup copy. In bunryu, open the pipeline and click **Paste** above its outputs. To copy one destination, use the three dots on its card: they copy its name or either link, as it is or ready for bunryu, and they also edit or delete it.
 - **Dark or light.** Key Vault opens dark. The sun or moon button in the bar at the top switches to light (handy in a bright room) and back. It remembers your choice on that device.
 
 ## Add a destination
@@ -28,7 +28,7 @@ Saving stores the destination for the streaming team, who set it up on their ser
 
 ## Change or replace a link
 
-During an event a channel often sends a new link. Open the card, click the pencil, paste the new key and save. Then watch the card:
+During an event a channel often sends a new link. Open the three dots on the card, choose **Edit**, paste the new key and save. Then watch the card:
 
 - **Not set up yet**, or the old status, means the streaming server does not have the new link yet. Tell the streaming team that the link has changed.
 - Once the streaming team has put the new link on the server, the card shows its real state within a minute or two. That is how you know the update arrived.
@@ -61,8 +61,6 @@ A red card says in plain words what is probably wrong. The usual ones:
 - **The platform did not accept the stream key.** The key is wrong or has expired. Get a fresh one from the platform and edit the card.
 - **Could not reach the platform.** Check the address and key you entered, and that the stream is started on the platform.
 - **The SRT link was rejected.** Check the link, with its passphrase and stream id, with whoever gave it to you.
-
-Beside a red card there is a small copy button. It copies the technical details so you can paste them to the streaming team, who read them. You never need to read them yourself.
 
 ## Who can do what
 

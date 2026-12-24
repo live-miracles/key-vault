@@ -1013,7 +1013,7 @@ test("getStatus covers only the destinations the user may see", async () => {
   assert.equal(must(asViewer.keys[K2]).state, "error");
   assert.equal(must(asViewer.keys[K2]).side, "main");
   assert.equal(must(asViewer.keys[K2]).inputMismatch, false);
-  // Only the inputs of destinations the user may see, matched to the pipeline by name.
+  // Only the inputs the user may see, matched to the pipeline by name.
   assert.deepEqual(Object.keys(asViewer.inputs), [HINDI]);
   assert.equal(must(asViewer.inputs[HINDI]).status, "error");
   assert.equal(asViewer.online, true);
@@ -1029,6 +1029,76 @@ test("getStatus covers only the destinations the user may see", async () => {
   assert.deepEqual(asStranger.keys, {});
   assert.deepEqual(asStranger.instances, []);
   assert.equal(asStranger.online, false);
+});
+
+test("the event's pipeline counts only for an event's sole input", async () => {
+  const store = seed();
+  const output = async (streamKey: string, pipeline: string) => ({
+    instance: "prod",
+    hash: await hashUrl(HASH_SECRET, streamUrl("yt", streamKey)),
+    pipeline,
+    output: "YouTube",
+    status: "running" as const,
+    message: "",
+    failures: 0,
+    stoppedAfterFailures: false,
+    sinceMs: 1,
+  });
+  const input = (pipeline: string) => ({
+    instance: "prod",
+    pipeline,
+    status: "running" as const,
+    message: "",
+    sinceMs: 1,
+  });
+  store.state.status = {
+    rows: [
+      await output("abcd-22", "Event one"),
+      await output("abcd-23", "Event two"),
+    ],
+    pipelines: [input("Event one"), input("Event two")],
+    instances: [
+      { instance: "prod", lastSeenAt: new Date(NOW - 1000).toISOString() },
+    ],
+  };
+
+  const asAdmin = await ops.getStatus(store, admin);
+  // Sees one of event one's two inputs, which does not make it the only one.
+  const asViewer = await ops.getStatus(store, viewer);
+
+  // Event two has one input: its signal and its destination both go by the event's name.
+  assert.equal(must(asAdmin.inputs[ENGLISH2]).status, "running");
+  assert.equal(must(asAdmin.keys[K3]).inputMismatch, false);
+  // Event one has two, so its name is neither one's pipeline.
+  assert.equal(asViewer.inputs[HINDI], null);
+  assert.equal(must(asViewer.keys[K2]).inputMismatch, true);
+});
+
+test("an input with no destinations shows its signal to those who may see it", async () => {
+  const store = seed();
+  store.state.keys = store.state.keys.filter((k) => k.input !== HINDI);
+  store.state.status = {
+    rows: [],
+    pipelines: [
+      {
+        instance: "prod",
+        pipeline: "Hindi",
+        status: "running",
+        message: "",
+        sinceMs: 1,
+      },
+    ],
+    instances: [
+      { instance: "prod", lastSeenAt: new Date(NOW - 1000).toISOString() },
+    ],
+  };
+
+  const asViewer = await ops.getStatus(store, viewer);
+  const asEditor = await ops.getStatus(store, editor);
+
+  assert.equal(must(asViewer.inputs[HINDI]).status, "running");
+  // The editor is limited to English.
+  assert.deepEqual(Object.keys(asEditor.inputs), [ENGLISH]);
 });
 
 test("YouTube's backup is looked for in bunryu too", async () => {

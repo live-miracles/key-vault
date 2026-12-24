@@ -336,8 +336,7 @@ export async function getAllData(store: Store, ctx: Context): Promise<AppData> {
   };
 }
 
-// The status of each destination the user may see, and of the inputs those destinations use,
-// from bunryu's last heartbeats.
+// The status of each destination and input the user may see, from bunryu's last heartbeats.
 export async function getStatus(
   store: Store,
   ctx: Context,
@@ -348,8 +347,16 @@ export async function getStatus(
     return buildStatusReport([], [], [], "", ctx.nowMs);
   }
   const visible = data.keys.filter((k) => access.canViewKey(k.event, k.input));
-  const usedInputs = new Set(visible.map((k) => k.input));
-  const inputs = data.inputs.filter((i) => usedInputs.has(i.id));
+  const eventNames = new Map(data.events.map((e) => [e.id, e.name]));
+  // Counted over all of an event's inputs, not only the ones this user may see.
+  const isOnlyInput = (input: { id: string; event: string }) =>
+    !data.inputs.some((o) => o.event === input.event && o.id !== input.id);
+  const inputs = data.inputs
+    .filter((i) => access.canViewKey(i.event, i.id))
+    .map((i) => ({
+      ...i,
+      eventName: isOnlyInput(i) ? eventNames.get(i.event) : undefined,
+    }));
   const [{ rows, pipelines, instances }, hashSecret] = await Promise.all([
     store.loadStatus(),
     bunryuHashSecret(store),

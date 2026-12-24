@@ -614,6 +614,61 @@ test("an output running in another pipeline than its input is marked", async () 
   assert.equal(must(noInputs.keys.K1).inputMismatch, false);
 });
 
+test("an output in a pipeline named after the event is not marked", async () => {
+  const hash = await hashUrl(SECRET, streamUrl("yt", "abcd-1234"));
+  const report = await buildStatusReport(
+    [dest("K1", { input: "L1" })],
+    [row("running", { hash, pipeline: " winter  RETREAT" })],
+    [{ instance: "prod", lastSeenAt: new Date(NOW - 1000).toISOString() }],
+    SECRET,
+    NOW,
+    [],
+    [{ id: "L1", name: "Hindi", eventName: "Winter Retreat" }],
+  );
+  assert.equal(must(report.keys.K1).inputMismatch, false);
+});
+
+// An event with one input often has its bunryu pipeline named after the event itself.
+for (const [shows, eventName, pipelines, expected] of [
+  [
+    "an event's only input takes its signal from the pipeline named after the event",
+    "Winter Retreat",
+    [inputRow("winter retreat", "warning")],
+    "warning",
+  ],
+  [
+    "the event's pipeline counts before one named after its only input",
+    "Winter Retreat",
+    [inputRow("English", "error"), inputRow("Winter Retreat", "running")],
+    "running",
+  ],
+  [
+    "an event's only input still takes its signal from a pipeline of its own name",
+    "Winter Retreat",
+    [inputRow("English", "running")],
+    "running",
+  ],
+  [
+    "one of several inputs takes no signal from the event's pipeline",
+    undefined,
+    [inputRow("Winter Retreat", "running")],
+    null,
+  ],
+] as const) {
+  test(shows, async () => {
+    const report = await buildStatusReport(
+      [],
+      [],
+      [{ instance: "prod", lastSeenAt: new Date(NOW - 1000).toISOString() }],
+      SECRET,
+      NOW,
+      [...pipelines],
+      [{ id: "L1", name: "English", eventName }],
+    );
+    assert.equal(report.inputs.L1?.status ?? null, expected);
+  });
+}
+
 test("inputs of a bunryu that went quiet are ignored", async () => {
   const report = await buildStatusReport(
     [],

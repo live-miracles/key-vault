@@ -29,7 +29,7 @@ export interface HeartbeatOutput {
 }
 
 // The state of one input: the signal arriving in one of bunryu's pipelines. It is matched
-// to a Key Vault input by the pipeline's name.
+// to a Key Vault input by the pipeline's name (see pipelineNames).
 export interface HeartbeatInput {
   pipeline: string;
   status: Status;
@@ -202,8 +202,8 @@ export interface KeyStatus {
   sinceMs: number;
   pipeline: string;
   output: string;
-  // bunryu runs this output in a pipeline whose name differs from the destination's
-  // input: the link was probably put in the wrong place.
+  // bunryu runs this output in a pipeline that is not the destination's input's (see
+  // pipelineNames): the link was probably put in the wrong place.
   inputMismatch: boolean;
 }
 
@@ -241,6 +241,23 @@ export function normalizeInputName(name: string): string {
     .toLowerCase();
 }
 
+// An input as the status report needs it.
+export interface ReportedInput {
+  id: string;
+  name: string;
+  // Given only for an event's only input: its pipeline may carry the event's name instead.
+  eventName?: string;
+}
+
+// The pipeline names that are an input's own, the one that counts first leading: the event's
+// name before the input's, since a pipeline named "English" could belong to another event.
+// Both the input's signal and the check of where a destination runs go by these.
+function pipelineNames(input: ReportedInput): string[] {
+  return [input.eventName ?? "", input.name]
+    .map(normalizeInputName)
+    .filter(Boolean);
+}
+
 export interface InstanceInfo {
   instance: string;
   lastSeenAt: string;
@@ -258,7 +275,7 @@ export interface StatusReport {
   instances: { instance: string; lastSeenAt: string; online: boolean }[];
   // By destination id. null: the destination has no link to look for.
   keys: Record<string, KeyStatus | null>;
-  // By input id. null: bunryu has no pipeline of that name.
+  // By input id. null: bunryu has no pipeline for it.
   inputs: Record<string, InputStatus | null>;
 }
 
@@ -269,7 +286,7 @@ export async function buildStatusReport(
   hashSecret: string,
   nowMs: number,
   pipelines: PipelineRow[] = [],
-  inputs: { id: string; name: string }[] = [],
+  inputs: ReportedInput[] = [],
 ): Promise<StatusReport> {
   const fresh = new Set(
     instances
@@ -306,9 +323,15 @@ export async function buildStatusReport(
     if (list) list.push(row);
     else byPipeline.set(name, [row]);
   }
-  const inputName = new Map(
-    inputs.map((i) => [i.id, normalizeInputName(i.name)]),
-  );
+  const inputById = new Map(inputs.map((i) => [i.id, i]));
+  // Whether a destination of this input belongs in this pipeline. Nothing is held against
+  // a pipeline or an input that has no name.
+  const misplaced = (pipeline: string, inputId: string): boolean => {
+    const input = inputById.get(inputId);
+    const actual = normalizeInputName(pipeline);
+    if (!input || !actual) return false;
+    return !pipelineNames(input).includes(actual);
+  };
 
   // The worst output bunryu runs for one address, or null when it runs none.
   const statusOf = async (
@@ -318,7 +341,6 @@ export async function buildStatusReport(
     if (!url) return null;
     const worst = worstOf(byHash.get(await hashUrl(hashSecret, url)) ?? []);
     if (!worst) return null;
-    const expected = input === undefined ? undefined : inputName.get(input);
     return {
       instance: worst.instance,
       state: worst.status,
@@ -330,9 +352,7 @@ export async function buildStatusReport(
       sinceMs: worst.sinceMs,
       pipeline: worst.pipeline,
       output: worst.output,
-      inputMismatch:
-        Boolean(expected && worst.pipeline) &&
-        normalizeInputName(worst.pipeline) !== expected,
+      inputMismatch: input !== undefined && misplaced(worst.pipeline, input),
     };
   };
 
@@ -389,7 +409,10 @@ export async function buildStatusReport(
 
   const inputStatus: StatusReport["inputs"] = {};
   for (const input of inputs) {
-    const worst = worstOf(byPipeline.get(normalizeInputName(input.name)) ?? []);
+    const reported = pipelineNames(input)
+      .map((name) => byPipeline.get(name))
+      .find(Boolean);
+    const worst = worstOf(reported ?? []);
     inputStatus[input.id] = worst
       ? {
           status: worst.status,

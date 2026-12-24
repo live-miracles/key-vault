@@ -19,7 +19,7 @@ Click **Add destination**. A short form walks you through four steps.
 
 ![The Add a destination form: pick a platform, then follow the steps for finding its stream key.](images/add-destination.webp)
 
-1. **Name this stream.** Choose the input it belongs to and give it a name you will recognise, such as "YouTube Hindi". At the very end of the form, add the watch link and any notes (both optional), such as "new link sent by the channel today".
+1. **Name this stream.** Choose the input it belongs to and give it a channel name you will recognise, such as "Sunrise TV". At the very end of the form, add the watch link and any notes (both optional), such as "new link sent by the channel today".
 2. **Where are you streaming to?** Pick YouTube, Facebook, Instagram or VdoCipher. Use **Something else** for a channel that gave you an `rtmp://` address, and **SRT link** for a link that starts with `srt://`.
 3. **Get your stream key.** Click **Where do I find this?** for a short guide to that platform, copy the key from the platform and click **Paste**. If you paste a whole address by mistake, Key Vault cuts it down to the key for you. If the key looks wrong, the form says what to fix before you can save.
 4. **Backup** (optional). Facebook asks for a second key. YouTube sets its backup up by itself and Instagram has none, so those boxes stay out of your way.

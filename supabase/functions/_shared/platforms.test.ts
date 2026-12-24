@@ -303,7 +303,7 @@ test("names use letters, numbers, spaces, - and _", () => {
   assert.equal(p.destinationNameProblem("YouTube English_1-b"), null);
   assert.match(
     must(p.destinationNameProblem("")),
-    /Give this destination a name/,
+    /Give this destination a channel name/,
   );
   assert.match(must(p.destinationNameProblem("a/b")), /letters, numbers/);
 });

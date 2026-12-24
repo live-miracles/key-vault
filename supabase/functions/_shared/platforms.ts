@@ -427,7 +427,7 @@ const NAME_PATTERN = /^[a-zA-Z0-9_\- ]*$/;
 
 export function destinationNameProblem(name: string): string | null {
   if (!name.trim()) {
-    return 'Give this destination a name your team will recognise, for example "YouTube English".';
+    return 'Give this destination a channel name your team will recognise, for example "Sunrise TV".';
   }
   if (!NAME_PATTERN.test(name))
     return "Please use only letters, numbers, spaces, - and _ in the name.";

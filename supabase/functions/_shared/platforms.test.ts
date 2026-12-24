@@ -133,6 +133,23 @@ test("splits and joins a custom rtmp address at the last slash", () => {
   assert.equal(p.joinRtmpAddress("rtmp://x.test/live/", ""), "");
 });
 
+test("an SRT password is written into the address the way bunryu writes it", () => {
+  const settings = {
+    ...p.DEFAULT_SRT_SETTINGS,
+    host: "h.test",
+    port: 9000,
+    passphrase: "it's (my) key!~ &+=",
+    pbKeyLen: 32 as const,
+    streamId: "live/a",
+  };
+  const url = p.buildSrtUrl(settings);
+  assert.equal(
+    url,
+    "srt://h.test:9000?mode=caller&latency=240000&passphrase=it's%20(my)%20key!~%20%26%2B%3D&pbkeylen=32&streamid=live%2Fa",
+  );
+  assert.equal(p.parseSrtUrl(url).passphrase, "it's (my) key!~ &+=");
+});
+
 test("parses and builds SRT links with defaults and encryption settings", () => {
   assert.deepEqual(p.parseSrtUrl("rtmp://nope"), p.DEFAULT_SRT_SETTINGS);
   const settings = p.parseSrtUrl(

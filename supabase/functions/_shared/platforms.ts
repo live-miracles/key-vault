@@ -288,16 +288,24 @@ export function parseSrtUrl(url: unknown): SrtSettings {
   }
 }
 
+// The password is encoded as bunryu's output form encodes it (%20 for a space, not "+").
+// bunryu rebuilds the address when an output is saved there, and a different spelling would
+// no longer match the destination's status.
 export function buildSrtUrl(settings: SrtSettings): string {
-  const params = new URLSearchParams();
-  params.set("mode", settings.mode);
-  params.set("latency", String(Number(settings.latencyMs) * 1000));
+  const params = [
+    `mode=${settings.mode}`,
+    `latency=${Number(settings.latencyMs) * 1000}`,
+  ];
   if (settings.passphrase) {
-    params.set("passphrase", settings.passphrase);
-    params.set("pbkeylen", String(settings.pbKeyLen || 32));
+    params.push(`passphrase=${encodeURIComponent(settings.passphrase)}`);
+    params.push(`pbkeylen=${settings.pbKeyLen || 32}`);
   }
-  if (settings.streamId) params.set("streamid", settings.streamId);
-  return `srt://${settings.host}:${settings.port}?${params.toString()}`;
+  if (settings.streamId) {
+    params.push(
+      new URLSearchParams({ streamid: settings.streamId }).toString(),
+    );
+  }
+  return `srt://${settings.host}:${settings.port}?${params.join("&")}`;
 }
 
 // ===== What is wrong, in words anyone can act on =====

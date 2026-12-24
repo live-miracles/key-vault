@@ -6,9 +6,22 @@ import {
   formatDaysLeft,
   formatWhen,
   listInstances,
+  showsBunryu,
 } from "./format.ts";
 import { escapeHtml, safeUrl } from "./html.ts";
 import { newTempId } from "./store.ts";
+
+test("someone without any event is not shown bunryu's state", () => {
+  assert.equal(showsBunryu({ events: [], isAppOwner: false }), false);
+});
+
+test("someone with an event is shown bunryu's state", () => {
+  assert.equal(showsBunryu({ events: [{}], isAppOwner: false }), true);
+});
+
+test("an owner is shown bunryu's state before there is any event", () => {
+  assert.equal(showsBunryu({ events: [], isAppOwner: true }), true);
+});
 
 test("escapes HTML-sensitive characters", () => {
   assert.equal(

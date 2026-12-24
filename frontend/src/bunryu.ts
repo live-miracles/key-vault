@@ -10,7 +10,7 @@ import {
   setSaving,
   showErrorAlert,
 } from "./dom.ts";
-import { describeBunryu, listInstances } from "./format.ts";
+import { describeBunryu, listInstances, showsBunryu } from "./format.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
 
 export function renderBunryuStatus() {
@@ -19,7 +19,7 @@ export function renderBunryuStatus() {
   ) as HTMLButtonElement | null;
   if (!el) return;
   const { state, text, title } = describeBunryu(app.status);
-  el.hidden = state === "unknown";
+  el.hidden = state === "unknown" || !showsBunryu(app.data);
   // Owners can click through to the settings bunryu needs.
   const isOwner = app.data.isAppOwner;
   el.disabled = !isOwner;

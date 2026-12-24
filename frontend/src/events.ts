@@ -49,7 +49,7 @@ export function renderEventPage(eventId: string) {
   show("#add-event-btn", data.canCreateEvents);
   show("#event-menu-btn", Boolean(event && menuItemsOf(event.id).length));
 
-  $("#no-events-email").innerText = `${data.userEmail || "unknown email"}.`;
+  $("#no-events-email").innerText = data.userEmail || "your email address";
   show("#no-events-access", nothing);
   $("#no-events-access").classList.toggle("flex", nothing);
   show("#key-table", !nothing);

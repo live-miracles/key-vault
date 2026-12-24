@@ -2,6 +2,15 @@
 
 import type { StatusReport } from "../../supabase/functions/_shared/status.ts";
 
+// The server tells someone without any event nothing about bunryu, so for them it would read
+// "not connected" whatever the truth. Owners keep it: it opens the settings bunryu needs.
+export function showsBunryu(data: {
+  events: readonly unknown[];
+  isAppOwner: boolean;
+}): boolean {
+  return data.isAppOwner || data.events.length > 0;
+}
+
 // "3 min ago", "2 h ago", "5 d ago".
 export function formatAgo(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60000);

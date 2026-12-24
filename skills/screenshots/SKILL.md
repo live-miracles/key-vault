@@ -23,24 +23,25 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 
 ## Options
 
-| Option                | Meaning                                                                                                  | Default      |
-| --------------------- | -------------------------------------------------------------------------------------------------------- | ------------ |
-| `--out DIR`           | Where the PNGs go. Required.                                                                             |              |
-| `--name NAME`         | File names are `NAME-dark.png` and `NAME-light.png`.                                                     | `screenshot` |
-| `--themes dark,light` | Which themes to shoot.                                                                                   | both         |
-| `--width` `--height`  | Window size in CSS pixels. 400 wide shows the phone layout.                                              | 1400 × 900   |
-| `--scale 2`           | Pixel density. Use 2 for a zoomed crop.                                                                  | 1            |
-| `--clip x,y,w,h`      | Crop to a box of the page, in CSS pixels. A row of cards is about `270,60,1130,340` at the default size. |              |
-| `--selector CSS`      | Shoot one element instead, such as `.dest-card`.                                                         | whole window |
-| `--click CSS`         | Click before shooting; repeat for several. `[data-action="add-key"]` opens the Add destination form.     |              |
-| `--wait CSS`          | Wait for this element before shooting.                                                                   | `.dest-card` |
-| `--route PATH`        | Page to open, with its query string.                                                                     | `/`          |
-| `--port N`            | Port for the demo server.                                                                                | 2838         |
+| Option                | Meaning                                                                                                  | Default       |
+| --------------------- | -------------------------------------------------------------------------------------------------------- | ------------- |
+| `--out DIR`           | Where the PNGs go. Required.                                                                             |               |
+| `--name NAME`         | File names are `NAME-dark.png` and `NAME-light.png`.                                                     | `screenshot`  |
+| `--themes dark,light` | Which themes to shoot.                                                                                   | both          |
+| `--width` `--height`  | Window size in CSS pixels. 400 wide shows the phone layout.                                              | 1400 × 900    |
+| `--scale 2`           | Pixel density. Use 2 for a zoomed crop.                                                                  | 1             |
+| `--clip x,y,w,h`      | Crop to a box of the page, in CSS pixels. A row of cards is about `270,60,1130,340` at the default size. |               |
+| `--selector CSS`      | Shoot one element instead, such as `.dest-card`.                                                         | whole window  |
+| `--click CSS`         | Click before shooting; repeat for several. `[data-action="add-key"]` opens the Add destination form.     |               |
+| `--wait CSS`          | Wait for this element before shooting.                                                                   | `.event-tile` |
+| `--route PATH`        | Page to open, with its query string.                                                                     | `/`           |
+| `--port N`            | Port for the demo server.                                                                                | 2838          |
 
 `CHROME_PATH` names the browser when it is not at a usual place.
 
 ## Gotchas
 
+- **The demo opens on the list of events.** To shoot an event, add `--click ".event-tile >> nth=0"` with `--wait ".event-tile .status-pill"`, so the statuses have arrived before the click. A `--route` with `?event=` does not work: the demo makes new ids on every load.
 - **The status dots take a moment.** The demo reports its statuses after loading, so wait for `.dest-link .input-dot` when the shot is about the dots (`--wait ".dest-link .input-dot"`).
 - **Windows works.** The script finds Chrome or Edge in Program Files, starts `npm.cmd` through a shell and stops the server with `taskkill`. It looks upward for `package.json`, so it runs from anywhere in the repo.
 - **Headless Chrome's own `--screenshot` flag hangs** on the demo, because the dev page holds a live-reload connection open. Use `shoot.mjs`.
@@ -50,5 +51,5 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 
 Both are dark, 1200 × 649 (`--width 1200 --height 649 --themes dark`), and are used by the README and `docs/1-user-guide.md`.
 
-- `dashboard.webp`: the page as it opens, with `--wait ".dest-link .input-dot"` so the dots are there.
-- `add-destination.webp`: the same, plus `--click '[data-action="add-key"]' --click '[data-action="pick-platform"][data-server="yt"]' --click '.key-guide-box summary'`, which opens the form, picks YouTube and opens its guide.
+- `dashboard.webp`: the first event, with `--wait ".event-tile .status-pill" --click ".event-tile >> nth=0"`.
+- `add-destination.webp`: the same, then `--click '[data-action="add-key"]' --click '[data-action="pick-platform"][data-server="yt"]' --click '.key-guide-box summary'`, which opens the form, picks YouTube and opens its guide.

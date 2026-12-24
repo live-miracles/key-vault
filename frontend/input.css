@@ -972,7 +972,7 @@
     color: var(--color-accent);
   }
 
-  /* ----- Menus and tabs ----- */
+  /* ----- Menus ----- */
   .menu {
     display: flex;
     flex-direction: column;
@@ -991,42 +991,6 @@
   }
   .menu li > *:hover {
     background: var(--color-surface-3);
-  }
-
-  .tabs {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-  }
-  .tabs-box {
-    border-radius: var(--radius-field);
-    background: var(--color-surface-2);
-    padding: 3px;
-  }
-  .tab {
-    display: inline-flex;
-    height: 1.75rem;
-    flex-shrink: 0;
-    cursor: pointer;
-    align-items: center;
-    gap: 0.375rem;
-    border-radius: 6px;
-    padding: 0 0.75rem;
-    color: var(--color-ink-subtle);
-    font-size: 0.875rem;
-    font-weight: 500;
-    white-space: nowrap;
-    transition: background-color 120ms ease;
-  }
-  .tab:hover {
-    color: var(--color-base-content);
-  }
-  .tab-active {
-    background: var(--color-surface-3);
-    color: var(--color-base-content);
-  }
-  .tabs-sm .tab {
-    font-size: 0.8125rem;
   }
 
   /* ----- Tables ----- */
@@ -1495,6 +1459,9 @@
    the waves behind the page cannot show through. In the components layer so the tint
    wins over the card's own background. */
 @layer components {
+  .event-tile {
+    @apply border-base-300 bg-base-200 hover:border-accent flex min-h-28 min-w-0 cursor-pointer flex-col items-start gap-1 rounded-lg border p-4 text-left shadow-sm;
+  }
   .dest-card {
     @apply border-base-300 bg-base-200 flex flex-col gap-1 rounded-lg border px-2.5 py-2 shadow-sm;
   }
@@ -1516,8 +1483,8 @@
 
 /* Event view: on the left everything that belongs to this event alone (its name and controls,
    then its own inputs), on the right the streams of the input chosen. */
-/* The page never scrolls: the top and bottom bars and the left column stay where they are.
-   #key-table fills the space between the bars, and only the lists inside it scroll (the
+/* The page never scrolls: the top bar and the left column stay where they are.
+   #key-table fills the space under the bar, and only the lists inside it scroll (the
    destination cards, the inputs, and in the compare view the version and the timeline). On a
    phone the left column has no room to stay put, so the whole event view scrolls instead. */
 #key-table {
@@ -1547,7 +1514,7 @@
 }
 
 .event-card {
-  @apply flex shrink-0 flex-col gap-2 p-2.5;
+  @apply shrink-0 p-2.5;
 }
 
 .event-card-head {
@@ -1556,13 +1523,6 @@
 
 .event-card-name {
   @apply min-w-0 flex-1 truncate text-lg font-semibold;
-}
-
-.event-card-actions {
-  @apply flex items-center gap-1.5;
-}
-.event-card-actions:not(:has(.btn:not(.hidden))) {
-  display: none;
 }
 
 .input-panel {
@@ -1576,6 +1536,27 @@
 /* The heading and the add button above stay put; a long list scrolls here. */
 .input-list {
   @apply flex min-h-0 gap-1 overflow-x-auto md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pr-1;
+}
+
+/* The "All events" page: a grid of cards, one column on a phone, that scrolls under the top bar. */
+@layer components {
+  .event-list {
+    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3;
+  }
+  .event-grid {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  }
+  .event-tile-name {
+    @apply max-w-full truncate text-lg font-semibold;
+  }
+  .event-tile-total {
+    @apply text-ink-muted text-sm;
+  }
+  .event-tile-counts {
+    @apply mt-auto flex flex-wrap gap-1 pt-2;
+  }
 }
 
 /* "Add input" and "New event": the way to make one more of what sits right beside it, a dashed
@@ -1592,6 +1573,9 @@
   .input-list .add-row {
     @apply md:mt-1 md:w-full;
   }
+  .event-add {
+    @apply min-h-28 justify-center rounded-lg;
+  }
 }
 
 /* Search, the input's status and the empty notices stay on top; the cards scroll below them. */
@@ -1607,7 +1591,7 @@
 
 /* On a phone the event card, the inputs, search and the add buttons would take half the screen if
    they stayed pinned above the cards. So there the whole event view scrolls as one page, and only
-   the top and bottom bars stay. The scrollbar sits at the page's edge, like the cards' did. */
+   the top bar stays. The scrollbar sits at the page's edge, like the cards' did. */
 @media (max-width: 767px) {
   .event-layout {
     overflow-y: auto;
@@ -1901,7 +1885,7 @@
 }
 
 /* The top bar, on every screen size: the name, bunryu's state, History and Admins, theme, refresh
-   and the account menu. The event tabs stay in the bottom bar. */
+   and the account menu. Events are a page of their own (.event-list). */
 .top-bar {
   @apply border-base-300 border-b;
 }
@@ -1973,21 +1957,15 @@
   .modal-action .btn {
     @apply mx-0;
   }
-
-  .tabs {
-    @apply flex-nowrap;
-  }
 }
 
 /* A finger is far less exact than a mouse, so on a touch screen the small controls grow: buttons
-   and tabs to about 44px (the card's icon buttons to 40px, as they sit side by side), and form
+   to about 44px (the card's icon buttons to 40px, as they sit side by side), and form
    fields to 16px text, because a phone zooms the whole page in when a smaller one gets focus.
    The tiny dots and badges keep their look but get a larger area to tap. */
 @media (pointer: coarse) {
   .btn,
   .btn-sm,
-  .tab,
-  .tabs-sm .tab,
   .lang-item,
   .add-row {
     min-height: 2.75rem;

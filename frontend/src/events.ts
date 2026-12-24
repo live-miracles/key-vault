@@ -1,8 +1,9 @@
-// The event bar and the event's own card: which event is open, adding, renaming and deleting.
+// The list of events and the open event's own card: opening, adding, renaming and deleting.
 
 import { TRASH_DAYS } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { $, confirmAction } from "./dom.ts";
+import { eventTileHtml, hasEventList } from "./event-list.ts";
 import { eventMenuItems } from "./event-menu.ts";
 import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
 import { route } from "./route.ts";
@@ -18,10 +19,27 @@ export function selectEvent(eventId: string, input: string | null = null) {
   route.go({ event: eventId, view: null, input });
 }
 
-export function renderEventBar(eventId: string) {
+export function showAllEvents() {
+  route.go({ event: null, view: null, input: null });
+}
+
+// The "All events" page, one card for each event.
+export function renderEventList() {
+  const ctx = { data: app.data, report: app.status, nowMs: Date.now() };
+  $("#event-tiles").innerHTML = app.data.events
+    .map((event) => eventTileHtml(event, ctx))
+    .join("");
+}
+
+// Shows the open event, or with none ("") the list of events.
+export function renderEventPage(eventId: string) {
   const { data } = app;
   const event = data.events.find((e) => e.id === eventId);
   const hasEvents = data.events.length > 0;
+  // Before the first load there is nothing to list, so the loading event view stays.
+  const onList = app.loaded && !eventId;
+  // Someone who can add events starts on the list even while it is empty.
+  const nothing = !hasEvents && !data.canCreateEvents;
 
   // An event is named in its own card, beside the controls that act on it alone.
   $("#event-card-name").innerText = event?.name || "";
@@ -31,15 +49,15 @@ export function renderEventBar(eventId: string) {
   show("#add-event-btn", data.canCreateEvents);
   show("#event-menu-btn", Boolean(event && menuItemsOf(event.id).length));
 
-  $("#no-events-message").innerText = data.canCreateEvents
-    ? "No events currently configured. Please add them."
-    : "No events are available for the signed-in email:";
-  $("#no-events-email").innerText = data.canCreateEvents
-    ? ""
-    : `${data.userEmail || "unknown email"}.`;
-  show("#no-events-access", !hasEvents);
-  $("#no-events-access").classList.toggle("flex", !hasEvents);
-  show("#key-table", hasEvents);
+  $("#no-events-email").innerText = `${data.userEmail || "unknown email"}.`;
+  show("#no-events-access", nothing);
+  $("#no-events-access").classList.toggle("flex", nothing);
+  show("#key-table", !nothing);
+  show("#event-list", onList);
+  show("#event-layout", !onList);
+  show("#event-list-empty", !hasEvents);
+  show("#all-events-btn", hasEventList(data));
+  if (onList) renderEventList();
 
   // Who may see or change who has access, and add destinations, is the server's answer.
   show("#show-roles-btn", Boolean(event?.can.viewRoles));
@@ -48,17 +66,6 @@ export function renderEventBar(eventId: string) {
   show("#edit-role-btn", canManageRoles);
   show("#delete-role-btn", canManageRoles);
   show("#add-key-btn", Boolean(event?.can.addKeys));
-
-  $(".tabs").replaceChildren(
-    ...data.events.map((e) => {
-      const tab = document.createElement("a");
-      tab.role = "tab";
-      tab.className = `tab ${eventId === e.id ? "tab-active" : ""}`;
-      tab.textContent = e.name;
-      tab.addEventListener("click", () => selectEvent(e.id));
-      return tab;
-    }),
-  );
 }
 
 // Rename, Delete and History live in one menu on the event card, so the card is not a row of
@@ -131,5 +138,5 @@ export async function deleteEventBtn() {
   if (!(await confirmAction(`Delete the event "${event.name}"? ${kept}`)))
     return;
 
-  await actions.deleteEvent(event.id, (next) => selectEvent(next));
+  await actions.deleteEvent(event.id, showAllEvents);
 }

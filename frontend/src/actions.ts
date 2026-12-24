@@ -81,18 +81,15 @@ export function createActions(app: AppStore) {
       return outcome.ok;
     },
 
-    // `select` shows the event that is left, if the deleted one was open.
-    async deleteEvent(
-      id: string,
-      select: (nextEventId: string) => void,
-    ): Promise<boolean> {
+    // `leave` closes the deleted event.
+    async deleteEvent(id: string, leave: () => void): Promise<boolean> {
       const outcome = await app.change(
         (data) => {
           data.events = data.events.filter((e) => e.id !== id);
           data.roles = data.roles.filter((r) => r.event !== id);
           data.inputs = data.inputs.filter((i) => i.event !== id);
           data.keys = data.keys.filter((k) => k.event !== id);
-          select(data.events[0]?.id ?? "");
+          leave();
         },
         () => api().deleteEvent({ id }),
       );

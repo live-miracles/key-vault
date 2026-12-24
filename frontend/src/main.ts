@@ -43,10 +43,14 @@ import {
   addEventBtn,
   deleteEventBtn,
   editEventBtn,
-  renderEventBar,
+  renderEventList,
+  renderEventPage,
   saveEventForm,
+  selectEvent,
+  showAllEvents,
   toggleEventMenu,
 } from "./events.ts";
+import { resolveEvent } from "./event-list.ts";
 import { hideMenu } from "./menu.ts";
 import {
   addInputBtn,
@@ -106,16 +110,13 @@ declare const __KEY_VAULT_CONFIG__: BackendConfig | null;
 const DATA_REFRESH_MS = 5 * 60 * 1000;
 const STATUS_REFRESH_MS = 30 * 1000;
 
-// The event the page is on: the one in the address, else the first the person can see.
+// The event the page is on: the one in the address, or "" for the list of events.
 // Before the first load nothing is known, so the address is kept as it is: correcting it then
 // would drop the event a reloaded page was opened on.
 function currentEventId(): string {
-  const { events } = app.data;
   const wanted = route.event();
   if (!app.loaded) return wanted ?? "";
-  const id = events.some((e) => e.id === wanted)
-    ? (wanted as string)
-    : (events[0]?.id ?? "");
+  const id = resolveEvent(app.data, wanted);
   if (id !== (wanted ?? "")) route.fix({ event: id || null, view: null });
   return id;
 }
@@ -123,9 +124,9 @@ function currentEventId(): string {
 function renderAll() {
   const eventId = currentEventId();
   syncCompare(eventId);
-  renderEventBar(eventId);
+  renderEventPage(eventId);
   renderRoleTable();
-  renderDestinations(eventId);
+  if (eventId) renderDestinations(eventId);
   renderBunryuStatus();
   renderHistoryButton();
   renderAdminsButton();
@@ -136,7 +137,9 @@ function renderAll() {
 // a dialog being filled in is left alone.
 function renderStatus() {
   renderBunryuStatus();
-  renderDestinations(currentEventId());
+  const eventId = currentEventId();
+  if (eventId) renderDestinations(eventId);
+  else if (app.loaded) renderEventList();
 }
 
 let signOutHandler: () => void = () => {};
@@ -164,6 +167,8 @@ function handleClick(event: MouseEvent) {
 
   const actions: Record<string, () => unknown> = {
     "add-event": () => addEventBtn(),
+    "open-event": () => selectEvent(target.dataset.eventId ?? ""),
+    "show-all-events": () => showAllEvents(),
     "show-event-menu": () => toggleEventMenu(target),
     "edit-event": () => editEventBtn(),
     "delete-event": () => deleteEventBtn(),

@@ -81,6 +81,19 @@ export function createActions(app: AppStore) {
       return outcome.ok;
     },
 
+    // `ids` are all the events in the order to list them.
+    async reorderEvents(ids: string[]): Promise<boolean> {
+      const outcome = await app.change(
+        (data) => {
+          data.events = data.events.toSorted(
+            (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id),
+          );
+        },
+        () => api().reorderEvents({ ids }),
+      );
+      return outcome.ok;
+    },
+
     // `leave` closes the deleted event.
     async deleteEvent(id: string, leave: () => void): Promise<boolean> {
       const outcome = await app.change(

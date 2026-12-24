@@ -218,6 +218,8 @@ export interface AppData {
   userEmail: string;
   isAppOwner: boolean;
   canCreateEvents: boolean;
+  // Change the order of the All events page.
+  canReorderEvents: boolean;
   // See the trash and restore events from it.
   canRestoreEvents: boolean;
   // Read the history of changes, compare an event with an earlier version and restore it.
@@ -307,6 +309,7 @@ export interface Operations {
     output: { id: string; name: string };
   };
   reorderInputs: { input: { event: string; ids: string[] }; output: void };
+  reorderEvents: { input: { ids: string[] }; output: void };
   deleteInput: { input: { id: string }; output: void };
   addKey: { input: KeyFields; output: KeyView };
   editKey: { input: KeyFields & { id: string }; output: KeyView };

@@ -116,6 +116,20 @@ try {
   // The function that made an event and its admin role is gone: admins have every event.
   psql(`select public.create_event('Event x', null)`, { fail: true });
 
+  // ---- the order of events ----
+  // Unplaced until an admin reorders them; then numbered as listed.
+  assert.equal(
+    psql(`select count(*) from public.events where sort_order is not null`),
+    "0",
+  );
+  psql(
+    `select public.reorder_events(array['${bare.event.id}', '${eventId}']::uuid[])`,
+  );
+  assert.equal(
+    psql(`select string_agg(name, ',' order by sort_order) from public.events`),
+    "Event two,Event one",
+  );
+
   // ---- inputs ----
   // An input belongs to one event: its order and its names are that event's own.
   const english = JSON.parse(

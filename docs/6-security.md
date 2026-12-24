@@ -13,7 +13,7 @@ Stream keys and SRT links: credentials that let someone publish to a YouTube, Fa
 - **Roles are matched on a verified email.** Sign-in is Google only. The server takes the email from the Google sign-in, not from the account's own email field, and refuses it unless Google verified it.
 - **bunryu never receives a stream key.** It reports a keyed hash of each output's address. Its token and the hash secret are derived from one server secret under separate labels, and the token is compared in constant time. See [The bunryu link](5-bunryu-contract.md#secrets).
 - **The browser app is hardened.** All dynamic text is HTML-escaped, links open only if they are `http` or `https`, and the page has a strict Content-Security-Policy (no inline script, no `eval`, no third-party script), HSTS, frame denial and `nosniff` (`vercel.json`). API answers are sent with `Cache-Control: no-store`, and the service worker never caches them.
-- **Changes are recorded.** Every change to an event, input, destination, person or admin is logged with who, when, and the row before and after, for 30 days (admins only).
+- **Changes are recorded.** Every change to an event, input, destination, person or admin is logged with who, when, and the row before and after, for 30 days (admins only). The order of the events on the All events page is not logged: it is only how the list is laid out, and only admins can change it.
 
 ## Who can do what
 
@@ -25,7 +25,7 @@ Access is granted per event, and can be narrowed to one input. "Granted scope" i
 | See and copy full stream keys                               | Yes        | Yes                  | Granted scope only   | Granted scope only |
 | Add, edit and delete destinations                           | All        | All                  | Granted scope only   | No                 |
 | See who has access to an event                              | Yes        | Yes                  | Yes, in their events | No                 |
-| Create, rename and delete events; manage inputs; share      | Yes        | Yes                  | No                   | No                 |
+| Create, rename, reorder and delete events; inputs; share    | Yes        | Yes                  | No                   | No                 |
 | Add or remove admins                                        | Yes        | Yes (not themselves) | No                   | No                 |
 | Read the history, restore a version, restore deleted events | Yes        | Yes                  | No                   | No                 |
 | Open the bunryu settings and secret                         | Yes        | No                   | No                   | No                 |
@@ -101,7 +101,7 @@ These keep the properties above true. Follow them in every change.
 - **Never send a service-role or secret key to the browser**, and never put a stream key in a URL, a log line or bunryu's report.
 - **Escape all dynamic text** with `escapeHtml` and open links only through `safeUrl`. Add no inline script, inline style, `eval` or third-party script: the Content-Security-Policy forbids them. A new external host needs a deliberate change to `vercel.json`.
 - **Validate every field on the server** with a length limit, and take roles, platforms and kinds from fixed lists. Keep the destination rules in the shared module, so the form and the server cannot disagree.
-- **Record every write** in the change history, and keep it out of the browser's reach.
+- **Record every write** in the change history, and keep it out of the browser's reach. The order of the events is the one exception.
 - **Run the checks** (`npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check`, and `npm run test:db` for database changes) before you push. Without Docker on your machine, GitHub Actions runs `npm run test:db` on every push and pull request.
 
 ## Reporting a problem

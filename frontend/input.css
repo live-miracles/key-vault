@@ -1462,6 +1462,10 @@
   .event-tile {
     @apply border-base-300 bg-base-200 hover:border-accent flex min-h-28 min-w-0 cursor-pointer flex-col items-start gap-1 rounded-lg border p-4 text-left shadow-sm;
   }
+  /* For an admin, who can also drag it into a new order. */
+  .event-tile[draggable="true"] {
+    @apply cursor-grab;
+  }
   .dest-card {
     @apply border-base-300 bg-base-200 flex flex-col gap-1 rounded-lg border px-2.5 py-2 shadow-sm;
   }

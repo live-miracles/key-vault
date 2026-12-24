@@ -28,6 +28,7 @@ export function emptyData(): LoadedData {
     userEmail: "",
     isAppOwner: false,
     canCreateEvents: false,
+    canReorderEvents: false,
     canRestoreEvents: false,
     canSeeHistory: false,
     canManageAdmins: false,

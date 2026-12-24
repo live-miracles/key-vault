@@ -67,6 +67,8 @@ export interface Store {
   }>;
   createEvent(name: string): Promise<EventRow>;
   updateEvent(id: string, name: string): Promise<void>;
+  // `load()` lists events in this order; one made later goes to the end.
+  reorderEvents(ids: string[]): Promise<void>;
   // The event leaves `load()` with its roles, inputs and keys, but is kept whole.
   trashEvent(id: string, deletedBy: string, deletedAt: string): Promise<void>;
   restoreEvent(id: string): Promise<void>;
@@ -315,6 +317,7 @@ export async function getAllData(store: Store, ctx: Context): Promise<AppData> {
     userEmail: ctx.email,
     isAppOwner: ctx.isAppOwner,
     canCreateEvents: access.canCreateEvent(),
+    canReorderEvents: access.canReorderEvents(),
     canRestoreEvents: access.canRestoreEvents(),
     canSeeHistory: access.canSeeHistory(),
     canManageAdmins: access.canManageAdmins(),
@@ -452,6 +455,29 @@ export async function editEvent(
     ]);
   }
   return { id, name };
+}
+
+// Every event's id, in the order they should be listed. The order is only how the All events
+// page is laid out, not part of any event, so it is left out of the history: one move shifts
+// many events and would fill it with a line for each.
+export async function reorderEvents(
+  store: Store,
+  ctx: Context,
+  input: Operations["reorderEvents"]["input"],
+) {
+  const payload = body(input);
+  if (!Array.isArray(payload.ids))
+    throw invalid('The request is missing "ids".');
+  const ids = payload.ids.map(text);
+
+  const { data, access } = await load(store, ctx);
+  if (!access.canReorderEvents()) throw denied();
+  checkSameIds(
+    ids,
+    data.events.map((e) => e.id),
+    "events",
+  );
+  await store.reorderEvents(ids);
 }
 
 export async function deleteEvent(
@@ -763,6 +789,22 @@ export async function editInput(
   return { id, name };
 }
 
+// A new order has to list what there is now, each once: someone else may have added or
+// removed one since the page was loaded.
+function checkSameIds(ids: string[], current: string[], what: string) {
+  const own = new Set(current);
+  if (
+    ids.length !== own.size ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !own.has(id))
+  ) {
+    throw new ApiError(
+      "conflict",
+      `The list of ${what} changed. Reload the page and try again.`,
+    );
+  }
+}
+
 // The ids of one event's inputs, in the order they should be shown.
 export async function reorderInputs(
   store: Store,
@@ -778,19 +820,11 @@ export async function reorderInputs(
   const { data, access } = await load(store, ctx);
   manageableEvent(data, access, event);
 
-  const own = new Set(
+  checkSameIds(
+    ids,
     data.inputs.filter((i) => i.event === event).map((i) => i.id),
+    "inputs",
   );
-  if (
-    ids.length !== own.size ||
-    new Set(ids).size !== ids.length ||
-    ids.some((id) => !own.has(id))
-  ) {
-    throw new ApiError(
-      "conflict",
-      "The list of inputs changed. Reload the page and try again.",
-    );
-  }
   if (ids.length === 0) return;
   await store.reorderInputs(event, ids);
   // The order is part of a version, so each input that moved is a change of its own.
@@ -1258,6 +1292,7 @@ export const operations: { [N in OperationName]: Operation<N> } = {
   replaceBunryuSecret,
   addEvent,
   editEvent,
+  reorderEvents,
   deleteEvent,
   getTrash,
   restoreEvent,

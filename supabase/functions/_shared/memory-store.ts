@@ -86,6 +86,9 @@ export function createMemoryStore(
     async updateEvent(id, name) {
       find(state.events, id).name = name;
     },
+    async reorderEvents(ids) {
+      state.events = ids.map((id) => find(state.events, id));
+    },
     async trashEvent(id, deletedBy, deletedAt) {
       const event = find(state.events, id);
       const own = <T extends { event: string }>(list: T[]) =>

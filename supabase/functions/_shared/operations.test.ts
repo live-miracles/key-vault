@@ -1225,6 +1225,7 @@ test("only the listed operations are callable", async () => {
     "getStatus",
     "getTrash",
     "removeAdmin",
+    "reorderEvents",
     "reorderInputs",
     "replaceBunryuSecret",
     "restoreEvent",
@@ -2148,4 +2149,53 @@ test("a restore that cannot be applied changes nothing", async () => {
     console.error = log;
   }
   assert.deepEqual(store.state, before);
+});
+
+const eventIds = async (store: ReturnType<typeof seed>, who: ops.Context) =>
+  (await ops.getAllData(store, who)).events.map((e) => e.id);
+
+test("an admin's order of the events is the order they are listed in", async () => {
+  const store = seed();
+
+  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+
+  assert.deepEqual(await eventIds(store, owner), [E2, E1]);
+});
+
+test("an event added after a reorder goes to the end", async () => {
+  const store = seed();
+  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+
+  const added = await ops.addEvent(store, admin, { name: "Event three" });
+
+  assert.deepEqual(await eventIds(store, admin), [E2, E1, added.id]);
+});
+
+test("only admins can reorder events, and only they are offered it", async () => {
+  const store = seed();
+  const reorder = (who: ops.Context) =>
+    ops.reorderEvents(store, who, { ids: [E2, E1] });
+
+  assert.equal(await refused(reorder(editor)), "denied");
+  assert.equal(await refused(reorder(stranger)), "denied");
+  assert.equal((await ops.getAllData(store, editor)).canReorderEvents, false);
+  assert.equal((await ops.getAllData(store, admin)).canReorderEvents, true);
+  assert.deepEqual(await eventIds(store, admin), [E1, E2]);
+});
+
+test("a new order has to list every event once", async () => {
+  const store = seed();
+  const reorder = (ids: string[]) => ops.reorderEvents(store, admin, { ids });
+
+  assert.equal(await refused(reorder([E2])), "conflict");
+  assert.equal(await refused(reorder([E2, E2])), "conflict");
+  assert.equal(await refused(reorder([E2, uuid(99)])), "conflict");
+});
+
+test("reordering events adds nothing to the history", async () => {
+  const store = seed();
+
+  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+
+  assert.deepEqual(await ops.getHistory(store, admin, {}), []);
 });

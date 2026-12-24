@@ -3,6 +3,7 @@
 import { TRASH_DAYS } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { $, confirmAction } from "./dom.ts";
+import { bindDragReorder } from "./drag-reorder.ts";
 import { eventTileHtml, hasEventList } from "./event-list.ts";
 import { eventMenuItems } from "./event-menu.ts";
 import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
@@ -29,6 +30,31 @@ export function renderEventList() {
   $("#event-tiles").innerHTML = app.data.events
     .map((event) => eventTileHtml(event, ctx))
     .join("");
+
+  // The grid around the cards, so letting go in a gap between two still counts.
+  const grid = $("#event-tiles").parentElement as HTMLElement;
+  bindDragReorder({
+    area: grid,
+    selector: '.event-tile[draggable="true"]',
+    idOf: (tile) => tile.dataset.eventId ?? "",
+    across: () =>
+      getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1,
+    onDrop: (ids) => void reorderEvents(ids),
+    onCancel: () => route.refresh(),
+  });
+}
+
+async function reorderEvents(ids: string[]) {
+  const { events } = app.data;
+  // While an event is still being saved the list is not complete, so it cannot be ordered.
+  if (
+    ids.join("|") === events.map((e) => e.id).join("|") ||
+    events.some((e) => e.pending)
+  ) {
+    route.refresh();
+    return;
+  }
+  await actions.reorderEvents(ids);
 }
 
 // Shows the open event, or with none ("") the list of events.

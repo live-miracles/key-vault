@@ -85,8 +85,9 @@ export function eventTileHtml(event: EventItem, ctx: CardContext): string {
   const total = keys.length
     ? `${keys.length} destination${keys.length === 1 ? "" : "s"}`
     : "No destinations yet";
+  const draggable = ctx.data.canReorderEvents ? 'draggable="true"' : "";
   return `
-        <button type="button" class="event-tile ${tint}" data-action="open-event" data-event-id="${escapeHtml(event.id)}">
+        <button type="button" class="event-tile ${tint}" data-action="open-event" data-event-id="${escapeHtml(event.id)}" ${draggable}>
             <span class="event-tile-name">${escapeHtml(event.name)}</span>
             <span class="event-tile-total">${total}</span>
             <span class="event-tile-counts">${pills}</span>

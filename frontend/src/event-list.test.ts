@@ -133,3 +133,13 @@ test("an event's name is shown as text, never as markup", () => {
 
   assert.doesNotMatch(html, /<img>/);
 });
+
+test("an event's card can be dragged only by someone who may reorder", () => {
+  const loaded = data([event("winter")]);
+  const tile = () =>
+    eventTileHtml(loaded.events[0], { data: loaded, report: null, nowMs: 0 });
+
+  assert.doesNotMatch(tile(), /draggable/);
+  loaded.canReorderEvents = true;
+  assert.match(tile(), /draggable="true"/);
+});

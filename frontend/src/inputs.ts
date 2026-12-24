@@ -3,7 +3,8 @@
 
 import { actions, app } from "./app.ts";
 import { inputDotHtml, inputLabelHtml, statusPillsHtml } from "./cards.ts";
-import { $, $$, confirmAction } from "./dom.ts";
+import { $, confirmAction } from "./dom.ts";
+import { bindDragReorder } from "./drag-reorder.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
 import { inputsOf } from "./model.ts";
 import type { KeyItem } from "./model.ts";
@@ -90,14 +91,15 @@ export function renderInputPanel(
       .join("") +
     addRow;
 
-  for (const el of $$('#input-list .lang-row[draggable="true"]')) {
-    el.addEventListener("dragstart", dragInputStart);
-    el.addEventListener("dragover", dragInputOver);
-    el.addEventListener("drop", (event) => {
-      void dropInput(event);
-    });
-    el.addEventListener("dragend", dragInputEnd);
-  }
+  bindDragReorder({
+    area: $("#input-list"),
+    selector: '.lang-row[draggable="true"]',
+    idOf: (item) => item.dataset.inputId ?? "",
+    // The list runs down on a wide screen and across on a narrow one.
+    across: () => !(window.matchMedia?.("(min-width: 768px)").matches ?? true),
+    onDrop: (ids) => void reorderInputs(ids),
+    onCancel: () => route.refresh(),
+  });
   return selected;
 }
 
@@ -185,58 +187,16 @@ export async function deleteInputById(inputId: string | undefined) {
 
 // ===== Reordering: drag an input in the list on the left. The order is that event's own. =====
 
-let draggedInputId: string | null = null;
-
-const draggableInputRows = () => $$('#input-list .lang-row[draggable="true"]');
-
-function dragInputStart(event: DragEvent) {
-  const row = event.currentTarget as HTMLElement;
-  draggedInputId = row.dataset.inputId ?? null;
-  row.classList.add("opacity-50");
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", draggedInputId ?? "");
-  }
-}
-
-function dragInputOver(event: DragEvent) {
-  event.preventDefault();
-  const targetRow = event.currentTarget as HTMLElement;
-  if (!draggedInputId || targetRow.dataset.inputId === draggedInputId) return;
-
-  const draggedRow = draggableInputRows().find(
-    (row) => row.dataset.inputId === draggedInputId,
-  );
-  if (!draggedRow) return;
-
-  // The list runs down on a wide screen and across on a narrow one.
-  const rect = targetRow.getBoundingClientRect();
-  const vertical = window.matchMedia?.("(min-width: 768px)").matches ?? true;
-  const after = vertical
-    ? event.clientY > rect.top + rect.height / 2
-    : event.clientX > rect.left + rect.width / 2;
-  if (after) targetRow.after(draggedRow);
-  else targetRow.before(draggedRow);
-}
-
-async function dropInput(event: DragEvent) {
-  event.preventDefault();
+async function reorderInputs(ids: string[]) {
   const eventId = route.event() ?? "";
-  const ids = draggableInputRows().map((row) => row.dataset.inputId ?? "");
   const own = inputsOf(app.data, eventId);
   // While an input is still being saved the list is not complete, so it cannot be ordered.
   if (
     ids.join("|") === own.map((input) => input.id).join("|") ||
     own.some((i) => i.pending)
   ) {
-    dragInputEnd(event);
     route.refresh();
     return;
   }
   await actions.reorderInputs(eventId, ids);
-}
-
-function dragInputEnd(event: DragEvent) {
-  (event.currentTarget as HTMLElement).classList.remove("opacity-50");
-  draggedInputId = null;
 }

@@ -255,3 +255,20 @@ test("destinations: add shows a saving card, then the real one; edit and delete"
     false,
   );
 });
+
+test("a new order of the events is shown and saved", async () => {
+  const { store, actions, demo, errors } = await setup();
+  const reversed = store.data.events.map((e) => e.id).toReversed();
+
+  assert.equal(await actions.reorderEvents(reversed), true);
+
+  assert.deepEqual(
+    store.data.events.map((e) => e.id),
+    reversed,
+  );
+  assert.deepEqual(
+    demo.store.state.events.map((e) => e.id),
+    reversed,
+  );
+  assert.deepEqual(errors, []);
+});

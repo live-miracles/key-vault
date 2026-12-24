@@ -127,6 +127,16 @@ function keyColumns(key: Omit<KeyRow, "id" | "event">) {
   };
 }
 
+// Events an admin has put in order come first, in that order; the rest follow, oldest first.
+function byPlace(
+  a: { sort_order: number | null; created_at: string; id: string },
+  b: { sort_order: number | null; created_at: string; id: string },
+) {
+  const place = (e: { sort_order: number | null }) =>
+    e.sort_order ?? Number.MAX_SAFE_INTEGER;
+  return place(a) - place(b) || byCreated(a, b);
+}
+
 export function createSupabaseStore(db: SupabaseClient): Store {
   return {
     async load(): Promise<Data> {
@@ -134,7 +144,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
         fetchAll((from, to) =>
           db
             .from("events")
-            .select("id, name, created_at, deleted_at")
+            .select("id, name, sort_order, created_at, deleted_at")
             .order("id")
             .range(from, to),
         ),
@@ -168,7 +178,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       const liveIds = new Set(live.map((e) => e.id));
       return {
         events: [...live]
-          .toSorted(byCreated)
+          .toSorted(byPlace)
           .map((e): EventRow => ({ id: e.id, name: e.name })),
         roles: roles
           .filter((r) => liveIds.has(r.event_id))
@@ -269,6 +279,9 @@ export function createSupabaseStore(db: SupabaseClient): Store {
           .select("id")
           .single(),
       );
+    },
+    async reorderEvents(ids) {
+      check(await db.rpc("reorder_events", { p_ids: ids }));
     },
     async trashEvent(id, deletedBy, deletedAt) {
       check(

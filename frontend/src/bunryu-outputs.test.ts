@@ -39,12 +39,14 @@ test("copies main links as the list bunryu pastes into a pipeline", () => {
       name: "Hindi YouTube",
       videoEncoding: "copy",
       url: "rtmp://a.rtmp.youtube.com/live2/abcd-1234",
+      audioEncoding: "copy",
       watchUrl: "https://youtu.be/x",
     },
     {
       name: "Hindi Facebook",
       videoEncoding: "copy",
       url: "rtmps://live-api-s.facebook.com:443/rtmp/FB-main",
+      audioEncoding: "copy",
       watchUrl: "",
     },
   ]);

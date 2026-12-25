@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { bunryuOutputsJson, withLink } from "./bunryu-outputs.ts";
+import {
+  bunryuOutputJson,
+  bunryuOutputsJson,
+  withLink,
+} from "./bunryu-outputs.ts";
 
 const youtube = {
   name: "Hindi YouTube",
@@ -60,6 +64,18 @@ test("copies backup links, leaving out destinations with none", () => {
     ],
   );
   assert.deepEqual(withLink([instagram], "backup"), []);
+});
+
+test("copying one destination brings its watch link", () => {
+  assert.deepEqual(JSON.parse(bunryuOutputJson(youtube, "backup")), {
+    name: "Hindi YouTube",
+    url: "rtmp://b.rtmp.youtube.com/live2?backup=1/abcd-1234",
+    watchUrl: "https://youtu.be/x",
+  });
+});
+
+test("copying one destination with no link on that side copies nothing", () => {
+  assert.equal(bunryuOutputJson(instagram, "backup"), "");
 });
 
 test("an empty selection copies an empty list", () => {

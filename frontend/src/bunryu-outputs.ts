@@ -1,5 +1,5 @@
-// What "Copy all for bunryu" puts on the clipboard: the same JSON array of outputs that bunryu's
-// own Copy button makes for a pipeline, so one paste adds every destination as an output. Pure.
+// What the "for bunryu" copies put on the clipboard: the JSON that bunryu's own Copy buttons make,
+// an array of outputs for a pipeline or one object for its open output form. Pure.
 
 import {
   backupUrl,
@@ -22,6 +22,14 @@ export function withLink<T extends Copyable>(
   side: OutputSide,
 ): T[] {
   return keys.filter((key) => urlOf(key, side) !== "");
+}
+
+// One destination, to paste into bunryu's output form, or "" when it has no link on this side.
+// The encodings are left out, so the form keeps the ones already chosen there.
+export function bunryuOutputJson(key: Copyable, side: OutputSide): string {
+  const url = urlOf(key, side);
+  if (!url) return "";
+  return JSON.stringify({ name: key.name, url, watchUrl: key.link ?? "" });
 }
 
 // bunryu's output list needs a name, both encodings and a destination for every output.

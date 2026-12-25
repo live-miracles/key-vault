@@ -6,7 +6,11 @@ import {
   mainUrl,
 } from "../../supabase/functions/_shared/platforms.ts";
 import { actions, app } from "./app.ts";
-import { bunryuOutputsJson, withLink } from "./bunryu-outputs.ts";
+import {
+  bunryuOutputJson,
+  bunryuOutputsJson,
+  withLink,
+} from "./bunryu-outputs.ts";
 import type { OutputSide } from "./bunryu-outputs.ts";
 import {
   bannerFor,
@@ -289,9 +293,9 @@ export async function copySelectedKeyItem(type: string | undefined) {
   if (type === "name") return copyTextValue(key.name);
   if (type === "main-link") return copyTextValue(mainUrl(key));
   if (type === "backup-link") return copyTextValue(backupUrl(key));
-  const url = type === "backup" ? backupUrl(key) : mainUrl(key);
-  if (!url) return;
-  await copyTextValue(JSON.stringify({ name: key.name, url }));
+  if (type !== "main" && type !== "backup") return;
+  const json = bunryuOutputJson(key, type);
+  if (json) await copyTextValue(json);
 }
 
 // ===== Copy all: every destination in the list, as the outputs bunryu pastes into a pipeline =====

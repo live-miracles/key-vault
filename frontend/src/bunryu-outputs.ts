@@ -32,9 +32,10 @@ export function bunryuOutputJson(key: Copyable, side: OutputSide): string {
   return JSON.stringify({ name: key.name, url, watchUrl: key.link ?? "" });
 }
 
-// bunryu's output list needs a name, both encodings and a destination for every output.
-// "copy" is bunryu's own default for both: the stream is passed on as it arrives. The watch
-// link travels with the output, as it does when bunryu copies its own.
+// bunryu's output list needs a name, a video encoding and a destination for every output.
+// "copy" passes the video on as it arrives. No audio encoding is named, so bunryu picks the
+// one that suits the pipeline's input and the destination. The watch link travels with the
+// output, as it does when bunryu copies its own.
 export function bunryuOutputsJson(
   keys: readonly Copyable[],
   side: OutputSide,
@@ -44,7 +45,6 @@ export function bunryuOutputsJson(
       name: key.name,
       videoEncoding: "copy",
       url: urlOf(key, side),
-      audioEncoding: "copy",
       watchUrl: key.link ?? "",
     })),
     null,

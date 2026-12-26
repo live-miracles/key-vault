@@ -19,7 +19,7 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
    It prints the path of each PNG. Done when both themes are written. In PowerShell set the variable first (`$env:PLAYWRIGHT_CORE_DIR = "<scratchpad>\pw"`) and run the same `node` line.
 
 3. **Look.** Read each PNG yourself and check that the change you want to show is visible and nothing is cut off. A change that is not visible gets a closer crop (see Options), not a longer description.
-4. **Report** the full absolute paths. The scratchpad is cleared by a reboot, so say so and offer a durable copy.
+4. **Report** the full absolute paths.
 
 ## Options
 
@@ -43,7 +43,6 @@ description: Screenshots of the Key Vault demo in the dark and light themes, who
 
 - **The demo opens on the list of events.** To shoot an event, add `--click ".event-tile >> nth=0"` with `--wait ".event-tile .status-pill"`, so the statuses have arrived before the click. A `--route` with `?event=` does not work: the demo makes new ids on every load.
 - **The status dots take a moment.** The demo reports its statuses after loading, so wait for `.dest-link .input-dot` when the shot is about the dots (`--wait ".dest-link .input-dot"`).
-- **Windows works.** The script finds Chrome or Edge in Program Files, starts `npm.cmd` through a shell and stops the server with `taskkill`. It looks upward for `package.json`, so it runs from anywhere in the repo.
 - **Headless Chrome's own `--screenshot` flag hangs** on the demo, because the dev page holds a live-reload connection open. Use `shoot.mjs`.
 - **The images in `docs/images` are `.webp`.** `shoot.mjs` writes PNG. Convert with `cwebp` or `sharp` when refreshing those, and keep their file names so the README and docs links stay valid. Where neither is installed (usually Windows), Chrome can do it: load the PNG into an `<img>`, draw it on a `<canvas>` and save `canvas.toDataURL("image/webp", 0.85)`.
 

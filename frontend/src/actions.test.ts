@@ -45,11 +45,15 @@ test('adding an event shows "Event N" at once, then moves to the real id', async
   );
 });
 
-test("renaming and deleting an event, with the next one opened", async () => {
+test("editing and deleting an event, with the next one opened", async () => {
   const { store, actions, demo } = await setup();
   const winter = winterOf(store);
 
-  await actions.renameEvent(winter.id, "Winter Camp");
+  await actions.editEvent(winter.id, {
+    name: "Winter Camp",
+    date: "",
+    lastDay: "",
+  });
   assert.equal(
     store.data.events.find((e) => e.id === winter.id)?.name,
     "Winter Camp",
@@ -254,21 +258,4 @@ test("destinations: add shows a saving card, then the real one; edit and delete"
     demo.store.state.keys.some((k) => k.id === key.id),
     false,
   );
-});
-
-test("a new order of the events is shown and saved", async () => {
-  const { store, actions, demo, errors } = await setup();
-  const reversed = store.data.events.map((e) => e.id).toReversed();
-
-  assert.equal(await actions.reorderEvents(reversed), true);
-
-  assert.deepEqual(
-    store.data.events.map((e) => e.id),
-    reversed,
-  );
-  assert.deepEqual(
-    demo.store.state.events.map((e) => e.id),
-    reversed,
-  );
-  assert.deepEqual(errors, []);
 });

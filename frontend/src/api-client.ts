@@ -47,7 +47,6 @@ const OPERATION_NAMES: Record<OperationName, true> = {
   addInput: true,
   editInput: true,
   reorderInputs: true,
-  reorderEvents: true,
   deleteInput: true,
   addKey: true,
   editKey: true,

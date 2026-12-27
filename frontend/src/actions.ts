@@ -54,7 +54,14 @@ export function createActions(app: AppStore) {
       const tempId = newTempId();
       const outcome = await app.change(
         (data) => {
-          data.events.push({ id: tempId, name, can: NO_RIGHTS, pending: true });
+          data.events.push({
+            id: tempId,
+            name,
+            date: "",
+            lastDay: "",
+            can: NO_RIGHTS,
+            pending: true,
+          });
           select(tempId);
         },
         () => api().addEvent({ name }),
@@ -66,30 +73,20 @@ export function createActions(app: AppStore) {
       return outcome.ok;
     },
 
-    async renameEvent(id: string, name: string): Promise<boolean> {
+    async editEvent(
+      id: string,
+      changes: { name: string; date: string; lastDay: string },
+    ): Promise<boolean> {
       const outcome = await app.change(
         (data) => {
           const event = data.events.find((e) => e.id === id);
-          if (event) event.name = name;
+          if (event) Object.assign(event, changes);
         },
-        () => api().editEvent({ id, name }),
+        () => api().editEvent({ id, ...changes }),
         (data, saved) => {
           const event = data.events.find((e) => e.id === id);
-          if (event) event.name = saved.name;
+          if (event) Object.assign(event, saved);
         },
-      );
-      return outcome.ok;
-    },
-
-    // `ids` are all the events in the order to list them.
-    async reorderEvents(ids: string[]): Promise<boolean> {
-      const outcome = await app.change(
-        (data) => {
-          data.events = data.events.toSorted(
-            (a, b) => ids.indexOf(a.id) - ids.indexOf(b.id),
-          );
-        },
-        () => api().reorderEvents({ ids }),
       );
       return outcome.ok;
     },

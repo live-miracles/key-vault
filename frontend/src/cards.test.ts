@@ -62,6 +62,8 @@ const CANNOT: EventCan = {
 const event: EventItem = {
   id: "e1",
   name: "Event",
+  date: "",
+  lastDay: "",
   can: CANNOT,
 };
 const input = (id: string, name: string, position: number): InputItem => ({

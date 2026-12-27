@@ -25,7 +25,7 @@ export function eventMenuItems(
   if (event.can.rename)
     items.push({
       action: "edit-event",
-      label: "Rename event",
+      label: "Edit name and date",
       icon: "pen",
       danger: false,
     });

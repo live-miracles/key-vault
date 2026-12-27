@@ -2,6 +2,8 @@
 // what it may ask for, and the error every operation fails with. Only erasable TypeScript
 // syntax is used so Node, Deno and the bundler all read it as it is.
 
+import type { EventDates } from "./schedule.ts";
+
 // What a person can be given in one event. Admins and owners are not here: they have access to
 // every event, so they are listed once for the whole app (see AdminRow).
 export const ROLE_TYPES = ["viewer", "editor"] as const;
@@ -10,7 +12,7 @@ export type RoleType = (typeof ROLE_TYPES)[number];
 // ===== What is stored =====
 // Ids are random UUIDs made by the database. Nothing here is ever typed or checked by a person.
 
-export interface EventRow {
+export interface EventRow extends EventDates {
   id: string;
   name: string;
 }
@@ -76,9 +78,12 @@ export interface Data {
 export const HISTORY_DAYS = 30;
 export const TRASH_DAYS = HISTORY_DAYS;
 
+// Who deleted an event that was removed because it had ended.
+export const AUTO_REMOVED_BY = "Key Vault";
+
 // An event in the trash, as the store holds it: when and by whom it was deleted (ISO time and
 // email), and how much it holds.
-export interface TrashRow {
+export interface TrashRow extends EventDates {
   id: string;
   name: string;
   deletedAt: string;
@@ -218,8 +223,6 @@ export interface AppData {
   userEmail: string;
   isAppOwner: boolean;
   canCreateEvents: boolean;
-  // Change the order of the All events page.
-  canReorderEvents: boolean;
   // See the trash and restore events from it.
   canRestoreEvents: boolean;
   // Read the history of changes, compare an event with an earlier version and restore it.
@@ -255,9 +258,10 @@ export interface Operations {
   // Owners only: a new secret, which bunryu must be given before it can report again.
   replaceBunryuSecret: { input: void; output: { url: string; secret: string } };
   addEvent: { input: { name: string }; output: EventView };
+  // Dates left out stay as they are; "" clears one.
   editEvent: {
-    input: { id: string; name: string };
-    output: { id: string; name: string };
+    input: { id: string; name: string; date?: string; lastDay?: string };
+    output: EventRow;
   };
   // Moves the event to the trash.
   deleteEvent: { input: { id: string }; output: void };
@@ -309,7 +313,6 @@ export interface Operations {
     output: { id: string; name: string };
   };
   reorderInputs: { input: { event: string; ids: string[] }; output: void };
-  reorderEvents: { input: { ids: string[] }; output: void };
   deleteInput: { input: { id: string }; output: void };
   addKey: { input: KeyFields; output: KeyView };
   editKey: { input: KeyFields & { id: string }; output: KeyView };

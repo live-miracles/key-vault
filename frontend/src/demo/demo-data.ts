@@ -32,9 +32,17 @@ export async function buildDemoState(
   nowMs = Date.now(),
   uuid: () => string = () => crypto.randomUUID(),
 ): Promise<MemoryState> {
-  const event = (name: string) => ({ id: uuid(), name });
-  const winter = event("Winter Retreat");
-  const spring = event("Spring Festival");
+  // Dated from today, so one event is on and one is coming whenever the demo is opened.
+  const day = (fromNow: number) =>
+    new Date(nowMs + fromNow * DAY).toISOString().slice(0, 10);
+  const event = (name: string, date: string, lastDay = "") => ({
+    id: uuid(),
+    name,
+    date,
+    lastDay,
+  });
+  const winter = event("Winter Retreat", day(-1), day(1));
+  const spring = event("Spring Festival", day(30));
 
   const input = (eventId: string, name: string, position: number) => ({
     id: uuid(),
@@ -357,7 +365,7 @@ export async function buildDemoState(
       kind: "event",
       action: "edited",
       rowId: winter.id,
-      before: { id: winter.id, name: "Winter Retreat draft" },
+      before: { ...winter, name: "Winter Retreat draft" },
       after: { ...winter },
     },
     {

@@ -1462,10 +1462,6 @@
   .event-tile {
     @apply border-base-300 bg-base-200 hover:border-accent flex min-h-28 min-w-0 cursor-pointer flex-col items-start gap-1 rounded-lg border p-4 text-left shadow-sm;
   }
-  /* For an admin, who can also drag it into a new order. */
-  .event-tile[draggable="true"] {
-    @apply cursor-grab;
-  }
   .dest-card {
     @apply border-base-300 bg-base-200 flex flex-col gap-1 rounded-lg border px-2.5 py-2 shadow-sm;
   }
@@ -1529,6 +1525,10 @@
   @apply min-w-0 flex-1 truncate text-lg font-semibold;
 }
 
+.event-card-date {
+  @apply text-ink-muted mt-1 text-xs;
+}
+
 .input-panel {
   @apply flex min-h-0 flex-col p-1.5;
 }
@@ -1552,11 +1552,18 @@
     gap: 0.5rem;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
   }
+  .event-group-head {
+    @apply text-ink-muted mt-3 mb-2 text-sm font-semibold;
+  }
   .event-tile-name {
     @apply max-w-full truncate text-lg font-semibold;
   }
+  .event-tile-date,
   .event-tile-total {
     @apply text-ink-muted text-sm;
+  }
+  .event-tile-over {
+    @apply text-sm font-medium;
   }
   .event-tile-counts {
     @apply mt-auto flex flex-wrap gap-1 pt-2;

@@ -23,10 +23,8 @@ export interface Access {
   isAdmin(): boolean;
   canCreateEvent(): boolean;
   canViewEvent(event: string): boolean;
-  // Rename or delete an event.
+  // Rename, date or delete an event.
   canChangeEvent(event: string): boolean;
-  // Change the order events are listed in, which is the same for everyone.
-  canReorderEvents(): boolean;
   // Add, rename, reorder and delete an event's inputs.
   canManageInputs(event: string): boolean;
   canViewRoles(event: string): boolean;
@@ -73,7 +71,6 @@ export function createAccess(
     canCreateEvent: () => isAdmin,
     canViewEvent,
     canChangeEvent: () => isAdmin,
-    canReorderEvents: () => isAdmin,
     canManageInputs: () => isAdmin,
     canViewRoles: isEditor,
     canAddRole: () => isAdmin,

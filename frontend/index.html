@@ -170,6 +170,22 @@
               next to it.
             </p>
           </fieldset>
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">Date</legend>
+            <input type="date" id="event-date-input" class="input w-full">
+          </fieldset>
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend">
+              Last day, if it runs several days
+            </legend>
+            <input type="date" id="event-last-day-input" class="input w-full">
+            <p class="label text-error" id="event-date-error"></p>
+            <p class="field-help">
+              Optional. Events are listed by date. A week after its last day an
+              event is removed, and can still be brought back from History for
+              30 days. Leave the date empty to keep the event.
+            </p>
+          </fieldset>
         </div>
 
         <div class="modal-action">
@@ -1163,6 +1179,14 @@
               <span>New event</span>
             </button>
           </div>
+          <section
+            id="over-events"
+            class="hidden"
+            aria-labelledby="over-events-head"
+          >
+            <h3 id="over-events-head" class="event-group-head">Over</h3>
+            <div id="over-tiles" class="event-grid"></div>
+          </section>
         </div>
         <div class="event-layout" id="event-layout">
           <aside class="event-side">
@@ -1188,7 +1212,7 @@
                   <span data-icon="users" class="h-4 w-4"></span>
                 </button>
                 <button
-                  title="More: rename or delete this event, see its history"
+                  title="More: edit or delete this event, see its history"
                   aria-label="More about this event"
                   aria-haspopup="menu"
                   class="btn btn-ghost btn-square btn-xs text-accent hidden"
@@ -1198,6 +1222,7 @@
                   <span data-icon="more" class="h-4 w-4"></span>
                 </button>
               </div>
+              <p id="event-card-date" class="event-card-date hidden"></p>
             </section>
             <section class="input-panel" aria-label="Inputs of this event">
               <div class="input-panel-head">

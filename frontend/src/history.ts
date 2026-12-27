@@ -4,7 +4,14 @@
 // (`canSeeHistory`); the list is fetched when the dialog opens and kept only while it is open.
 // Clicking a change in an event that still exists opens that event's compare view (compare.ts).
 
-import { HISTORY_DAYS } from "../../supabase/functions/_shared/types.ts";
+import {
+  isDueForRemoval,
+  sortByDate,
+} from "../../supabase/functions/_shared/schedule.ts";
+import {
+  AUTO_REMOVED_BY,
+  HISTORY_DAYS,
+} from "../../supabase/functions/_shared/types.ts";
 import type {
   ChangeView,
   TrashedEvent,
@@ -19,6 +26,7 @@ import {
   formatDay,
   formatDaysLeft,
   formatWhen,
+  localDay,
 } from "./format.ts";
 import {
   describeLine,
@@ -51,7 +59,7 @@ const plural = (count: number, word: string) =>
 
 function fillFilter() {
   const select = $<HTMLSelectElement>("#history-filter");
-  const events = app.data.events
+  const events = sortByDate(app.data.events, localDay())
     .filter((e) => !e.pending)
     .map(
       (e) =>
@@ -157,12 +165,20 @@ export function deletedEventHtml(
 ): string {
   const holds = `${plural(event.destinations, "destination")}, ${plural(event.inputs, "input")}`;
   const by = event.deletedBy ? ` by ${escapeHtml(event.deletedBy)}` : "";
+  const what =
+    event.deletedBy === AUTO_REMOVED_BY
+      ? "Removed automatically after it ended"
+      : `Deleted${by}`;
+  const undated = isDueForRemoval(event, localDay(nowMs))
+    ? '<p class="trash-meta">Bringing it back clears its date, so it is not removed again.</p>'
+    : "";
   const ago = escapeHtml(formatAgo(nowMs - Date.parse(event.deletedAt)));
   return `
         <li class="trash-row" data-trash-id="${escapeHtml(event.id)}">
             <div class="min-w-0 flex-1">
                 <p class="trash-name">${escapeHtml(event.name)}</p>
-                <p class="trash-meta">Deleted${by}, ${ago} · ${holds}</p>
+                <p class="trash-meta">${what}, ${ago} · ${holds}</p>
+                ${undated}
                 <p class="trash-meta">${escapeHtml(formatDaysLeft(event.expiresAt, nowMs))}</p>
             </div>
             <button type="button" class="btn btn-sm btn-accent" data-action="restore-event">Bring back event</button>

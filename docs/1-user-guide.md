@@ -6,7 +6,8 @@ For the media team: how to add a stream destination and tell whether it is worki
 
 ## What you see
 
-- **An event** is one occasion being streamed. The first page lists your events, each with how many destinations are live or in trouble; **← All events** brings you back to it. With only one event, you go straight into it. Admins can drag an event with the mouse to change the order, for everyone.
+- **An event** is one occasion being streamed. The first page lists your events, each with how many destinations are live or in trouble; **← All events** brings you back to it. With only one event, you go straight into it.
+- **Dates.** An admin can give an event a date, and a last day if it runs several days (`⋯` on the event's card → **Edit name and date**). Events on now or coming are listed first, soonest at the top, then those without a date. Finished ones are under them, in a group of their own called **Over**. **A week after its last day an event is removed**: it goes to **Deleted events**, where an admin can bring it back for 30 days. Until then its card says when. An event without a date is never removed.
 - **Inputs** (on the left) are the feeds of that event, such as English or Hindi. Click one to see only its destinations, or click **All**. A dot beside each says whether its signal is arriving.
 - **Destinations** are the cards: every place an input goes live, such as a YouTube channel, a Facebook page or a TV channel. On each card, a dot before **Main** and before **Backup** says whether that stream is on: green is live, yellow is unstable, red is a problem, and grey is off or not started yet. Hover a dot for the words. A destination with no backup has no backup dot, and while bunryu is not reporting there are no dots.
 - **Search** at the top finds a destination by name, input, platform or note. Paste a stream key into it to find who is using that key.
@@ -64,12 +65,12 @@ A red card says in plain words what is probably wrong. The usual ones:
 
 ## Who can do what
 
-| Role       | Can                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                  |
-| **Editor** | Add, edit and delete destinations. Can be limited to one input.                                                                                                                                                  |
-| **Admin**  | Everything, in every event: create, rename, delete and restore events, manage inputs, share events, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
-| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                               |
+| Role       | Can                                                                                                                                                                                                                    |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                        |
+| **Editor** | Add, edit and delete destinations. Can be limited to one input.                                                                                                                                                        |
+| **Admin**  | Everything, in every event: create, rename, date, delete and restore events, manage inputs, share events, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
+| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                                     |
 
 If a button you expect is missing, you do not have that role for this event: ask an admin to change it under **Share**.
 
@@ -81,7 +82,7 @@ Admins see two extra buttons in the bar at the top, named **History** and **Admi
 
 - **Admins** (shield) lists everyone who has every event. The owners named in the server's settings are listed first and marked **Fixed**: they cannot be removed here. Any admin can add other admins by email and remove the ones added here, but not themselves. **Share** also lists them, read only.
 - **History** (clock) lists every change of the last 30 days, newest first, grouped by day: who did it, when, and what. Choose **All events**, one event, **Deleted events** or **Admins** at the top. Several changes by one person in one event within ten minutes are folded into one line; open it to see each. Stream keys are never written out in the list.
-  - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. After 30 days it is removed for good, stream keys included.
+  - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. An event removed because it had ended comes back without its date, so give it a new one if it needs one. After 30 days it is removed for good, stream keys included.
   - Click a change in an event that still exists to open that event's version history. **History of this event** in the `⋯` menu on an event's card opens the same view.
 
 #### Going back to an earlier version

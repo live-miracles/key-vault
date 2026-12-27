@@ -295,6 +295,24 @@ test("each change is described in plain words, never with a stream key", () => {
     "renamed the event “Old” to “New”",
   );
   assert.equal(
+    text(
+      "event",
+      "edited",
+      { id: EVENT, name: "Winter", date: "", lastDay: "" },
+      { id: EVENT, name: "Winter", date: "2026-11-20", lastDay: "" },
+    ),
+    "changed the date of “Winter”",
+  );
+  assert.equal(
+    text(
+      "event",
+      "edited",
+      { id: EVENT, name: "Old", date: "", lastDay: "" },
+      { id: EVENT, name: "New", date: "2026-11-20", lastDay: "" },
+    ),
+    "renamed the event “Old” to “New” and changed its date",
+  );
+  assert.equal(
     text("event", "deleted", { id: EVENT, name: "Winter" }, null),
     "deleted the event “Winter”",
   );
@@ -464,7 +482,9 @@ test("names in the lists are escaped, and a change in an event that is gone is n
       eventName: "Gone",
     }),
   ];
-  app.data.events = [{ id: EVENT, name: evil, can: CANNOT }];
+  app.data.events = [
+    { id: EVENT, name: evil, date: "", lastDay: "", can: CANNOT },
+  ];
   const html = changesHtml([list[1], list[0]], true, NOW);
   assert.doesNotMatch(html, /<img/);
   assert.match(html, /&lt;img/);
@@ -476,6 +496,8 @@ test("names in the lists are escaped, and a change in an event that is gone is n
     {
       id: EVENT,
       name: evil,
+      date: "",
+      lastDay: "",
       deletedAt: at(60),
       deletedBy: "a@example.org",
       destinations: 2,

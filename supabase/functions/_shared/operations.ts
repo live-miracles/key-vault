@@ -20,11 +20,13 @@ import {
   stateAt,
   stepCount,
 } from "./history.ts";
+import { cleanDates, datesProblem, isDueForRemoval } from "./schedule.ts";
 import { deriveSecrets, newSecret } from "./secrets.ts";
 import { buildStatusReport } from "./status.ts";
 import type { InstanceInfo, PipelineRow, StatusRow } from "./status.ts";
 import {
   ApiError,
+  AUTO_REMOVED_BY,
   CHANGE_KINDS,
   HISTORY_DAYS,
   ROLE_TYPES,
@@ -65,13 +67,12 @@ export interface Store {
     pipelines: PipelineRow[];
     instances: InstanceInfo[];
   }>;
+  // A new event has no date.
   createEvent(name: string): Promise<EventRow>;
-  updateEvent(id: string, name: string): Promise<void>;
-  // `load()` lists events in this order; one made later goes to the end.
-  reorderEvents(ids: string[]): Promise<void>;
+  updateEvent(id: string, event: Omit<EventRow, "id">): Promise<void>;
   // The event leaves `load()` with its roles, inputs and keys, but is kept whole.
   trashEvent(id: string, deletedBy: string, deletedAt: string): Promise<void>;
-  restoreEvent(id: string): Promise<void>;
+  restoreEvent(id: string, clearDates: boolean): Promise<void>;
   // Every event in the trash, expired or not.
   loadTrash(): Promise<TrashRow[]>;
   // Removes for good the events deleted before this time (ISO), with their roles, keys and inputs.
@@ -137,6 +138,9 @@ export interface Context {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// The day it is for the server. Where the person is it may differ by one, which the week an
+// event is kept after it ends makes no matter.
+const dayOf = (nowMs: number) => new Date(nowMs).toISOString().slice(0, 10);
 const TRASH_MS = TRASH_DAYS * DAY_MS;
 const HISTORY_MS = HISTORY_DAYS * DAY_MS;
 
@@ -297,6 +301,43 @@ function everyEventPeople(data: Data, ctx: Context) {
   ];
 }
 
+// An event a week past its last day goes to the trash, where it waits like any deleted one.
+// Done when somebody loads the data, as the emptying of the trash is: nothing shows an event
+// while nobody looks. Returns the data without the events removed.
+async function removeFinished(
+  store: Store,
+  ctx: Context,
+  data: Data,
+): Promise<Data> {
+  const removed = new Set<string>();
+  for (const event of data.events) {
+    if (!isDueForRemoval(event, dayOf(ctx.nowMs))) continue;
+    try {
+      await store.trashEvent(
+        event.id,
+        AUTO_REMOVED_BY,
+        new Date(ctx.nowMs).toISOString(),
+      );
+    } catch (error) {
+      console.error("Could not remove a finished event:", error);
+      continue;
+    }
+    removed.add(event.id);
+    await record(store, { ...ctx, email: AUTO_REMOVED_BY }, [
+      rowChange("event", event.id, holdings(data, event), null),
+    ]);
+  }
+  const kept = <T extends { event: string }>(rows: T[]) =>
+    rows.filter((row) => !removed.has(row.event));
+  return {
+    ...data,
+    events: data.events.filter((e) => !removed.has(e.id)),
+    roles: kept(data.roles),
+    inputs: kept(data.inputs),
+    keys: kept(data.keys),
+  };
+}
+
 export async function getAllData(store: Store, ctx: Context): Promise<AppData> {
   // Housekeeping: an event that has been in the trash too long goes for good, stream keys
   // included. Nothing reads it from then on anyway, so a failure here is only logged.
@@ -312,12 +353,13 @@ export async function getAllData(store: Store, ctx: Context): Promise<AppData> {
     console.error("Could not remove old changes:", error);
   }
 
-  const { data, access } = await load(store, ctx);
+  const loaded = await load(store, ctx);
+  const { access } = loaded;
+  const data = await removeFinished(store, ctx, loaded.data);
   return {
     userEmail: ctx.email,
     isAppOwner: ctx.isAppOwner,
     canCreateEvents: access.canCreateEvent(),
-    canReorderEvents: access.canReorderEvents(),
     canRestoreEvents: access.canRestoreEvents(),
     canSeeHistory: access.canSeeHistory(),
     canManageAdmins: access.canManageAdmins(),
@@ -448,36 +490,24 @@ export async function editEvent(
   if (!old || !access.canViewEvent(id)) throw notFound("The event");
   if (!access.canChangeEvent(id)) throw denied();
 
-  await store.updateEvent(id, name);
-  if (old.name !== name) {
+  const dates = cleanDates(
+    payload.date === undefined ? old.date : text(payload.date),
+    payload.lastDay === undefined ? old.lastDay : text(payload.lastDay),
+  );
+  const redated = dates.date !== old.date || dates.lastDay !== old.lastDay;
+  if (redated) {
+    const problem = datesProblem(dates, dayOf(ctx.nowMs));
+    if (problem) throw invalid(problem);
+  }
+
+  const saved = { id, name, ...dates };
+  await store.updateEvent(id, { name, ...dates });
+  if (redated || old.name !== name) {
     await record(store, ctx, [
-      rowChange("event", id, { ...old }, { id, name }),
+      rowChange("event", id, { ...old }, { ...saved }),
     ]);
   }
-  return { id, name };
-}
-
-// Every event's id, in the order they should be listed. The order is only how the All events
-// page is laid out, not part of any event, so it is left out of the history: one move shifts
-// many events and would fill it with a line for each.
-export async function reorderEvents(
-  store: Store,
-  ctx: Context,
-  input: Operations["reorderEvents"]["input"],
-) {
-  const payload = body(input);
-  if (!Array.isArray(payload.ids))
-    throw invalid('The request is missing "ids".');
-  const ids = payload.ids.map(text);
-
-  const { data, access } = await load(store, ctx);
-  if (!access.canReorderEvents()) throw denied();
-  checkSameIds(
-    ids,
-    data.events.map((e) => e.id),
-    "events",
-  );
-  await store.reorderEvents(ids);
+  return saved;
 }
 
 export async function deleteEvent(
@@ -537,7 +567,8 @@ export async function restoreEvent(
   const trashed = (await restorable(store, ctx)).find((t) => t.id === id);
   if (!trashed) throw notFound("The deleted event");
 
-  await store.restoreEvent(id);
+  // One long over would be removed again at once, so it comes back without its date.
+  await store.restoreEvent(id, isDueForRemoval(trashed, dayOf(ctx.nowMs)));
   await record(store, ctx, [
     {
       event: id,
@@ -1292,7 +1323,6 @@ export const operations: { [N in OperationName]: Operation<N> } = {
   replaceBunryuSecret,
   addEvent,
   editEvent,
-  reorderEvents,
   deleteEvent,
   getTrash,
   restoreEvent,

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { eventTileHtml, hasEventList, resolveEvent } from "./event-list.ts";
+import {
+  describeDates,
+  eventTileHtml,
+  groupEvents,
+  hasEventList,
+  resolveEvent,
+} from "./event-list.ts";
 import { emptyData } from "./model.ts";
 import type { EventItem, KeyItem, LoadedData } from "./model.ts";
 import type {
@@ -134,12 +140,40 @@ test("an event's name is shown as text, never as markup", () => {
   assert.doesNotMatch(html, /<img>/);
 });
 
-test("an event's card can be dragged only by someone who may reorder", () => {
-  const loaded = data([event("winter")]);
-  const tile = () =>
-    eventTileHtml(loaded.events[0], { data: loaded, report: null, nowMs: 0 });
+const noonOn = (day: string) => new Date(`${day}T12:00:00`).getTime();
 
-  assert.doesNotMatch(tile(), /draggable/);
-  loaded.canReorderEvents = true;
-  assert.match(tile(), /draggable="true"/);
+test("an event without a date says nothing about dates", () => {
+  assert.deepEqual(describeDates({ date: "", lastDay: "" }, 0), {
+    when: "",
+    over: "",
+  });
+});
+
+test("finished events are a group of their own", () => {
+  const events = [
+    { date: "2026-12-20", lastDay: "" },
+    { date: "", lastDay: "" },
+    { date: "2026-12-30", lastDay: "" },
+  ];
+
+  const { current, over } = groupEvents(events, noonOn("2026-12-27"));
+
+  assert.deepEqual(
+    current.map((e) => e.date),
+    ["2026-12-30", ""],
+  );
+  assert.deepEqual(
+    over.map((e) => e.date),
+    ["2026-12-20"],
+  );
+});
+
+test("an event that is over says when it will be removed", () => {
+  const dates = { date: "2026-12-25", lastDay: "2026-12-27" };
+
+  assert.equal(describeDates(dates, noonOn("2026-12-27")).over, "");
+  assert.match(
+    describeDates(dates, noonOn("2026-12-28")).over,
+    /^Over\. Will be removed on .*3.*\.$/,
+  );
 });

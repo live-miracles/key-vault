@@ -79,15 +79,12 @@ export function createMemoryStore(
       state.status = { rows: [], pipelines: [], instances: [] };
     },
     async createEvent(name) {
-      const event = { id: nextId(), name };
+      const event = { id: nextId(), name, date: "", lastDay: "" };
       state.events.push(event);
       return structuredClone(event);
     },
-    async updateEvent(id, name) {
-      find(state.events, id).name = name;
-    },
-    async reorderEvents(ids) {
-      state.events = ids.map((id) => find(state.events, id));
+    async updateEvent(id, event) {
+      Object.assign(find(state.events, id), event);
     },
     async trashEvent(id, deletedBy, deletedAt) {
       const event = find(state.events, id);
@@ -106,11 +103,13 @@ export function createMemoryStore(
       state.keys = state.keys.filter((k) => k.event !== id);
       state.inputs = state.inputs.filter((i) => i.event !== id);
     },
-    async restoreEvent(id) {
+    async restoreEvent(id, clearDates) {
       const bundle = state.trash.find((b) => b.event.id === id);
       if (!bundle) throw new Error("not found");
       state.trash = state.trash.filter((b) => b.event.id !== id);
-      state.events.push(bundle.event);
+      state.events.push(
+        clearDates ? { ...bundle.event, date: "", lastDay: "" } : bundle.event,
+      );
       state.roles.push(...bundle.roles);
       state.inputs.push(...bundle.inputs);
       state.keys.push(...bundle.keys);
@@ -118,8 +117,7 @@ export function createMemoryStore(
     async loadTrash() {
       return state.trash.map(
         (b): TrashRow => ({
-          id: b.event.id,
-          name: b.event.name,
+          ...b.event,
           deletedAt: b.deletedAt,
           deletedBy: b.deletedBy,
           destinations: b.keys.length,

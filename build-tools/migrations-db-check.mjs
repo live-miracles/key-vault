@@ -116,19 +116,24 @@ try {
   // The function that made an event and its admin role is gone: admins have every event.
   psql(`select public.create_event('Event x', null)`, { fail: true });
 
-  // ---- the order of events ----
-  // Unplaced until an admin reorders them; then numbered as listed.
+  // ---- the dates of events ----
+  // A new event has none. A last day needs a first day, and cannot be before it.
+  const dated = newEvent("Event dated");
+  const setDates = (first, last) =>
+    `update public.events set event_date = ${first}, last_day = ${last} where id = '${dated}'`;
   assert.equal(
-    psql(`select count(*) from public.events where sort_order is not null`),
+    psql(`select count(*) from public.events where event_date is not null`),
     "0",
   );
-  psql(
-    `select public.reorder_events(array['${bare.event.id}', '${eventId}']::uuid[])`,
-  );
-  assert.equal(
-    psql(`select string_agg(name, ',' order by sort_order) from public.events`),
-    "Event two,Event one",
-  );
+  psql(setDates("'2026-12-27'", "null"));
+  psql(setDates("'2026-12-27'", "'2026-12-29'"));
+  psql(setDates("'2026-12-27'", "'2026-12-26'"), { fail: true });
+  psql(setDates("null", "'2026-12-29'"), { fail: true });
+  psql(`delete from public.events where id = '${dated}'`);
+  // The order set by hand is gone with its function.
+  psql(`select public.reorder_events(array['${eventId}']::uuid[])`, {
+    fail: true,
+  });
 
   // ---- inputs ----
   // An input belongs to one event: its order and its names are that event's own.

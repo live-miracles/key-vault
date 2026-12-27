@@ -4,7 +4,7 @@
 export interface KeyMenuItem {
   action: "copy-selected-key-item" | "edit-key-by-id" | "delete-key-by-id";
   // For a copy: what is copied (read by `copySelectedKeyItem`).
-  type?: "name" | "main-link" | "backup-link" | "main" | "backup";
+  type?: "name" | "watch-link" | "main-url" | "backup-url" | "main" | "backup";
   label: string;
   icon: "copy" | "pen" | "trash";
   danger: boolean;
@@ -22,6 +22,7 @@ export function keyMenu(key: {
   name: string;
   main: string;
   backup: string;
+  watchLink: string;
 }): KeyMenu {
   // A destination still being saved has nothing to copy or change yet.
   if (key.pending) return { copy: [], manage: [] };
@@ -35,9 +36,11 @@ export function keyMenu(key: {
       danger: false,
     });
   if (key.name) add("name", "Copy name");
-  // The plain address, for pasting anywhere; then the {name, url} that bunryu takes.
-  if (key.main) add("main-link", "Copy Main link");
-  if (key.backup) add("backup-link", "Copy Backup link");
+  if (key.watchLink) add("watch-link", "Copy watch link");
+  // The plain stream address, for pasting anywhere; then the {name, url} that bunryu takes.
+  // "Stream URL", not "link": that word means the watch link to the media team.
+  if (key.main) add("main-url", "Copy Main stream URL");
+  if (key.backup) add("backup-url", "Copy Backup stream URL");
   if (key.main) add("main", "Copy Main for bunryu");
   if (key.backup) add("backup", "Copy Backup for bunryu");
   const manage: KeyMenuItem[] = key.canChange

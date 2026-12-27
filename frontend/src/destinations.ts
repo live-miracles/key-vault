@@ -259,6 +259,7 @@ function showLinksMenu(
     name: key.name,
     main: mainUrl(key),
     backup: backupUrl(key),
+    watchLink: key.link ?? "",
   });
   const line = (item: KeyMenuItem) =>
     menuItemHtml(
@@ -291,8 +292,9 @@ export async function copySelectedKeyItem(type: string | undefined) {
   const key = app.data.keys.find((k) => k.id === menuKeyId);
   if (!key) return;
   if (type === "name") return copyTextValue(key.name);
-  if (type === "main-link") return copyTextValue(mainUrl(key));
-  if (type === "backup-link") return copyTextValue(backupUrl(key));
+  if (type === "watch-link") return copyTextValue(key.link);
+  if (type === "main-url") return copyTextValue(mainUrl(key));
+  if (type === "backup-url") return copyTextValue(backupUrl(key));
   if (type !== "main" && type !== "backup") return;
   const json = bunryuOutputJson(key, type);
   if (json) await copyTextValue(json);

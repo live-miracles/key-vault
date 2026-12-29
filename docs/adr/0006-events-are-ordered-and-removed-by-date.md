@@ -8,7 +8,7 @@ Admins put the events in order by dragging cards, and deleted old ones by hand. 
 
 ## Decision
 
-- **A date is optional.** An event has a date, and a last day when it runs several days. One without a date is listed after the dated ones that are not over, and is never removed, for streams that do not end. The order set by hand is gone.
+- **A date is optional.** A dated event has a first and a last day, the same for one day: the form fills the last day in from the first, so it is picked from the right month, and the server never saves one without the other. One without a date is listed after the dated ones that are not over, and is never removed, for streams that do not end. The order set by hand is gone.
 - **A week after its last day an event goes to Deleted events**, the same trash as a deleted one: kept 30 days, then removed for good with its stream keys. History records it as done by "Key Vault". The week leaves time to fix a wrong date or reuse the links.
 - **Removed when somebody loads the data**, as the trash is emptied, with no scheduled job to set up. Nothing shows an event while nobody looks, so doing it late does no harm: the 30 days start when it is removed.
 - **The server's day is the UTC day.** The browser says "Over" by the person's own day. They differ by hours, which a week's margin makes no matter.

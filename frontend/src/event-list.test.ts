@@ -169,6 +169,8 @@ test("finished events are a group of their own", () => {
 });
 
 test("an event that is over says when it will be removed", () => {
+  const oneDay = { date: "2026-12-25", lastDay: "2026-12-25" };
+  assert.doesNotMatch(describeDates(oneDay, 0).when, /–/);
   const dates = { date: "2026-12-25", lastDay: "2026-12-27" };
 
   assert.equal(describeDates(dates, noonOn("2026-12-27")).over, "");

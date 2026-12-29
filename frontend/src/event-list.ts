@@ -81,7 +81,8 @@ export function describeDates(
 ): { when: string; over: string } {
   if (!event.date) return { when: "", over: "" };
   const day = (value: string) => formatDate(value, nowMs);
-  const when = event.lastDay
+  const several = event.lastDay && event.lastDay !== event.date;
+  const when = several
     ? `${day(event.date)} – ${day(event.lastDay)}`
     : day(event.date);
   const over = isFinished(event, localDay(nowMs))

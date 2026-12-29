@@ -24,16 +24,17 @@ async function setup() {
 const winterOf = (store: AppStore) =>
   must(store.data.events.find((e) => e.name === "Winter Retreat"));
 
-test('adding an event shows "Event N" at once, then moves to the real id', async () => {
+test("adding an event shows it at once, then moves to the real id", async () => {
   const { store, actions, demo } = await setup();
   const selected: string[] = [];
+  const typed = { name: "Spring Camp", date: "", lastDay: "" };
 
-  assert.equal(await actions.addEvent((id) => selected.push(id)), true);
+  assert.equal(await actions.addEvent(typed, (id) => selected.push(id)), true);
 
   assert.equal(selected.length, 2);
   assert.match(must(selected[0]), /^new-/);
   const added = must(store.data.events.find((e) => e.id === selected[1]));
-  assert.equal(added.name, "Event 1");
+  assert.equal(added.name, "Spring Camp");
   assert.equal(added.pending, undefined);
   assert.equal(
     store.data.events.some((e) => e.id === selected[0]),

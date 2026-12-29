@@ -2205,6 +2205,40 @@ test("dates that would remove the event at once are refused", async () => {
   assert.equal(must(store.state.events[0]).date, "");
 });
 
+test("an event can be created with its dates, held to the same rules", async () => {
+  const store = seed();
+  const create = (date: string, lastDay: string) =>
+    ops.addEvent(store, admin, { name: "Camp", date, lastDay });
+
+  assert.equal(await refused(create("2025-11-20", "")), "invalid");
+  assert.equal(await refused(create("", "2026-11-22")), "invalid");
+  assert.equal(await refused(create("2026-11-20", "2026-11-19")), "invalid");
+  assert.equal(store.state.events.length, 2);
+
+  const created = await create("2026-11-20", "2026-11-22");
+  assert.equal(created.date, "2026-11-20");
+  assert.equal(created.lastDay, "2026-11-22");
+  assert.equal(must(store.state.events[2]).date, "2026-11-20");
+  const [change] = await ops.getHistory(store, admin, {});
+  assert.equal(must(must(change).after).lastDay, "2026-11-22");
+});
+
+test("renaming a one-day event saved without a last day is not a date change", async () => {
+  const store = seed();
+  must(store.state.events[0]).date = "2026-11-20";
+
+  await ops.editEvent(store, admin, {
+    id: E1,
+    name: "Renamed",
+    date: "2026-11-20",
+    lastDay: "2026-11-20",
+  });
+
+  assert.equal(must(store.state.events[0]).lastDay, "2026-11-20");
+  const [change] = await ops.getHistory(store, admin, {});
+  assert.equal(must(must(change).before).lastDay, "2026-11-20");
+});
+
 test("a finished event stays a week, then goes to Deleted events", async () => {
   const store = seed();
   await setDates(store, "2026-11-12", "2026-11-13");

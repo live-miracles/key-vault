@@ -261,9 +261,17 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       check(await db.rpc("replace_bunryu_secret", { p_secret: secret }));
     },
 
-    async createEvent(name) {
+    async createEvent({ name, date, lastDay }) {
       const row = check(
-        await db.from("events").insert({ name }).select(EVENT_COLUMNS).single(),
+        await db
+          .from("events")
+          .insert({
+            name,
+            event_date: date || null,
+            last_day: lastDay || null,
+          })
+          .select(EVENT_COLUMNS)
+          .single(),
       );
       return toEvent(row);
     },

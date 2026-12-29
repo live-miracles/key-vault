@@ -44,27 +44,23 @@ export function createActions(app: AppStore) {
   return {
     // ===== Events =====
 
-    // Adds "Event N". `select` shows the new event: first under its stand-in id, then under
-    // the real one.
-    async addEvent(select: (eventId: string) => void): Promise<boolean> {
-      const numbers = app.data.events
-        .filter((e) => e.name.startsWith("Event "))
-        .map((e) => parseInt(e.name.split(" ")[1], 10) || 0);
-      const name = `Event ${Math.max(...numbers, 0) + 1}`;
+    // `select` shows the new event: first under its stand-in id, then under the real one.
+    async addEvent(
+      fields: { name: string; date: string; lastDay: string },
+      select: (eventId: string) => void,
+    ): Promise<boolean> {
       const tempId = newTempId();
       const outcome = await app.change(
         (data) => {
           data.events.push({
             id: tempId,
-            name,
-            date: "",
-            lastDay: "",
+            ...fields,
             can: NO_RIGHTS,
             pending: true,
           });
           select(tempId);
         },
-        () => api().addEvent({ name }),
+        () => api().addEvent(fields),
         (data, saved) => {
           replace(data.events, tempId, saved as EventItem);
           select(saved.id);

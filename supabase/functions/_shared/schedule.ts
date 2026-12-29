@@ -8,7 +8,8 @@ export const DAYS_AFTER_EVENT = 7;
 export interface EventDates {
   // The day the event starts, or "" for an event without a date, which is never removed.
   date: string;
-  // The last day of an event that runs several days, else "".
+  // The same as `date` for a one-day event. "" without a date, and in events saved before every
+  // dated event kept one.
   lastDay: string;
 }
 
@@ -41,9 +42,9 @@ export function isDueForRemoval(event: EventDates, today: string): boolean {
   return Boolean(event.date) && today >= removalDay(event);
 }
 
-// A last day that is the first day says nothing, so it is not kept.
+// An event with a date is always saved with a last day.
 export function cleanDates(date: string, lastDay: string): EventDates {
-  return { date, lastDay: lastDay === date ? "" : lastDay };
+  return { date, lastDay: lastDay || date };
 }
 
 // Why these dates cannot be saved, or "". Dates that would remove the event at once are

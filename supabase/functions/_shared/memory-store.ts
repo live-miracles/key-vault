@@ -78,8 +78,8 @@ export function createMemoryStore(
       state.bunryuSecret = secret;
       state.status = { rows: [], pipelines: [], instances: [] };
     },
-    async createEvent(name) {
-      const event = { id: nextId(), name, date: "", lastDay: "" };
+    async createEvent(fields) {
+      const event = { id: nextId(), ...fields };
       state.events.push(event);
       return structuredClone(event);
     },

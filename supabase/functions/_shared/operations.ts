@@ -67,8 +67,7 @@ export interface Store {
     pipelines: PipelineRow[];
     instances: InstanceInfo[];
   }>;
-  // A new event has no date.
-  createEvent(name: string): Promise<EventRow>;
+  createEvent(event: Omit<EventRow, "id">): Promise<EventRow>;
   updateEvent(id: string, event: Omit<EventRow, "id">): Promise<void>;
   // The event leaves `load()` with its roles, inputs and keys, but is kept whole.
   trashEvent(id: string, deletedBy: string, deletedAt: string): Promise<void>;
@@ -467,8 +466,12 @@ export async function addEvent(
   const { access } = await load(store, ctx);
   if (!access.canCreateEvent()) throw denied();
 
+  const dates = cleanDates(text(payload.date), text(payload.lastDay));
+  const problem = datesProblem(dates, dayOf(ctx.nowMs));
+  if (problem) throw invalid(problem);
+
   // Admins have access to every event, so nobody needs a role in the one they create.
-  const created = await store.createEvent(name);
+  const created = await store.createEvent({ name, ...dates });
   await record(store, ctx, [
     rowChange("event", created.id, null, { ...created }),
   ]);
@@ -490,11 +493,14 @@ export async function editEvent(
   if (!old || !access.canViewEvent(id)) throw notFound("The event");
   if (!access.canChangeEvent(id)) throw denied();
 
+  // Filling in the last day of an event saved without one is not a change of date.
+  const before = { ...old, ...cleanDates(old.date, old.lastDay) };
   const dates = cleanDates(
-    payload.date === undefined ? old.date : text(payload.date),
-    payload.lastDay === undefined ? old.lastDay : text(payload.lastDay),
+    payload.date === undefined ? before.date : text(payload.date),
+    payload.lastDay === undefined ? before.lastDay : text(payload.lastDay),
   );
-  const redated = dates.date !== old.date || dates.lastDay !== old.lastDay;
+  const redated =
+    dates.date !== before.date || dates.lastDay !== before.lastDay;
   if (redated) {
     const problem = datesProblem(dates, dayOf(ctx.nowMs));
     if (problem) throw invalid(problem);
@@ -503,9 +509,7 @@ export async function editEvent(
   const saved = { id, name, ...dates };
   await store.updateEvent(id, { name, ...dates });
   if (redated || old.name !== name) {
-    await record(store, ctx, [
-      rowChange("event", id, { ...old }, { ...saved }),
-    ]);
+    await record(store, ctx, [rowChange("event", id, before, { ...saved })]);
   }
   return saved;
 }

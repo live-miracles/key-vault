@@ -35,7 +35,7 @@ export async function buildDemoState(
   // Dated from today, so one event is on and one is coming whenever the demo is opened.
   const day = (fromNow: number) =>
     new Date(nowMs + fromNow * DAY).toISOString().slice(0, 10);
-  const event = (name: string, date: string, lastDay = "") => ({
+  const event = (name: string, date: string, lastDay = date) => ({
     id: uuid(),
     name,
     date,

@@ -257,7 +257,10 @@ export interface Operations {
   getBunryuSettings: { input: void; output: { url: string; secret: string } };
   // Owners only: a new secret, which bunryu must be given before it can report again.
   replaceBunryuSecret: { input: void; output: { url: string; secret: string } };
-  addEvent: { input: { name: string }; output: EventView };
+  addEvent: {
+    input: { name: string; date?: string; lastDay?: string };
+    output: EventView;
+  };
   // Dates left out stay as they are; "" clears one.
   editEvent: {
     input: { id: string; name: string; date?: string; lastDay?: string };

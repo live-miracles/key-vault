@@ -69,6 +69,14 @@ test("dates that cannot be saved say why", () => {
   assert.match(problem("2025-12-28"), /removed at once/);
 });
 
-test("a last day that is the first day is not kept", () => {
-  assert.deepEqual(cleanDates("2026-12-27", "2026-12-27"), on("2026-12-27"));
+test("an event with a date always has a last day", () => {
+  assert.deepEqual(
+    cleanDates("2026-12-27", ""),
+    on("2026-12-27", "2026-12-27"),
+  );
+  assert.deepEqual(
+    cleanDates("2026-12-27", "2026-12-29"),
+    on("2026-12-27", "2026-12-29"),
+  );
+  assert.deepEqual(cleanDates("", ""), on(""));
 });

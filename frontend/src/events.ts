@@ -7,6 +7,7 @@ import {
 import { TRASH_DAYS } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { $, confirmAction } from "./dom.ts";
+import { lastDayAfterStart } from "./event-form.ts";
 import {
   describeDates,
   eventTileHtml,
@@ -16,6 +17,7 @@ import {
 import { eventMenuItems } from "./event-menu.ts";
 import { localDay } from "./format.ts";
 import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
+import type { EventItem } from "./model.ts";
 import { route } from "./route.ts";
 
 const NAME_PATTERN = /^[a-zA-Z0-9_\- ]*$/;
@@ -117,23 +119,42 @@ export function toggleEventMenu(button: HTMLElement) {
   );
 }
 
-export async function addEventBtn() {
-  if (!app.data.canCreateEvents) return;
-  $<HTMLButtonElement>("#add-event-btn").disabled = true;
-  await actions.addEvent((id) => selectEvent(id));
-  $<HTMLButtonElement>("#add-event-btn").disabled = !app.data.canCreateEvents;
+// The first day as it was before the latest change to it.
+let formDate = "";
+
+export function initEventForm() {
+  const dateInput = $<HTMLInputElement>("#event-date-input");
+  const lastDayInput = $<HTMLInputElement>("#event-last-day-input");
+  dateInput.addEventListener("input", () => {
+    lastDayInput.value = lastDayAfterStart(
+      lastDayInput.value,
+      formDate,
+      dateInput.value,
+    );
+    formDate = dateInput.value;
+  });
+}
+
+// One form adds and edits an event. With no event it opens empty, for a new one.
+function openEventForm(event?: EventItem) {
+  const dates = cleanDates(event?.date ?? "", event?.lastDay ?? "");
+  formDate = dates.date;
+  $<HTMLInputElement>("#event-id-input").value = event?.id ?? "";
+  $<HTMLInputElement>("#event-name-input").value = event?.name ?? "";
+  $<HTMLInputElement>("#event-date-input").value = dates.date;
+  $<HTMLInputElement>("#event-last-day-input").value = dates.lastDay;
+  ($("#event-name-input").nextElementSibling as HTMLElement).innerText = "";
+  $("#event-date-error").innerText = "";
+  $<HTMLDialogElement>("#event-modal").showModal();
+}
+
+export function addEventBtn() {
+  if (app.data.canCreateEvents) openEventForm();
 }
 
 export function editEventBtn() {
   const event = app.data.events.find((e) => e.id === route.event());
-  if (!event) return;
-  $<HTMLInputElement>("#event-id-input").value = event.id;
-  $<HTMLInputElement>("#event-name-input").value = event.name;
-  $<HTMLInputElement>("#event-date-input").value = event.date;
-  $<HTMLInputElement>("#event-last-day-input").value = event.lastDay;
-  ($("#event-name-input").nextElementSibling as HTMLElement).innerText = "";
-  $("#event-date-error").innerText = "";
-  $<HTMLDialogElement>("#event-modal").showModal();
+  if (event) openEventForm(event);
 }
 
 export async function saveEventForm(evt: Event) {
@@ -155,24 +176,28 @@ export async function saveEventForm(evt: Event) {
 
   const dateInput = $<HTMLInputElement>("#event-date-input");
   const lastDayInput = $<HTMLInputElement>("#event-last-day-input");
-  const dates = cleanDates(dateInput.value, lastDayInput.value);
+  const dates = { date: dateInput.value, lastDay: lastDayInput.value };
   const event = app.data.events.find((e) => e.id === id);
+  const before = cleanDates(event?.date ?? "", event?.lastDay ?? "");
   const redated =
-    dates.date !== event?.date || dates.lastDay !== event?.lastDay;
+    dates.date !== before.date || dates.lastDay !== before.lastDay;
   // A date typed only in part reads as empty, which would clear it unnoticed.
   const problem =
     dateInput.validity.badInput || lastDayInput.validity.badInput
       ? "Finish typing the date, or clear it."
-      : redated
-        ? datesProblem(dates, localDay())
-        : "";
+      : dates.date && !dates.lastDay
+        ? "Add the last day too. For one day, use the first day."
+        : redated
+          ? datesProblem(dates, localDay())
+          : "";
   $("#event-date-error").innerText = problem;
   if (problem) {
     evt.preventDefault();
     return;
   }
 
-  await actions.editEvent(id, { name, ...dates });
+  if (id) await actions.editEvent(id, { name, ...dates });
+  else await actions.addEvent({ name, ...dates }, selectEvent);
 }
 
 export async function deleteEventBtn() {

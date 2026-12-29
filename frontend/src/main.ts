@@ -43,6 +43,7 @@ import {
   addEventBtn,
   deleteEventBtn,
   editEventBtn,
+  initEventForm,
   renderEventList,
   renderEventPage,
   saveEventForm,
@@ -254,6 +255,7 @@ async function start() {
   initCopyAllHover();
   initKeyForm();
   initBunryuModal();
+  initEventForm();
 
   document.addEventListener("click", handleClick);
   document.addEventListener("click", (event) => {

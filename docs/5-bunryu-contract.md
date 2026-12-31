@@ -1,6 +1,6 @@
 # The bunryu link
 
-How bunryu, the streaming server, tells Key Vault what each output is doing, and how Key Vault turns that into the status of a destination. It is the contract both repositories keep. `GLOSSARY.md` says why it exists.
+How bunryu, the streaming server, tells Key Vault what each output is doing, how Key Vault turns that into the status of a destination, and what Key Vault copies for bunryu to paste. It is the contract both repositories keep. `GLOSSARY.md` says why it exists.
 
 ```text
 bunryu ──POST /functions/v1/ingest (every 60 s, bearer token)──► Edge Function `ingest`
@@ -76,6 +76,16 @@ Sent by bunryu every 60 s, and immediately on a status change (rate-limited to o
 bunryu only runs during events, so silence is normal and never shown as a problem.
 
 **A silent bunryu is not shown as running.** Once every bunryu that has reported has been silent for `FRESH_MS` (3 minutes), the report says `off: true`. A destination's last status can no longer be trusted, so each destination whose link was in bunryu's last report is `stopped` (the output is off) with no message or failure count, and each that was not is `not_configured`, exactly as the last report said. Which links bunryu has is remembered from the stored last heartbeat (kept for 30 days); what it was doing is not. Inputs are not remembered: no pipeline has a status while bunryu is off. Before any bunryu has ever reported, `off` is false and nothing is claimed. A live bunryu always wins: `off` is false while any bunryu is reporting.
+
+## Copy and paste
+
+The **for bunryu** copies put JSON on the clipboard, built in `frontend/src/bunryu-outputs.ts` and read by bunryu's `public/ts/core/output-payload.ts`:
+
+- **Copy all** is a list, pasted into a pipeline. Each output has `name`, `videoEncoding`, `url`, `audioEncoding` and `watchUrl`, with both encodings `"copy"`.
+- **One destination** is a single object, pasted into bunryu's output form. It has `name`, `url` and `watchUrl` only, so the form keeps the encodings chosen there.
+- **An address must survive bunryu's form.** bunryu rebuilds an SRT address when the output is saved. If the result is spelled differently, its hash changes and the destination shows "Not set up yet".
+
+`frontend/src/bunryu-clipboard-vectors.json` holds examples of all three. bunryu has the same file as `test/fixtures/key-vault-clipboard-vectors.json`: Key Vault's tests check that it writes them, bunryu's that it accepts them. Nothing compares the two files, so change both together. When the new form needs a newer bunryu, update every server before Key Vault ships it, because a push to `master` is live at once.
 
 ## Secrets
 

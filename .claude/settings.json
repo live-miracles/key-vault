@@ -23,5 +23,19 @@
       "Bash(gh run list *)",
       "Bash(gh run view *)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/warn-behind-master.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
   }
 }

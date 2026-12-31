@@ -81,7 +81,7 @@ bunryu only runs during events, so silence is normal and never shown as a proble
 
 The **for bunryu** copies put JSON on the clipboard, built in `frontend/src/bunryu-outputs.ts` and read by bunryu's `public/ts/core/output-payload.ts`:
 
-- **Copy all** is a list, pasted into a pipeline. Each output has `name`, `videoEncoding`, `url`, `audioEncoding` and `watchUrl`, with both encodings `"copy"`.
+- **Copy all** is a list, pasted into a pipeline. Each output has `name`, `videoEncoding` (`"copy"`), `url` and `watchUrl`. No audio encoding is named, so bunryu picks the one that suits the pipeline's input and the destination.
 - **One destination** is a single object, pasted into bunryu's output form. It has `name`, `url` and `watchUrl` only, so the form keeps the encodings chosen there.
 - **An address must survive bunryu's form.** bunryu rebuilds an SRT address when the output is saved. If the result is spelled differently, its hash changes and the destination shows "Not set up yet".
 

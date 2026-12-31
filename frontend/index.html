@@ -860,7 +860,7 @@
     </dialog>
 
     <!-- The app's own controls, on every screen size: the name on the left, then bunryu's state,
-         the admin buttons (with their names on a wide screen), theme, refresh and the account. The
+         the Admins button (with its name on a wide screen), theme, refresh and the account. The
          events are a page of their own (#event-list). -->
     <header id="top-bar" class="top-bar z-50 shrink-0">
       <div id="app-controls" class="app-controls">
@@ -887,18 +887,6 @@
         >
           <span id="bunryu-dot" class="h-2 w-2 rounded-full"></span>
           <span id="bunryu-status-text" class="max-sm:hidden"></span>
-        </button>
-        <button
-          type="button"
-          id="history-btn"
-          title="History: every change of the last 30 days, and deleted events"
-          aria-label="History"
-          class="btn btn-ghost btn-sm app-action"
-          data-action="show-history"
-          hidden
-        >
-          <span data-icon="history" class="h-4 w-4"></span>
-          <span class="app-action-label">History</span>
         </button>
         <button
           type="button"
@@ -954,12 +942,6 @@
               <span class="loading loading-dots loading-xs"></span>
             </p>
             <ul class="menu profile-menu-items">
-              <li>
-                <button type="button" data-action="show-history" hidden>
-                  <span data-icon="history" class="h-4 w-4"></span>
-                  <span>History</span>
-                </button>
-              </li>
               <li>
                 <button type="button" data-action="show-admins" hidden>
                   <span data-icon="shield" class="h-4 w-4"></span>
@@ -1203,7 +1185,20 @@
           aria-label="Version history of this event"
         ></div>
         <div class="event-list hidden" id="event-list">
-          <h2 class="page-title">All events</h2>
+          <div class="event-head-row">
+            <h2 class="page-title flex-1">All events</h2>
+            <button
+              type="button"
+              id="history-btn"
+              title="Every change of the last 30 days, and deleted events"
+              class="btn"
+              data-action="show-history"
+              hidden
+            >
+              <span data-icon="history" class="h-4 w-4"></span>
+              History
+            </button>
+          </div>
           <p id="event-list-empty" class="text-ink-muted hidden text-sm">
             No events yet. Add your first one.
           </p>

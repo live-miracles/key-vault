@@ -2141,7 +2141,7 @@
     @apply border-base-300 -mx-1 my-1 flex border-y py-1;
   }
 }
-/* A thin line between the admin buttons and the three everyone has. It only shows when an admin
+/* A thin line between the Admins button and the three everyone has. It only shows when that
    button does, and the status button's own margin keeps the gap otherwise. */
 .app-controls-divider {
   @apply bg-hairline-strong mx-2 hidden h-4 w-px;

@@ -34,7 +34,7 @@ During an event a channel often sends a new link. Open the three dots on the car
 - **Not set up yet**, or the old status, means the streaming server does not have the new link yet. Tell the streaming team that the link has changed.
 - Once the streaming team has put the new link on the server, the card shows its real state within a minute or two. That is how you know the update arrived.
 
-Hover the small **i** on a card to see who last changed it and when.
+The last line of the same menu says who last changed the destination and when.
 
 ## What the labels mean
 
@@ -80,12 +80,14 @@ Under each person's email, **Share** says who gave them access ("Added by …").
 
 ### Admins
 
-Admins see two extra buttons in the bar at the top, named **History** and **Admins** (on a narrow screen, only their icons).
+Admins see two extra buttons in the bar at the top, named **History** and **Admins**. On a phone they are in the account menu, at the top right.
 
 - **Admins** (shield) lists everyone who has every event. The owners named in the server's settings are listed first and marked **Fixed**: they cannot be removed here. Any admin can add other admins by email and remove the ones added here, but not themselves. **Share** also lists them, read only.
 - **History** (clock) lists every change of the last 30 days, newest first, grouped by day: who did it, when, and what. Choose **All events**, one event, **Deleted events** or **Admins** at the top. Several changes by one person in one event within ten minutes are folded into one line; open it to see each. Stream keys are never written out in the list.
   - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. An event removed because it had ended comes back without its date, so give it a new one if it needs one. After 30 days it is removed for good, stream keys included.
   - Click a change in an event that still exists to open that event's version history. **History of this event** in the `⋯` menu beside an event's name opens the same view.
+
+Admins also manage an event's inputs, in the list beside its destinations. On a computer, point at an input to rename or delete it, and drag it to change the order. On a phone or tablet, tap **Edit inputs** (the pen beside the inputs) and drag an input by the dots before its name.
 
 #### Going back to an earlier version
 

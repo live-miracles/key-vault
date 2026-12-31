@@ -112,6 +112,11 @@
     font-family: var(--font-sans);
     font-feature-settings: "cv01", "ss03";
     -webkit-font-smoothing: antialiased;
+    /* No grey flash and no wait for a double tap: a pressed control has its own look. The page
+       itself never scrolls, so pulling it must not drag it about. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
   }
 
   /* A slim bar with no track, so a list that scrolls does not get a grey column beside it. */
@@ -154,8 +159,10 @@
       border-color 120ms ease,
       color 120ms ease;
   }
-  .btn:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .btn:hover {
+      background: var(--color-surface-3);
+    }
   }
   .btn:disabled,
   .btn[disabled] {
@@ -197,12 +204,16 @@
     background: transparent;
     color: var(--color-ink-subtle);
   }
-  .btn-ghost:hover {
-    background: var(--color-surface-3);
-    color: var(--color-base-content);
+  @media (hover: hover) {
+    .btn-ghost:hover {
+      background: var(--color-surface-3);
+      color: var(--color-base-content);
+    }
   }
-  .btn-ghost-danger:hover {
-    color: var(--color-error);
+  @media (hover: hover) {
+    .btn-ghost-danger:hover {
+      color: var(--color-error);
+    }
   }
   .btn-primary,
   .btn-accent {
@@ -211,21 +222,25 @@
     color: var(--color-primary-content);
   }
   /* Darker, not lighter: the white words on it must stay readable. */
-  .btn-primary:hover,
-  .btn-accent:hover {
-    background: color-mix(in oklab, var(--color-primary) 88%, black);
+  @media (hover: hover) {
+    .btn-primary:hover,
+    .btn-accent:hover {
+      background: color-mix(in oklab, var(--color-primary) 88%, black);
+    }
   }
   .btn-error {
     border-color: transparent;
     background: var(--color-error);
     color: var(--color-error-content);
   }
-  .btn-error:hover {
-    background: color-mix(
-      in oklab,
-      var(--color-error) 85%,
-      var(--color-error-content)
-    );
+  @media (hover: hover) {
+    .btn-error:hover {
+      background: color-mix(
+        in oklab,
+        var(--color-error) 85%,
+        var(--color-error-content)
+      );
+    }
   }
 
   /* ----- Form fields ----- */
@@ -345,6 +360,11 @@
   }
   .modal::backdrop {
     background: var(--backdrop);
+  }
+  /* A dialog without a field to fill in opens with the focus here, so a screen reader starts with
+     its name and the close button has no focus ring nobody asked for. */
+  .modal-title {
+    @apply text-lg font-semibold outline-none;
   }
   .modal-box,
   .modal-backdrop {
@@ -650,8 +670,10 @@
     text-align: left;
     cursor: pointer;
   }
-  .cmp-version:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .cmp-version:hover {
+      background: var(--color-surface-3);
+    }
   }
   .cmp-version-active {
     border-color: var(--color-primary);
@@ -978,8 +1000,10 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .link:hover {
-    color: var(--color-accent);
+  @media (hover: hover) {
+    .link:hover {
+      color: var(--color-accent);
+    }
   }
 
   /* ----- Menus ----- */
@@ -1011,8 +1035,10 @@
   .menu li > *:not(.text-error) > svg {
     color: var(--color-ink-subtle);
   }
-  .menu li > *:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .menu li > *:hover {
+      background: var(--color-surface-3);
+    }
   }
 
   /* ----- Tables ----- */
@@ -1212,8 +1238,10 @@
       background-color 120ms ease,
       border-color 120ms ease;
   }
-  .platform-tile:hover {
-    border-color: var(--color-ink-subtle);
+  @media (hover: hover) {
+    .platform-tile:hover {
+      border-color: var(--color-ink-subtle);
+    }
   }
   .platform-tile-active,
   .platform-tile-active:hover {
@@ -1305,8 +1333,10 @@
     font-size: 0.6875rem;
     line-height: 1;
   }
-  .key-guide-box > summary:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    .key-guide-box > summary:hover {
+      text-decoration: underline;
+    }
   }
   .key-guide-card {
     position: absolute;
@@ -1533,8 +1563,10 @@
       var(--color-base-200)
     );
   }
-  .event-tile:hover {
-    border-color: var(--color-ink-subtle);
+  @media (hover: hover) {
+    .event-tile:hover {
+      border-color: var(--color-ink-subtle);
+    }
   }
 }
 
@@ -1662,21 +1694,29 @@
   @apply min-h-0 shrink flex-1 overflow-y-auto;
 }
 
-/* On a phone the event's head, the inputs and search would take half the screen if they stayed
-   pinned above the cards. So there the whole event view scrolls as one page, and only the top bar
-   stays. The scrollbar sits at the page's edge, like the cards' did. */
-@media (max-width: 767px) {
-  :root {
-    --page-gutter: 1rem;
-  }
-  .event-layout {
+/* On a phone, upright or on its side, the event's head, the inputs and search would take half the
+   screen if they stayed pinned above the cards. So there the whole event view scrolls as one page,
+   and only the top bar and the inputs stay. The scrollbar sits at the page's edge, like the cards'
+   did. */
+@media (max-width: 767px), (max-height: 500px) {
+  .event-layout,
+  .compare {
     overflow-y: auto;
     margin-right: calc(-1 * var(--page-gutter));
     padding-right: var(--page-gutter);
   }
   .event-body,
-  .event-main {
+  .cmp-layout {
     flex: none;
+  }
+  /* As tall as its contents, and as wide as there is room for. */
+  .event-main,
+  .cmp-main {
+    flex: 1 0 0;
+  }
+  .cmp-main {
+    overflow-y: visible;
+    padding-right: 0;
   }
   .event-main > #key-cards {
     flex: none;
@@ -1684,10 +1724,45 @@
     margin-right: 0;
     padding-right: 0;
   }
+  .input-panel {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    align-self: flex-start;
+    max-height: 100%;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --page-gutter: 1rem;
+  }
+  .event-main,
+  .cmp-main {
+    flex: none;
+  }
+  .event-head {
+    padding-bottom: 0.5rem;
+  }
+  .event-body {
+    gap: 0.25rem;
+  }
   /* The inputs are a row of chips that runs off the edge, so it is plain there are more. */
-  .input-list {
+  .input-panel {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.5rem;
     margin-inline: calc(-1 * var(--page-gutter));
-    padding-inline: var(--page-gutter);
+    padding: 0.5rem var(--page-gutter) 0.5rem 0;
+    background-color: var(--color-base-100);
+  }
+  .input-panel:has(> .edit-inputs-btn.hidden) {
+    padding-right: 0;
+  }
+  .input-list {
+    flex: 1;
+    min-width: 0;
+    padding-inline: var(--page-gutter) 0.25rem;
     scrollbar-width: none;
   }
   .lang-row {
@@ -1707,8 +1782,45 @@
   @apply bg-surface-3;
 }
 
-.lang-row[draggable="true"] {
-  @apply cursor-grab;
+.lang-row[data-movable] {
+  @apply cursor-grab select-none;
+}
+
+/* A list being put in a new order (drag-reorder.ts): the others slide aside, and the one held is
+   lifted above them. */
+.reordering {
+  cursor: grabbing;
+  user-select: none;
+}
+.reordering > :not(.reorder-lifted) {
+  transition: transform 150ms ease;
+}
+.reorder-lifted {
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-surface-3);
+  box-shadow: var(--shadow-popup);
+}
+
+/* The dialog for a touch screen: each input with a grip to move it by. */
+@layer components {
+  .inputs-row {
+    @apply flex items-center gap-1 py-1 pr-1.5;
+  }
+  .inputs-name {
+    @apply min-w-0 flex-1 truncate text-sm;
+  }
+  /* A finger on the grip drags; anywhere else on the row it scrolls. */
+  .inputs-grip {
+    @apply text-ink-subtle rounded-field flex size-11 shrink-0 cursor-grab items-center justify-center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+.edit-inputs-btn,
+.edit-inputs-label {
+  display: none;
 }
 
 .lang-tools {
@@ -1801,6 +1913,12 @@
   @apply bg-base-200 text-ink-muted rounded-box mb-3 flex items-start gap-2.5 border px-3.5 py-2.5 text-sm;
   border-color: var(--color-base-300);
 }
+/* Beside the label the words would have half a phone's width, so there they go under it. */
+@media (max-width: 767px) {
+  .input-banner {
+    @apply flex-col gap-1.5;
+  }
+}
 /* On its own above the cards, whose space already keeps them apart from it. */
 .event-main > .input-banner {
   @apply mt-4 mb-0;
@@ -1817,8 +1935,10 @@
 .status-pill-hint {
   @apply h-3 w-3 shrink-0 opacity-70;
 }
-.status-pill-has-hint:hover .status-pill-hint {
-  @apply opacity-100;
+@media (hover: hover) {
+  .status-pill-has-hint:hover .status-pill-hint {
+    @apply opacity-100;
+  }
 }
 .input-banner .status-pill {
   @apply shrink-0 px-2 whitespace-nowrap;
@@ -1847,7 +1967,7 @@
   @apply flex flex-wrap items-center gap-2;
 }
 .dest-search-field {
-  @apply bg-base-200 border-hairline-strong rounded-field text-ink-subtle mr-auto flex h-8 min-w-0 flex-[1_1_12rem] items-center gap-2 border px-2.5 max-md:h-9 max-md:flex-[1_1_100%] md:max-w-md;
+  @apply bg-base-200 border-hairline-strong rounded-field text-ink-subtle mr-auto flex h-8 min-w-0 flex-[1_1_12rem] items-center gap-2 border px-2.5 max-md:h-9 max-md:flex-1 md:max-w-md;
 }
 .dest-search-field:focus-within {
   @apply border-primary;
@@ -1858,8 +1978,29 @@
   @apply shrink-0;
 }
 @media (max-width: 767px) {
-  .dest-search-action {
-    @apply h-9 flex-1;
+  #copy-all-btn {
+    @apply size-11 p-0;
+  }
+  .dest-search-field {
+    height: 2.75rem;
+  }
+  /* Adding a destination floats in reach of the thumb however far the cards are scrolled. The
+     cards end above it, so it never covers the last one. */
+  #add-key-btn {
+    @apply fixed z-20 h-12 rounded-full px-5 text-sm;
+    right: calc(var(--page-gutter) + env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-popup);
+  }
+  .event-main:has(#add-key-btn:not(.hidden)) > #key-cards {
+    padding-bottom: 5rem;
+  }
+  /* While someone types, the space above the keyboard is for the results. */
+  .dest-search:has(.dest-search-input:focus) #add-key-btn {
+    display: none;
+  }
+  #copied-notification {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }
 .dest-search-input {
@@ -1963,6 +2104,11 @@
 .menu-note {
   @apply text-ink-subtle px-3 py-1 text-xs whitespace-nowrap;
 }
+/* Only a phone shows these two, where a menu is a sheet at the foot of the screen. */
+.menu-title,
+.menu-backdrop {
+  display: none;
+}
 
 /* The tip bubble, for hover, focus and touch alike (see tips.ts). */
 .tap-tip {
@@ -1984,14 +2130,19 @@
 .app-brand {
   @apply mr-auto flex min-w-0 items-center gap-2.5;
 }
-/* History and Admins say their name on a wide screen, where they have room; on a narrower one they
-   shrink back to an icon (the title and aria-label still name them). */
-.app-action-label {
-  @apply max-md:hidden;
+/* A phone has no room for the names of History and Admins, and an icon alone does not say what
+   they are: there they are lines of the account menu, with the theme. */
+.profile-menu-items {
+  display: none;
 }
 @media (max-width: 767px) {
-  .app-action {
-    @apply w-7 px-0;
+  .app-action,
+  .theme-action,
+  .app-controls .app-controls-divider {
+    display: none !important;
+  }
+  .profile-menu-items {
+    @apply border-base-300 -mx-1 my-1 flex border-y py-1;
   }
 }
 /* A thin line between the admin buttons and the three everyone has. It only shows when an admin
@@ -2022,8 +2173,46 @@
     --modal-pad: 1rem;
   }
 
+  /* A dialog is a sheet that rises from the foot of the screen, in reach of a thumb. */
+  .modal {
+    place-items: end center;
+  }
   .modal-box {
-    @apply max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] overflow-y-auto;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top));
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: calc(var(--modal-pad) + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .modal-box:has(> .modal-action),
+  #key-modal .modal-box {
+    padding-bottom: var(--modal-pad);
+  }
+  /* The long form keeps its size while steps come and go. */
+  #key-modal .modal-box {
+    height: 100dvh;
+  }
+  .modal-action {
+    padding-bottom: calc(0.875rem + env(safe-area-inset-bottom));
+  }
+  .modal-action .btn {
+    flex: 1;
+  }
+  .modal[open] > .modal-box {
+    animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* bunryu's link and secret: the name above the value, which then has the width to be read. */
+  #bunryu-body tr {
+    @apply flex flex-wrap items-center;
+  }
+  #bunryu-body th {
+    @apply w-full pb-0;
+  }
+  #bunryu-body td:first-of-type {
+    @apply min-w-0 flex-1;
   }
 
   #key-modal .focus {
@@ -2032,6 +2221,88 @@
 
   .srt-grid {
     @apply grid-cols-2;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+}
+
+/* On a phone the small menus are sheets too, over a backdrop that takes the tap that closes them,
+   so it never lands on what is underneath. menu.ts sets a place for them that is not used here. */
+@media (max-width: 767px) {
+  .menu-backdrop:not(.hidden) {
+    @apply fixed inset-0 z-[999] block;
+    background: var(--backdrop);
+    touch-action: none;
+  }
+  #key-links-menu {
+    inset: auto 0 0 !important;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #key-links-menu .menu {
+    width: 100%;
+  }
+  #key-links-menu .menu li > * {
+    font-size: 0.9375rem;
+  }
+  .menu-title {
+    @apply block truncate px-2.5 pt-2 pb-1.5 text-sm font-semibold;
+  }
+  .menu-note {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal[open] > .modal-box,
+  #key-links-menu {
+    animation: none;
+  }
+  .reordering > :not(.reorder-lifted) {
+    transition: none;
+  }
+}
+
+/* A phone with a notch, or on its side: nothing sits under the camera or the home bar. */
+.top-bar {
+  padding-top: env(safe-area-inset-top);
+}
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+#key-cards,
+.event-list {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* Renaming, deleting and moving inputs has its own dialog where the list cannot offer it: on a
+   touch screen, and where the list is a row of chips. */
+@media (max-width: 767px), (pointer: coarse) {
+  .edit-inputs-btn:not(.hidden) {
+    display: inline-flex;
+  }
+  .lang-row > .lang-tools,
+  .input-list > .add-row {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  .edit-inputs-btn {
+    width: auto;
+    margin-block: 0.5rem;
+  }
+  .edit-inputs-label {
+    display: inline;
   }
 }
 
@@ -2054,6 +2325,40 @@
   .dest-card .btn-xs {
     @apply -my-2;
   }
+  .btn:active,
+  .lang-item:active,
+  .add-row:active,
+  .menu li > button:active,
+  .event-tile:active,
+  .platform-tile:active,
+  .history-row-link:active {
+    opacity: 0.7;
+  }
+  .btn-square {
+    min-width: 2.75rem;
+  }
+  .history-row,
+  .cmp-version,
+  .cmp-toggle {
+    min-height: 2.75rem;
+  }
+  .cmp-toggle input {
+    @apply size-5;
+  }
+  /* The whole height of the head row opens the watch link, not only the words. */
+  .dest-card-name,
+  .dest-card-name-link {
+    @apply -my-2.5 py-2.5;
+  }
+  /* A dot is all bunryu's button is on a phone. */
+  #bunryu-status {
+    position: relative;
+  }
+  #bunryu-status::after {
+    content: "";
+    position: absolute;
+    inset: -1.125rem -0.875rem;
+  }
   .btn-sm.btn-square,
   .btn-sm.btn-circle,
   .btn-xs.btn-square,
@@ -2061,7 +2366,8 @@
     min-width: 2.5rem;
   }
   #key-links-menu .menu li > *,
-  #role-context-menu .menu li > * {
+  #role-context-menu .menu li > *,
+  .profile-menu-items li > * {
     min-height: 2.75rem;
     align-items: center;
   }

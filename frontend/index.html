@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    >
     <title>Key Vault</title>
     <meta
       name="description"
@@ -200,9 +203,43 @@
       </ul>
     </div>
 
+    <div id="menu-backdrop" class="menu-backdrop hidden"></div>
     <div id="key-links-menu" class="popup fixed z-1000 hidden">
+      <p id="key-links-menu-title" class="menu-title"></p>
       <ul class="menu w-fit" id="key-links-menu-options"></ul>
     </div>
+
+    <!-- Rename, delete and reorder the event's inputs on a touch screen (see inputs.ts). -->
+    <dialog id="inputs-modal" class="modal">
+      <div class="modal-box flex max-w-110 flex-col overflow-hidden">
+        <div class="mb-4 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="modal-title" tabindex="-1" autofocus>Edit inputs</h3>
+            <p class="text-ink-subtle text-sm">
+              Drag the dots to change the order.
+            </p>
+          </div>
+          <form method="dialog">
+            <button
+              class="btn btn-ghost btn-square btn-sm"
+              aria-label="Close edit inputs"
+            >
+              <span data-icon="x" class="h-5 w-5"></span>
+            </button>
+          </form>
+        </div>
+        <div id="inputs-scroll" class="min-h-0 flex-1 overflow-y-auto">
+          <ul id="inputs-rows" class="role-list"></ul>
+        </div>
+        <button type="button" class="btn mt-3 w-full" data-action="add-input">
+          <span data-icon="plus" class="h-4 w-4"></span>
+          Add input
+        </button>
+      </div>
+      <form method="dialog" class="modal-backdrop">
+        <button>close</button>
+      </form>
+    </dialog>
 
     <dialog id="input-modal" class="modal">
       <div class="modal-box max-w-110">
@@ -522,6 +559,7 @@
                     maxlength="200"
                     autocapitalize="off"
                     spellcheck="false"
+                    autocorrect="off"
                   >
                 </fieldset>
                 <fieldset class="fieldset">
@@ -568,6 +606,9 @@
                     placeholder="10 to 79 characters"
                     maxlength="79"
                     autocomplete="off"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck="false"
                   >
                 </fieldset>
                 <fieldset class="fieldset">
@@ -587,6 +628,9 @@
                     class="input w-full font-mono"
                     placeholder="Only if your provider gave you one"
                     maxlength="200"
+                    autocapitalize="off"
+                    autocorrect="off"
+                    spellcheck="false"
                   >
                 </fieldset>
                 <p
@@ -671,6 +715,7 @@
                       maxlength="200"
                       autocapitalize="off"
                       spellcheck="false"
+                      autocorrect="off"
                     >
                   </fieldset>
                   <fieldset class="fieldset">
@@ -721,6 +766,9 @@
                       placeholder="10 to 79 characters"
                       maxlength="79"
                       autocomplete="off"
+                      autocapitalize="off"
+                      autocorrect="off"
+                      spellcheck="false"
                     >
                   </fieldset>
                   <fieldset class="fieldset">
@@ -742,6 +790,9 @@
                       class="input w-full font-mono"
                       placeholder="Only if your provider gave you one"
                       maxlength="200"
+                      autocapitalize="off"
+                      autocorrect="off"
+                      spellcheck="false"
                     >
                   </fieldset>
                   <p
@@ -763,6 +814,9 @@
                 class="input w-full"
                 placeholder="https://..."
                 maxlength="200"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
               >
               <p class="field-help">
                 The public page where people watch this live, so your team can
@@ -864,7 +918,7 @@
           id="theme-btn"
           title="Switch to light mode"
           aria-label="Switch to light mode"
-          class="btn btn-ghost btn-square btn-sm"
+          class="btn btn-ghost btn-square btn-sm theme-action"
           data-action="toggle-theme"
         >
           <span data-icon="sun" class="theme-icon-to-light h-4 w-4"></span>
@@ -899,6 +953,33 @@
             <p id="user-email" class="text-sm break-all">
               <span class="loading loading-dots loading-xs"></span>
             </p>
+            <ul class="menu profile-menu-items">
+              <li>
+                <button type="button" data-action="show-history" hidden>
+                  <span data-icon="history" class="h-4 w-4"></span>
+                  <span>History</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" data-action="show-admins" hidden>
+                  <span data-icon="shield" class="h-4 w-4"></span>
+                  <span>Admins</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" data-action="toggle-theme">
+                  <span
+                    data-icon="sun"
+                    class="theme-icon-to-light h-4 w-4"
+                  ></span>
+                  <span
+                    data-icon="moon"
+                    class="theme-icon-to-dark h-4 w-4"
+                  ></span>
+                  <span id="theme-menu-label">Switch to light mode</span>
+                </button>
+              </li>
+            </ul>
             <button
               type="button"
               class="btn btn-sm w-full"
@@ -919,7 +1000,7 @@
         >
           <div class="mb-4 flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-lg font-semibold">Share event</h3>
+              <h3 class="modal-title" tabindex="-1" autofocus>Share event</h3>
               <p class="text-ink-subtle text-sm">
                 Who can see and change this event.
               </p>
@@ -965,7 +1046,7 @@
         >
           <div class="mb-4 flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-lg font-semibold">Admins</h3>
+              <h3 class="modal-title" tabindex="-1" autofocus>Admins</h3>
               <p class="text-ink-subtle text-sm">
                 An admin can do everything in every event, including adding and
                 removing other admins. This is not set per event.
@@ -1027,7 +1108,7 @@
         >
           <div class="mb-3 flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h3 class="text-lg font-semibold">History</h3>
+              <h3 class="modal-title" tabindex="-1" autofocus>History</h3>
               <p id="history-note" class="text-ink-subtle text-sm"></p>
             </div>
             <form method="dialog">
@@ -1066,7 +1147,7 @@
       <dialog id="bunryu-modal" class="modal">
         <div class="modal-box max-w-175">
           <div class="mb-3 flex items-center justify-between">
-            <h3 class="text-lg font-semibold">bunryu settings</h3>
+            <h3 class="modal-title" tabindex="-1" autofocus>bunryu settings</h3>
             <form method="dialog">
               <button
                 class="btn btn-ghost btn-square btn-sm"
@@ -1191,6 +1272,17 @@
             <aside class="input-panel" aria-label="Inputs of this event">
               <div class="input-panel-head">Inputs</div>
               <nav id="input-list" class="input-list" aria-label="Inputs"></nav>
+              <button
+                type="button"
+                id="edit-inputs-btn"
+                class="btn btn-square edit-inputs-btn hidden"
+                aria-label="Edit inputs"
+                aria-haspopup="dialog"
+                data-action="show-inputs"
+              >
+                <span data-icon="pen" class="h-4 w-4"></span>
+                <span class="edit-inputs-label">Edit inputs</span>
+              </button>
             </aside>
             <div class="event-main">
               <div id="destination-search-box" class="dest-search hidden">
@@ -1224,17 +1316,21 @@
                   <button
                     type="button"
                     id="copy-all-btn"
-                    class="btn dest-search-action"
+                    class="btn"
+                    aria-label="Copy all"
                     data-action="show-copy-all-menu"
                     aria-haspopup="menu"
                   >
                     <span data-icon="copy" class="h-4 w-4"></span>
-                    <span>Copy all</span>
-                    <span data-icon="chevron" class="h-4 w-4 opacity-70"></span>
+                    <span class="max-md:hidden">Copy all</span>
+                    <span
+                      data-icon="chevron"
+                      class="h-4 w-4 opacity-70 max-md:hidden"
+                    ></span>
                   </button>
                   <button
                     type="button"
-                    class="btn btn-primary dest-search-action hidden"
+                    class="btn btn-primary hidden"
                     id="add-key-btn"
                     data-action="add-key"
                   >

@@ -18,7 +18,7 @@ import type {
 } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { openCompare } from "./compare.ts";
-import { $, showErrorAlert } from "./dom.ts";
+import { $, $$, showErrorAlert } from "./dom.ts";
 import { selectEvent } from "./events.ts";
 import {
   formatAgo,
@@ -51,7 +51,9 @@ let hasMore = false;
 let request = 0;
 
 export function renderHistoryButton() {
-  $("#history-btn").hidden = !app.data.canSeeHistory;
+  // In the top bar, and in the account menu on a phone.
+  for (const button of $$('[data-action="show-history"]'))
+    button.hidden = !app.data.canSeeHistory;
 }
 
 const plural = (count: number, word: string) =>

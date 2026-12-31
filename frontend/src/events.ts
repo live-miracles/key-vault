@@ -106,6 +106,7 @@ export function toggleEventMenu(button: HTMLElement) {
   if (!items.length) return;
   openMenu(
     EVENT_MENU,
+    $("#event-card-name").innerText,
     items
       .map((item) =>
         menuItemHtml(item.action, "", item.label, {

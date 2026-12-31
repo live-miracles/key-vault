@@ -11,7 +11,7 @@
 //   few seconds. Anything that does something when pressed (data-action, a link, a form
 //   control) is left alone: its tap must do its job.
 
-import { isHoverPointer } from "./dom.ts";
+import { clickedByHoverPointer, isHoverPointer } from "./dom.ts";
 
 const SHOW_FOR_MS = 6000;
 const HOVER_DELAY_MS = 350;
@@ -129,7 +129,7 @@ export function initTips() {
     // A mouse or a pen has had the bubble on hover, so a click only puts it away. This is
     // decided per click, not per device: a laptop with a touch screen has both. A finger (or the
     // keyboard, which has no hover) taps to open it.
-    if (isHoverPointer(event.pointerType)) return hideTip();
+    if (clickedByHoverPointer(event)) return hideTip();
     const elem = tipOwner(event.target);
     if (!elem) return hideTip();
     // A second tap on the same thing puts the tip away.

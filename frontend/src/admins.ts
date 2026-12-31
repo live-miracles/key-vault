@@ -5,7 +5,7 @@
 
 import type { AdminRow } from "../../supabase/functions/_shared/types.ts";
 import { app } from "./app.ts";
-import { $ } from "./dom.ts";
+import { $, $$ } from "./dom.ts";
 import { addedByHtml, escapeHtml, iconSvg } from "./html.ts";
 
 interface AdminList {
@@ -16,7 +16,9 @@ interface AdminList {
 let list: AdminList | null = null;
 
 export function renderAdminsButton() {
-  $("#admins-btn").hidden = !app.data.canManageAdmins;
+  // In the top bar, and in the account menu on a phone.
+  for (const button of $$('[data-action="show-admins"]'))
+    button.hidden = !app.data.canManageAdmins;
 }
 
 function avatar(email: string) {

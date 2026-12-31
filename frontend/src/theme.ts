@@ -62,10 +62,12 @@ export function applyTheme(theme: Theme) {
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", THEME_COLORS[theme]);
+  const label =
+    theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+  const menuLabel = document.getElementById("theme-menu-label");
+  if (menuLabel) menuLabel.textContent = label;
   const button = document.getElementById("theme-btn");
   if (button) {
-    const label =
-      theme === "light" ? "Switch to dark mode" : "Switch to light mode";
     button.title = label;
     button.setAttribute("aria-label", label);
   }

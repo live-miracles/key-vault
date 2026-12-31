@@ -8,7 +8,7 @@
       name="description"
       content="Add every stream destination for an event through a guided form, and see in plain words whether each one is live and what to try if it is not."
     >
-    <meta name="theme-color" content="#010102">
+    <meta name="theme-color" content="#0a0b0d">
     <!-- Dark by default; a saved "light" is applied before the first paint (see theme-init.js). -->
     <script src="./theme-init.js"></script>
     <meta name="application-name" content="Key Vault">
@@ -23,44 +23,6 @@
     <script type="module" src="./app.js"></script>
   </head>
   <body class="text-base-content flex h-dvh flex-col overflow-hidden">
-    <svg
-      class="wave-bg"
-      aria-hidden="true"
-      focusable="false"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <defs>
-        <pattern
-          id="seigaiha"
-          width="96"
-          height="48"
-          patternUnits="userSpaceOnUse"
-        >
-          <circle class="wave-ring" cx="0" cy="24" r="48" />
-          <circle class="wave-ring" cx="0" cy="24" r="36" />
-          <circle class="wave-ring" cx="0" cy="24" r="24" />
-          <circle class="wave-ring" cx="0" cy="24" r="12" />
-          <circle class="wave-ring" cx="96" cy="24" r="48" />
-          <circle class="wave-ring" cx="96" cy="24" r="36" />
-          <circle class="wave-ring" cx="96" cy="24" r="24" />
-          <circle class="wave-ring" cx="96" cy="24" r="12" />
-          <circle class="wave-ring" cx="48" cy="48" r="48" />
-          <circle class="wave-ring" cx="48" cy="48" r="36" />
-          <circle class="wave-ring" cx="48" cy="48" r="24" />
-          <circle class="wave-ring" cx="48" cy="48" r="12" />
-          <circle class="wave-ring" cx="0" cy="72" r="48" />
-          <circle class="wave-ring" cx="0" cy="72" r="36" />
-          <circle class="wave-ring" cx="0" cy="72" r="24" />
-          <circle class="wave-ring" cx="0" cy="72" r="12" />
-          <circle class="wave-ring" cx="96" cy="72" r="48" />
-          <circle class="wave-ring" cx="96" cy="72" r="36" />
-          <circle class="wave-ring" cx="96" cy="72" r="24" />
-          <circle class="wave-ring" cx="96" cy="72" r="12" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#seigaiha)" />
-    </svg>
-
     <div
       id="success-alert"
       role="alert"
@@ -150,8 +112,9 @@
     <dialog id="event-modal" class="modal">
       <div class="modal-box max-w-115">
         <input type="text" id="event-id-input" class="hidden">
+        <h3 id="event-modal-title" class="text-lg font-semibold">New event</h3>
 
-        <div class="focus mx-auto mt-2 w-full space-y-3 px-2">
+        <div class="focus mt-4 w-full space-y-4">
           <fieldset class="fieldset">
             <legend class="fieldset-legend">
               Event Name<span class="text-error">*</span>
@@ -170,26 +133,34 @@
               next to it.
             </p>
           </fieldset>
-          <fieldset class="fieldset">
-            <legend class="fieldset-legend">First day</legend>
-            <input type="date" id="event-date-input" class="input w-full">
-          </fieldset>
-          <fieldset class="fieldset">
-            <legend class="fieldset-legend">Last day</legend>
-            <input type="date" id="event-last-day-input" class="input w-full">
-            <p class="label text-error" id="event-date-error"></p>
-            <p class="field-help">
+          <div>
+            <div class="grid grid-cols-2 gap-3">
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">First day</legend>
+                <input type="date" id="event-date-input" class="input w-full">
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">Last day</legend>
+                <input
+                  type="date"
+                  id="event-last-day-input"
+                  class="input w-full"
+                >
+              </fieldset>
+            </div>
+            <p class="label text-error mt-1.5" id="event-date-error"></p>
+            <p class="field-help mt-1.5">
               Dates are optional. The last day fills in to match the first;
               change it if the event runs several days. A week after its last
               day an event is removed, and can still be brought back from
               History for 30 days. Leave the dates empty to keep the event.
             </p>
-          </fieldset>
+          </div>
         </div>
 
         <div class="modal-action">
           <form method="dialog">
-            <button class="btn mx-2">Cancel</button>
+            <button class="btn">Cancel</button>
             <button class="btn btn-accent" data-action="save-event">
               Save
             </button>
@@ -203,7 +174,7 @@
         <p id="confirm-modal-text" class="text-base"></p>
         <div class="modal-action">
           <form method="dialog">
-            <button class="btn mx-2" value="no">Cancel</button>
+            <button class="btn" value="no">Cancel</button>
             <button class="btn btn-error" value="yes" id="confirm-modal-ok">
               Delete
             </button>
@@ -213,41 +184,30 @@
     </dialog>
 
     <!-- Context Menu -->
-    <div
-      id="role-context-menu"
-      class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg"
-    >
-      <ul class="menu w-fit p-2">
+    <div id="role-context-menu" class="popup fixed z-1000 hidden">
+      <ul class="menu w-fit">
         <li>
-          <a
-            data-action="edit-role"
-            id="edit-role-btn"
-            class="text-accent hidden font-semibold"
-            >Edit</a
-          >
+          <a data-action="edit-role" id="edit-role-btn" class="hidden">Edit</a>
         </li>
         <li>
           <a
             data-action="delete-role"
             id="delete-role-btn"
-            class="text-error hidden font-semibold"
+            class="text-error hidden"
             >Delete</a
           >
         </li>
       </ul>
     </div>
 
-    <div
-      id="key-links-menu"
-      class="bg-base-200 border-base-300 rounded-box fixed z-1000 hidden border shadow-lg"
-    >
-      <ul class="menu w-fit p-2" id="key-links-menu-options"></ul>
+    <div id="key-links-menu" class="popup fixed z-1000 hidden">
+      <ul class="menu w-fit" id="key-links-menu-options"></ul>
     </div>
 
     <dialog id="input-modal" class="modal">
       <div class="modal-box max-w-110">
         <input type="text" id="input-id-field" class="hidden">
-        <h3 id="input-modal-title" class="text-xl font-semibold">
+        <h3 id="input-modal-title" class="text-lg font-semibold">
           Add an input
         </h3>
         <p class="text-ink-muted mt-1 text-sm">
@@ -279,7 +239,7 @@
 
         <div class="modal-action">
           <form method="dialog">
-            <button class="btn mx-2">Cancel</button>
+            <button class="btn">Cancel</button>
             <button
               class="btn btn-accent"
               id="save-input-btn"
@@ -301,7 +261,7 @@
         <input type="text" id="key-id-input" class="hidden">
 
         <div class="focus mx-auto w-full">
-          <h3 id="key-modal-title" class="text-xl font-semibold">
+          <h3 id="key-modal-title" class="text-lg font-semibold">
             Add a destination
           </h3>
           <p class="text-ink-muted mt-1 text-sm">
@@ -822,17 +782,17 @@
               >
             </fieldset>
           </div>
+        </div>
 
+        <div class="modal-action">
+          <!-- Beside the button that was pressed, so it is seen wherever the form is scrolled -->
           <div
             class="key-form-error hidden"
             id="key-form-error"
             role="alert"
           ></div>
-        </div>
-
-        <div class="modal-action">
           <form method="dialog">
-            <button class="btn mx-2">Cancel</button>
+            <button class="btn">Cancel</button>
             <button
               class="btn btn-accent"
               id="save-key-btn"
@@ -848,7 +808,7 @@
     <!-- The app's own controls, on every screen size: the name on the left, then bunryu's state,
          the admin buttons (with their names on a wide screen), theme, refresh and the account. The
          events are a page of their own (#event-list). -->
-    <header id="top-bar" class="top-bar bg-base-200 z-50 shrink-0">
+    <header id="top-bar" class="top-bar z-50 shrink-0">
       <div id="app-controls" class="app-controls">
         <div class="app-brand">
           <img src="./logo.png" alt="" class="h-6 w-6 shrink-0">
@@ -879,7 +839,7 @@
           id="history-btn"
           title="History: every change of the last 30 days, and deleted events"
           aria-label="History"
-          class="btn btn-ghost btn-sm app-action text-accent"
+          class="btn btn-ghost btn-sm app-action"
           data-action="show-history"
           hidden
         >
@@ -891,7 +851,7 @@
           id="admins-btn"
           title="Admins: who has every event"
           aria-label="Admins"
-          class="btn btn-ghost btn-sm app-action text-accent"
+          class="btn btn-ghost btn-sm app-action"
           data-action="show-admins"
           hidden
         >
@@ -904,7 +864,7 @@
           id="theme-btn"
           title="Switch to light mode"
           aria-label="Switch to light mode"
-          class="btn btn-ghost btn-square btn-sm text-accent"
+          class="btn btn-ghost btn-square btn-sm"
           data-action="toggle-theme"
         >
           <span data-icon="sun" class="theme-icon-to-light h-4 w-4"></span>
@@ -914,7 +874,7 @@
           type="button"
           title="Refresh"
           aria-label="Refresh data"
-          class="btn btn-ghost btn-square btn-sm text-accent"
+          class="btn btn-ghost btn-square btn-sm"
           id="refresh-data-btn"
           data-action="refresh-data"
         >
@@ -924,7 +884,7 @@
           <button
             type="button"
             id="profile-btn"
-            class="btn btn-ghost btn-circle btn-sm text-accent"
+            class="btn btn-ghost btn-circle btn-sm"
             title="Account"
             aria-label="Account"
             aria-haspopup="menu"
@@ -934,7 +894,7 @@
           >
             <span data-icon="user" class="h-4 w-4"></span>
           </button>
-          <div id="profile-menu" class="profile-menu" role="menu">
+          <div id="profile-menu" class="popup profile-menu" role="menu">
             <p class="text-ink-subtle text-xs">Signed in as</p>
             <p id="user-email" class="text-sm break-all">
               <span class="loading loading-dots loading-xs"></span>
@@ -1155,14 +1115,14 @@
         </div>
       </div>
 
-      <div class="px-3" id="key-table">
+      <div id="key-table">
         <div
           id="compare-view"
           class="compare hidden"
           aria-label="Version history of this event"
         ></div>
         <div class="event-list hidden" id="event-list">
-          <h2 class="text-xl font-semibold">All events</h2>
+          <h2 class="page-title">All events</h2>
           <p id="event-list-empty" class="text-ink-muted hidden text-sm">
             No events yet. Add your first one.
           </p>
@@ -1188,145 +1148,148 @@
           </section>
         </div>
         <div class="event-layout" id="event-layout">
-          <aside class="event-side">
+          <header class="event-head">
             <button
               type="button"
-              class="btn btn-ghost btn-sm text-accent hidden self-start"
+              class="event-back hidden"
               id="all-events-btn"
               data-action="show-all-events"
             >
-              <span data-icon="arrow-left" class="h-4 w-4"></span>
+              <span data-icon="arrow-left" class="h-3.5 w-3.5"></span>
               All events
             </button>
-            <section class="event-card" aria-label="This event">
-              <div class="event-card-head">
-                <h2 id="event-card-name" class="event-card-name"></h2>
-                <button
-                  title="Share: who has access to this event"
-                  aria-label="Share event"
-                  class="btn btn-ghost btn-square btn-xs text-accent hidden"
-                  id="show-roles-btn"
-                  data-action="show-share"
-                >
-                  <span data-icon="users" class="h-4 w-4"></span>
-                </button>
-                <button
-                  title="More: edit or delete this event, see its history"
-                  aria-label="More about this event"
-                  aria-haspopup="menu"
-                  class="btn btn-ghost btn-square btn-xs text-accent hidden"
-                  id="event-menu-btn"
-                  data-action="show-event-menu"
-                >
-                  <span data-icon="more" class="h-4 w-4"></span>
-                </button>
+            <div class="event-head-row">
+              <div class="event-head-title">
+                <h2 id="event-card-name" class="page-title truncate"></h2>
+                <p id="event-card-date" class="event-head-date hidden"></p>
               </div>
-              <p id="event-card-date" class="event-card-date hidden"></p>
-            </section>
-            <section class="input-panel" aria-label="Inputs of this event">
-              <div class="input-panel-head">
-                <span>Inputs</span>
-              </div>
+              <button
+                type="button"
+                title="Who has access to this event"
+                aria-label="Share event"
+                class="btn hidden"
+                id="show-roles-btn"
+                data-action="show-share"
+              >
+                <span data-icon="users" class="h-4 w-4"></span>
+                Share
+              </button>
+              <button
+                type="button"
+                title="More: edit or delete this event, see its history"
+                aria-label="More about this event"
+                aria-haspopup="menu"
+                class="btn btn-square hidden"
+                id="event-menu-btn"
+                data-action="show-event-menu"
+              >
+                <span data-icon="more" class="h-4 w-4"></span>
+              </button>
+            </div>
+          </header>
+          <div class="event-body">
+            <aside class="input-panel" aria-label="Inputs of this event">
+              <div class="input-panel-head">Inputs</div>
               <nav id="input-list" class="input-list" aria-label="Inputs"></nav>
-            </section>
-          </aside>
-          <div class="event-main">
-            <div id="destination-search-box" class="dest-search hidden">
-              <div class="dest-search-row">
-                <label class="dest-search-field">
-                  <span
-                    data-icon="search"
-                    class="dest-search-icon h-4 w-4"
-                    aria-hidden="true"
-                  ></span>
-                  <input
-                    type="search"
-                    id="destination-search"
-                    class="dest-search-input"
-                    placeholder="Search destinations"
-                    aria-label="Search destinations"
-                    maxlength="50"
-                    autocomplete="off"
-                    spellcheck="false"
-                  >
+            </aside>
+            <div class="event-main">
+              <div id="destination-search-box" class="dest-search hidden">
+                <div class="dest-search-row">
+                  <label class="dest-search-field">
+                    <span
+                      data-icon="search"
+                      class="dest-search-icon h-4 w-4"
+                      aria-hidden="true"
+                    ></span>
+                    <input
+                      type="search"
+                      id="destination-search"
+                      class="dest-search-input"
+                      placeholder="Search destinations"
+                      aria-label="Search destinations"
+                      maxlength="50"
+                      autocomplete="off"
+                      spellcheck="false"
+                    >
+                    <button
+                      type="button"
+                      id="destination-search-clear"
+                      class="btn btn-ghost btn-square btn-xs hidden"
+                      data-action="clear-destination-search"
+                      aria-label="Clear search"
+                    >
+                      <span data-icon="x" class="h-4 w-4"></span>
+                    </button>
+                  </label>
                   <button
                     type="button"
-                    id="destination-search-clear"
-                    class="btn btn-ghost btn-square btn-xs hidden"
-                    data-action="clear-destination-search"
-                    aria-label="Clear search"
+                    id="copy-all-btn"
+                    class="btn dest-search-action"
+                    data-action="show-copy-all-menu"
+                    aria-haspopup="menu"
                   >
-                    <span data-icon="x" class="h-4 w-4"></span>
+                    <span data-icon="copy" class="h-4 w-4"></span>
+                    <span>Copy all</span>
+                    <span data-icon="chevron" class="h-4 w-4 opacity-70"></span>
                   </button>
-                </label>
+                  <button
+                    type="button"
+                    class="btn btn-primary dest-search-action hidden"
+                    id="add-key-btn"
+                    data-action="add-key"
+                  >
+                    <span data-icon="plus" class="h-4 w-4"></span>
+                    Add destination
+                  </button>
+                </div>
+                <p
+                  id="destination-search-status"
+                  class="dest-search-status"
+                  role="status"
+                ></p>
+              </div>
+              <div
+                id="input-banner"
+                class="input-banner hidden"
+                role="status"
+              ></div>
+              <div id="keys-empty" class="keys-empty hidden">
+                <h3 id="keys-empty-title" class="text-lg font-semibold">
+                  No destinations here yet
+                </h3>
+                <p
+                  id="keys-empty-text"
+                  class="text-ink-muted max-w-md text-sm"
+                ></p>
                 <button
                   type="button"
-                  id="copy-all-btn"
-                  class="btn btn-sm h-9 shrink-0"
-                  data-action="show-copy-all-menu"
-                  aria-haspopup="menu"
-                >
-                  <span data-icon="copy" class="h-4 w-4"></span>
-                  <span>Copy all</span>
-                  <span data-icon="chevron" class="h-4 w-4 opacity-70"></span>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-sm hidden h-9 shrink-0"
-                  id="add-key-btn"
+                  id="keys-empty-add"
+                  class="btn btn-primary mt-2"
                   data-action="add-key"
                 >
                   <span data-icon="plus" class="h-4 w-4"></span>
-                  Add destination
+                  <span id="keys-empty-add-label"
+                    >Add your first destination</span
+                  >
                 </button>
               </div>
-              <p
-                id="destination-search-status"
-                class="dest-search-status"
-                role="status"
-              ></p>
-            </div>
-            <div
-              id="input-banner"
-              class="input-banner hidden"
-              role="status"
-            ></div>
-            <div id="keys-empty" class="keys-empty hidden">
-              <h3 id="keys-empty-title" class="text-lg font-semibold">
-                No destinations here yet
-              </h3>
-              <p
-                id="keys-empty-text"
-                class="text-ink-muted max-w-md text-sm"
-              ></p>
-              <button
-                type="button"
-                id="keys-empty-add"
-                class="btn btn-primary mt-2"
-                data-action="add-key"
-              >
-                <span data-icon="plus" class="h-4 w-4"></span>
-                <span id="keys-empty-add-label"
-                  >Add your first destination</span
+              <div id="keys-no-match" class="keys-empty hidden">
+                <h3 class="text-lg font-semibold">No destinations found</h3>
+                <p
+                  id="keys-no-match-text"
+                  class="text-ink-muted max-w-md text-sm"
+                ></p>
+                <button
+                  type="button"
+                  class="btn btn-sm mt-2"
+                  data-action="clear-destination-search"
                 >
-              </button>
-            </div>
-            <div id="keys-no-match" class="keys-empty hidden">
-              <h3 class="text-lg font-semibold">No destinations found</h3>
-              <p
-                id="keys-no-match-text"
-                class="text-ink-muted max-w-md text-sm"
-              ></p>
-              <button
-                type="button"
-                class="btn btn-sm mt-2"
-                data-action="clear-destination-search"
-              >
-                Clear search
-              </button>
-            </div>
-            <div id="key-cards" aria-live="polite">
-              <span class="loading loading-dots loading-xs"></span>
+                  Clear search
+                </button>
+              </div>
+              <div id="key-cards" aria-live="polite">
+                <span class="loading loading-dots loading-xs"></span>
+              </div>
             </div>
           </div>
         </div>

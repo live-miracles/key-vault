@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  countLabels,
   inputDotHtml,
   inputLabelHtml,
   keyNoteTextHtml,
@@ -9,11 +10,10 @@ import {
   renderCard,
   renderDestinationList,
   lastEditText,
-  statusPillsHtml,
+  troubleCountsHtml,
 } from "./cards.ts";
 import { emptyData } from "./model.ts";
 import type { EventItem, InputItem, KeyItem, LoadedData } from "./model.ts";
-import { summarizeKeyStatuses } from "./overview.ts";
 import type {
   InputStatus,
   KeyStatus,
@@ -239,19 +239,61 @@ test("an input in trouble has a banner at the top of its section", () => {
   assert.match(html, /input-dot-error/);
 });
 
-test("pills count destinations by state, and a missing input is flagged", () => {
-  const pills = statusPillsHtml({
-    total: 4,
-    running: 2,
-    warning: 0,
-    error: 1,
-    stopped: 0,
-    unreported: 1,
-  });
-  assert.match(pills, /status-error[^>]*>1</);
-  assert.match(pills, /status-running[^>]*>2</);
-  assert.doesNotMatch(pills, /status-warning/);
+test("destinations are counted by the label on their card, worst first", () => {
+  const keys = ["k1", "k2", "k3", "k4", "k5", "k6"].map((id) => key({ id }));
+  const report: StatusReport = {
+    online: true,
+    instances: [],
+    inputs: {},
+    keys: {
+      k1: { ...errorStatus, state: "running" },
+      k2: { ...errorStatus, state: "not_configured" },
+      k3: { ...errorStatus, state: "stopped" },
+      k4: { ...errorStatus, state: "running" },
+      k5: { ...errorStatus, state: "warning" },
+      k6: errorStatus,
+    },
+  };
+  assert.deepEqual(
+    countLabels(keys, ctx({ report })).map((c) => `${c.count} ${c.label}`),
+    ["1 Problem", "1 Unstable", "2 Live", "1 Not sending", "1 Not set up yet"],
+  );
+  assert.deepEqual(countLabels(keys, ctx()), []);
+});
 
+test("an input's count shows only its destinations in trouble", () => {
+  const keys = ["k1", "k2", "k3", "k4"].map((id) => key({ id }));
+  const report: StatusReport = {
+    online: true,
+    instances: [],
+    inputs: {},
+    keys: {
+      k1: errorStatus,
+      k2: { ...errorStatus, state: "warning" },
+      // Runs, but under another input: its card says "Check input", so it counts.
+      k3: { ...errorStatus, state: "running", inputMismatch: true },
+      k4: { ...errorStatus, state: "running" },
+    },
+  };
+  const html = troubleCountsHtml(keys, ctx({ report }));
+  assert.match(html, /status-error" title="1 Problem">1</);
+  assert.match(html, /status-warning" title="1 Unstable, 1 Check input">2</);
+  assert.doesNotMatch(html, /status-running/);
+  assert.equal(troubleCountsHtml([keys[3]], ctx({ report })), "");
+});
+
+test("a section says how its destinations are doing in words", () => {
+  const report: StatusReport = {
+    online: true,
+    instances: [],
+    inputs: {},
+    keys: { k1: errorStatus },
+  };
+  const html = renderDestinationList([key()], [key()], true, ctx({ report }));
+  assert.match(html, /dest-section-states[^]*>1 Problem</);
+});
+
+test("a missing input is flagged, and a card being saved says so", () => {
   assert.equal(inputLabelHtml(data(), "i1"), "Hindi");
   assert.match(inputLabelHtml(data(), "gone"), /Input not found/);
 
@@ -263,7 +305,7 @@ test("pills count destinations by state, and a missing input is flagged", () => 
   );
 });
 
-test("destinations of an input that is off count as unreported, not as errors", () => {
+test("destinations of an input that is off do not count as trouble", () => {
   const now = Date.parse("2026-11-16T10:00:00Z");
   const off: InputStatus = {
     status: "error",
@@ -277,12 +319,6 @@ test("destinations of an input that is off count as unreported, not as errors", 
     keys: { k1: errorStatus },
     inputs: { i1: off },
   };
-  const summary = summarizeKeyStatuses(
-    [{ id: "k1", input: "i1" }],
-    report,
-    now,
-  );
-  assert.equal(summary.error, 0);
-  assert.equal(summary.unreported, 1);
+  assert.equal(troubleCountsHtml([key()], ctx({ report, nowMs: now })), "");
   assert.match(inputDotHtml("i1", report, now), /input-dot-stopped/);
 });

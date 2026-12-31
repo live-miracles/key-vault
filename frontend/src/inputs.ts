@@ -2,18 +2,13 @@
 // reordering them. The list is the open event's own: its admins manage it right here.
 
 import { actions, app } from "./app.ts";
-import { inputDotHtml, inputLabelHtml, statusPillsHtml } from "./cards.ts";
+import { inputDotHtml, inputLabelHtml, troubleCountsHtml } from "./cards.ts";
 import { $, confirmAction } from "./dom.ts";
 import { bindDragReorder } from "./drag-reorder.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
 import { inputsOf } from "./model.ts";
 import type { KeyItem } from "./model.ts";
-import {
-  ALL_INPUTS,
-  listEventInputs,
-  resolveInputFilter,
-  summarizeKeyStatuses,
-} from "./overview.ts";
+import { ALL_INPUTS, listEventInputs, resolveInputFilter } from "./overview.ts";
 import { route } from "./route.ts";
 
 // The input the event view is showing, so adding a destination can start on it. Empty under All.
@@ -28,6 +23,7 @@ export function renderInputPanel(
   eventKeys: KeyItem[],
 ): string {
   const { data, status } = app;
+  const ctx = { data, report: status, nowMs: Date.now() };
   const inputIds = listEventInputs(data, eventId, eventKeys);
   const selected = resolveInputFilter(inputIds, route.input());
   shownInputId = selected === ALL_INPUTS ? "" : selected;
@@ -44,8 +40,8 @@ export function renderInputPanel(
     // it says what to remove first.
     const tools = manage
       ? `<span class="lang-tools">
-                    <button type="button" class="btn btn-ghost btn-square btn-xs text-accent" aria-label="Rename input ${escapeHtml(own.name)}" data-action="edit-input-by-id">${iconSvg("pen")}</button>
-                    <button type="button" class="btn btn-ghost btn-square btn-xs text-error" aria-label="Delete input ${escapeHtml(own.name)}" data-action="delete-input-by-id">${iconSvg("trash")}</button>
+                    <button type="button" class="btn btn-ghost btn-square btn-xs" aria-label="Rename input ${escapeHtml(own.name)}" data-action="edit-input-by-id">${iconSvg("pen")}</button>
+                    <button type="button" class="btn btn-ghost btn-square btn-xs btn-ghost-danger" aria-label="Delete input ${escapeHtml(own.name)}" data-action="delete-input-by-id">${iconSvg("trash")}</button>
                </span>`
       : "";
     const count = isPending
@@ -56,7 +52,7 @@ export function renderInputPanel(
                 <button type="button" class="lang-item ${active ? "lang-item-active" : ""}" data-action="select-input" data-input="${escapeHtml(input)}" aria-pressed="${active}">
                     ${inputDotHtml(input, status)}
                     <span class="lang-item-name">${inputLabelHtml(data, input)}</span>
-                    <span class="lang-item-pills">${statusPillsHtml(summarizeKeyStatuses(keys, status))}</span>
+                    <span class="lang-item-pills">${troubleCountsHtml(keys, ctx)}</span>
                     ${count}
                 </button>
                 ${tools}
@@ -70,7 +66,7 @@ export function renderInputPanel(
             <div class="lang-row ${active ? "lang-row-active" : ""}">
                 <button type="button" class="lang-item ${active ? "lang-item-active" : ""}" data-action="select-input" data-input="${ALL_INPUTS}" aria-pressed="${active}">
                     <span class="lang-item-name">All</span>
-                    <span class="lang-item-pills">${statusPillsHtml(summarizeKeyStatuses(eventKeys, status))}</span>
+                    <span class="lang-item-pills">${troubleCountsHtml(eventKeys, ctx)}</span>
                     <span class="lang-item-count">${eventKeys.length}</span>
                 </button>
             </div>`;

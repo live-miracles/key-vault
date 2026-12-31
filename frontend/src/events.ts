@@ -56,7 +56,7 @@ export function renderEventPage(eventId: string) {
   // Someone who can add events starts on the list even while it is empty.
   const nothing = !hasEvents && !data.canCreateEvents;
 
-  // An event is named in its own card, beside the controls that act on it alone.
+  // An event is named at the top of its page, beside the controls that act on it alone.
   $("#event-card-name").innerText = event?.name || "";
   $("#event-card-name").title = event?.name || "";
 
@@ -91,7 +91,7 @@ export function renderEventPage(eventId: string) {
   show("#add-key-btn", Boolean(event?.can.addKeys));
 }
 
-// Edit, Delete and History live in one menu on the event card, so the card is not a row of
+// Edit, Delete and History live in one menu beside the event's name, so the head is not a row of
 // icons. What it offers is the server's answer for this person.
 const EVENT_MENU = "event";
 
@@ -143,6 +143,7 @@ function openEventForm(event?: EventItem) {
   $<HTMLInputElement>("#event-name-input").value = event?.name ?? "";
   $<HTMLInputElement>("#event-date-input").value = dates.date;
   $<HTMLInputElement>("#event-last-day-input").value = dates.lastDay;
+  $("#event-modal-title").innerText = event ? "Edit event" : "New event";
   ($("#event-name-input").nextElementSibling as HTMLElement).innerText = "";
   $("#event-date-error").innerText = "";
   $<HTMLDialogElement>("#event-modal").showModal();

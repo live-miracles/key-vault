@@ -8,7 +8,7 @@ export type Theme = "dark" | "light";
 
 export const THEME_KEY = "key-vault-theme";
 const THEME_COLORS: Record<Theme, string> = {
-  dark: "#010102",
+  dark: "#0a0b0d",
   light: "#f4f5f7",
 };
 

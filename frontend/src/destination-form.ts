@@ -98,6 +98,20 @@ export function initKeyForm() {
   $("#key-modal").addEventListener("input", onFieldEdited);
   $("#key-modal").addEventListener("change", onFieldEdited);
 
+  // On a short screen the guide opens behind the dialog's foot, so bring it into view. A
+  // details' toggle does not bubble, so it is caught on the way down.
+  $("#key-guide").addEventListener(
+    "toggle",
+    (event) => {
+      if ((event.target as HTMLDetailsElement).open)
+        $("#key-guide .key-guide-card").scrollIntoView({
+          block: "nearest",
+          behavior: "smooth",
+        });
+    },
+    true,
+  );
+
   // The key guide is a popover: a click anywhere else, or Escape, puts it away (Escape closes
   // only the guide, not the whole dialog).
   const openGuide = () =>

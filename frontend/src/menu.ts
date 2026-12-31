@@ -1,5 +1,5 @@
 // The one small popup menu (#key-links-menu) that three buttons share: a destination's "more",
-// "Copy all" and the event card's "more". Only one is open at a time. Whoever opens it says who
+// "Copy all" and the event's "more". Only one is open at a time. Whoever opens it says who
 // it is for (its owner), so a second press on the same button can close it.
 
 import { $ } from "./dom.ts";

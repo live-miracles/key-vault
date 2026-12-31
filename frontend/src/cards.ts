@@ -11,13 +11,10 @@ import { formatWhen } from "./format.ts";
 import { escapeHtml, iconSvg, safeUrl } from "./html.ts";
 import { inputName, hasMissingInput } from "./model.ts";
 import type { KeyItem, LoadedData } from "./model.ts";
-import { STATUS_ORDER, summarizeKeyStatuses } from "./overview.ts";
-import type { StatusSummary } from "./overview.ts";
 import { describeLinkClashes } from "./search.ts";
 import type { LinkClash } from "./search.ts";
 import {
   INPUT_LABELS,
-  STATUS_LABELS,
   describeInputBanner,
   describeKeyNote,
   describeSide,
@@ -154,14 +151,75 @@ export function keyNoteTextHtml(note: KeyNote | null): string {
   return `<p class="dest-card-note${tone}">${icon}<span class="dest-card-note-text">${escapeHtml(note.text)}</span></p>`;
 }
 
+// ===== Counts =====
+
+// Worst first, so trouble is read before anything else.
+const STATE_ORDER: KeyNote["state"][] = [
+  "error",
+  "warning",
+  "running",
+  "stopped",
+  "none",
+];
+
+export interface LabelCount {
+  state: KeyNote["state"];
+  label: string;
+  count: number;
+}
+
+// How many destinations show each status label on their own card, so a count never disagrees
+// with the cards it counts. None while nothing can be said (no report from bunryu).
+export function countLabels(keys: KeyItem[], ctx: CardContext): LabelCount[] {
+  const counts = new Map<string, LabelCount>();
+  for (const key of keys) {
+    const note = describeKeyNote(
+      key,
+      ctx.report,
+      ctx.nowMs,
+      inputName(ctx.data, key.input),
+    );
+    if (!note) continue;
+    const seen = counts.get(note.label);
+    if (seen) seen.count++;
+    else
+      counts.set(note.label, {
+        state: note.state,
+        label: note.label,
+        count: 1,
+      });
+  }
+  return [...counts.values()].toSorted(
+    (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
+  );
+}
+
+// The counts in words, each after a dot in its colour: "2 Problem", "1 Live".
+export function statusCountsHtml(counts: LabelCount[]): string {
+  return counts
+    .map(
+      (c) =>
+        `<span class="status-count"><span class="status-count-dot status-count-${c.state}" aria-hidden="true"></span><span>${c.count} ${escapeHtml(c.label)}</span></span>`,
+    )
+    .join("");
+}
+
 // ===== The input list and its banners =====
 
-export function statusPillsHtml(summary: StatusSummary): string {
-  return STATUS_ORDER.filter((status) => summary[status] > 0)
-    .map(
-      (status) =>
-        `<span class="status-pill status-${status}" title="${escapeHtml(STATUS_LABELS[status])}">${summary[status]}</span>`,
-    )
+// Beside an input's name, only what needs someone: how many of its destinations are in
+// trouble, red and amber. The page itself says how the rest are doing.
+export function troubleCountsHtml(keys: KeyItem[], ctx: CardContext): string {
+  const trouble = countLabels(keys, ctx).filter(
+    (c) => c.state === "error" || c.state === "warning",
+  );
+  return (["error", "warning"] as const)
+    .map((state) => {
+      const found = trouble.filter((c) => c.state === state);
+      const total = found.reduce((sum, c) => sum + c.count, 0);
+      if (total === 0) return "";
+      const words = found.map((c) => `${c.count} ${c.label}`).join(", ");
+      return `<span class="status-pill status-${state}" title="${escapeHtml(words)}">${total}</span>`;
+    })
     .join("");
 }
 
@@ -253,7 +311,7 @@ export function renderCard(
   // has a spinner in its place.
   const moreButton = isPending
     ? '<span class="loading loading-dots loading-xs shrink-0" role="status" aria-label="Saving"></span>'
-    : `<button type="button" class="btn btn-ghost btn-square btn-xs text-accent shrink-0" title="More options" aria-label="More options" aria-haspopup="menu" data-action="show-key-menu">${iconSvg("more")}</button>`;
+    : `<button type="button" class="btn btn-ghost btn-square btn-xs shrink-0" title="More options" aria-label="More options" aria-haspopup="menu" data-action="show-key-menu">${iconSvg("more")}</button>`;
   return `
                 <article class="dest-card ${tint}" data-key-id="${escapeHtml(key.id)}">
                     <div class="dest-card-head">
@@ -308,8 +366,8 @@ export function renderDestinationList(
             <h3 class="dest-section-head">
                 ${inputDotHtml(input, ctx.report, ctx.nowMs)}
                 <span class="dest-section-name">${inputLabelHtml(ctx.data, input)}</span>
-                <span class="dest-section-pills">${statusPillsHtml(summarizeKeyStatuses(inputKeys, ctx.report, ctx.nowMs))}</span>
                 <span class="dest-section-count">${inputCards.length}</span>
+                <span class="dest-section-states">${statusCountsHtml(countLabels(inputKeys, ctx))}</span>
             </h3>
             ${banner}
             <div class="dest-grid">${inputCards.join("")}</div>

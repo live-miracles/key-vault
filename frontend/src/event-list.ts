@@ -7,54 +7,12 @@ import {
   sortByDate,
 } from "../../supabase/functions/_shared/schedule.ts";
 import type { EventDates } from "../../supabase/functions/_shared/schedule.ts";
+import { countLabels, statusCountsHtml } from "./cards.ts";
 import type { CardContext } from "./cards.ts";
 import { formatDate, localDay } from "./format.ts";
 import { escapeHtml } from "./html.ts";
-import { inputName } from "./model.ts";
-import type { EventItem, KeyItem, LoadedData } from "./model.ts";
-import { describeKeyNote } from "./status-wording.ts";
+import type { EventItem, LoadedData } from "./model.ts";
 import type { KeyNote } from "./status-wording.ts";
-
-// Worst first, so trouble is read before anything else.
-const STATE_ORDER: KeyNote["state"][] = [
-  "error",
-  "warning",
-  "running",
-  "stopped",
-  "none",
-];
-
-interface Count {
-  state: KeyNote["state"];
-  label: string;
-  count: number;
-}
-
-// How many destinations show each status label on their own card, so the list and the event
-// never disagree. None while nothing can be said (no report from bunryu).
-function countLabels(keys: KeyItem[], ctx: CardContext): Count[] {
-  const counts = new Map<string, Count>();
-  for (const key of keys) {
-    const note = describeKeyNote(
-      key,
-      ctx.report,
-      ctx.nowMs,
-      inputName(ctx.data, key.input),
-    );
-    if (!note) continue;
-    const seen = counts.get(note.label);
-    if (seen) seen.count++;
-    else
-      counts.set(note.label, {
-        state: note.state,
-        label: note.label,
-        count: 1,
-      });
-  }
-  return [...counts.values()].toSorted(
-    (a, b) => STATE_ORDER.indexOf(a.state) - STATE_ORDER.indexOf(b.state),
-  );
-}
 
 // Whether there is a list to go back to: with one event, and no way to add another, there is
 // nothing to choose.
@@ -115,12 +73,6 @@ export function eventTileHtml(event: EventItem, ctx: CardContext): string {
     : has("warning")
       ? "tint-warning"
       : "";
-  const pills = counts
-    .map(
-      (c) =>
-        `<span class="status-pill status-${c.state}">${c.count} ${escapeHtml(c.label)}</span>`,
-    )
-    .join("");
   const total = keys.length
     ? `${keys.length} destination${keys.length === 1 ? "" : "s"}`
     : "No destinations yet";
@@ -136,6 +88,6 @@ export function eventTileHtml(event: EventItem, ctx: CardContext): string {
             <span class="event-tile-name">${escapeHtml(event.name)}</span>
             ${dates}
             <span class="event-tile-total">${total}</span>
-            <span class="event-tile-counts">${pills}</span>
+            <span class="event-tile-counts">${statusCountsHtml(counts)}</span>
         </button>`;
 }

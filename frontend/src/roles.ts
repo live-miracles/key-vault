@@ -121,10 +121,10 @@ function renderRoleRow(r: RoleItem, isCurrentUser: boolean) {
     ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
     : r.canChange
       ? `
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-accent" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
                     ${iconSvg("pen")}
                 </button>
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm btn-ghost-danger" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
                     ${iconSvg("trash")}
                 </button>
             `
@@ -168,6 +168,7 @@ function renderEveryEventRow(
                     <span>Every event <span class="text-ink-subtle">· ${why}</span></span>
                 </span>
             </div>
+            <div class="role-actions"></div>
         </li>
     `;
 }

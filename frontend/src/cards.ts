@@ -206,21 +206,23 @@ export function statusCountsHtml(counts: LabelCount[]): string {
 
 // ===== The input list and its banners =====
 
-// Beside an input's name, only what needs someone: how many of its destinations are in
-// trouble, red and amber. The page itself says how the rest are doing.
-export function troubleCountsHtml(keys: KeyItem[], ctx: CardContext): string {
-  const trouble = countLabels(keys, ctx).filter(
-    (c) => c.state === "error" || c.state === "warning",
-  );
-  return (["error", "warning"] as const)
-    .map((state) => {
-      const found = trouble.filter((c) => c.state === state);
-      const total = found.reduce((sum, c) => sum + c.count, 0);
-      if (total === 0) return "";
-      const words = found.map((c) => `${c.count} ${c.label}`).join(", ");
-      return `<span class="status-pill status-${state}" title="${escapeHtml(words)}">${total}</span>`;
-    })
-    .join("");
+// Beside an input's name, how many of its destinations are not simply live: red, amber, and grey
+// for those that are off (not started, not sending or not set up yet). Like bunryu's list, it has no total.
+const INPUT_COUNTS: { pill: string; states: KeyNote["state"][] }[] = [
+  { pill: "error", states: ["error"] },
+  { pill: "warning", states: ["warning"] },
+  { pill: "none", states: ["stopped", "none"] },
+];
+
+export function inputCountsHtml(keys: KeyItem[], ctx: CardContext): string {
+  const counts = countLabels(keys, ctx);
+  return INPUT_COUNTS.map(({ pill, states }) => {
+    const found = counts.filter((c) => states.includes(c.state));
+    const total = found.reduce((sum, c) => sum + c.count, 0);
+    if (total === 0) return "";
+    const words = found.map((c) => `${c.count} ${c.label}`).join(", ");
+    return `<span class="status-pill status-${pill}" title="${escapeHtml(words)}">${total}</span>`;
+  }).join("");
 }
 
 // A small coloured dot before an input's name: whether its signal is arriving.

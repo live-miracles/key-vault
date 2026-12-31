@@ -10,7 +10,7 @@ import {
   renderCard,
   renderDestinationList,
   lastEditText,
-  troubleCountsHtml,
+  inputCountsHtml,
 } from "./cards.ts";
 import { emptyData } from "./model.ts";
 import type { EventItem, InputItem, KeyItem, LoadedData } from "./model.ts";
@@ -262,13 +262,15 @@ test("destinations are counted by the label on their card, worst first", () => {
   assert.deepEqual(countLabels(keys, ctx()), []);
 });
 
-test("an input's count shows only its destinations in trouble", () => {
-  const keys = ["k1", "k2", "k3", "k4"].map((id) => key({ id }));
+test("an input's counts are its destinations in trouble and those that are off", () => {
+  const keys = ["k1", "k2", "k3", "k4", "k5", "k6"].map((id) => key({ id }));
   const report: StatusReport = {
     online: true,
     instances: [],
     inputs: {},
     keys: {
+      k5: { ...errorStatus, state: "stopped" },
+      k6: { ...errorStatus, state: "not_configured" },
       k1: errorStatus,
       k2: { ...errorStatus, state: "warning" },
       // Runs, but under another input: its card says "Check input", so it counts.
@@ -276,11 +278,12 @@ test("an input's count shows only its destinations in trouble", () => {
       k4: { ...errorStatus, state: "running" },
     },
   };
-  const html = troubleCountsHtml(keys, ctx({ report }));
+  const html = inputCountsHtml(keys, ctx({ report }));
   assert.match(html, /status-error" title="1 Problem">1</);
   assert.match(html, /status-warning" title="1 Unstable, 1 Check input">2</);
+  assert.match(html, /status-none" title="1 Not sending, 1 Not set up yet">2</);
   assert.doesNotMatch(html, /status-running/);
-  assert.equal(troubleCountsHtml([keys[3]], ctx({ report })), "");
+  assert.equal(inputCountsHtml([keys[3]], ctx({ report })), "");
 });
 
 test("a section says how its destinations are doing in words", () => {
@@ -306,7 +309,7 @@ test("a missing input is flagged, and a card being saved says so", () => {
   );
 });
 
-test("destinations of an input that is off do not count as trouble", () => {
+test("destinations of an input that is off count as off, not as trouble", () => {
   const now = Date.parse("2026-11-16T10:00:00Z");
   const off: InputStatus = {
     status: "error",
@@ -320,6 +323,8 @@ test("destinations of an input that is off do not count as trouble", () => {
     keys: { k1: errorStatus },
     inputs: { i1: off },
   };
-  assert.equal(troubleCountsHtml([key()], ctx({ report, nowMs: now })), "");
+  const counts = inputCountsHtml([key()], ctx({ report, nowMs: now }));
+  assert.match(counts, /status-none" title="1 Not started yet">1</);
+  assert.doesNotMatch(counts, /status-error|status-warning/);
   assert.match(inputDotHtml("i1", report, now), /input-dot-stopped/);
 });

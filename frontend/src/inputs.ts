@@ -2,7 +2,7 @@
 // reordering them. The list is the open event's own: its admins manage it right here.
 
 import { actions, app } from "./app.ts";
-import { inputDotHtml, inputLabelHtml, troubleCountsHtml } from "./cards.ts";
+import { inputDotHtml, inputLabelHtml, inputCountsHtml } from "./cards.ts";
 import { $, confirmAction } from "./dom.ts";
 import { bindDragReorder, isReordering, moveItem } from "./drag-reorder.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
@@ -49,19 +49,19 @@ export function renderInputPanel(
       : "";
     const count = isPending
       ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
-      : `<span class="lang-item-count">${keys.length}</span>`;
+      : "";
     return `
             <div class="lang-row ${active ? "lang-row-active" : ""}" data-input-id="${escapeHtml(input)}" ${manage ? "data-movable" : ""}>
                 <button type="button" class="lang-item ${active ? "lang-item-active" : ""}" data-action="select-input" data-input="${escapeHtml(input)}" aria-pressed="${active}">
                     ${inputDotHtml(input, status)}
                     <span class="lang-item-name">${inputLabelHtml(data, input)}</span>
-                    <span class="lang-item-pills">${troubleCountsHtml(keys, ctx)}</span>
+                    <span class="lang-item-pills">${inputCountsHtml(keys, ctx)}</span>
                     ${count}
                 </button>
                 ${tools}
             </div>`;
   };
-  // All comes first and counts every destination of the event. It has no tools: it is not an
+  // All comes first and covers every destination of the event. It has no tools: it is not an
   // input, so it cannot be renamed, deleted or moved.
   const allRow = () => {
     const active = selected === ALL_INPUTS;
@@ -69,8 +69,7 @@ export function renderInputPanel(
             <div class="lang-row ${active ? "lang-row-active" : ""}">
                 <button type="button" class="lang-item ${active ? "lang-item-active" : ""}" data-action="select-input" data-input="${ALL_INPUTS}" aria-pressed="${active}">
                     <span class="lang-item-name">All</span>
-                    <span class="lang-item-pills">${troubleCountsHtml(eventKeys, ctx)}</span>
-                    <span class="lang-item-count">${eventKeys.length}</span>
+                    <span class="lang-item-pills">${inputCountsHtml(eventKeys, ctx)}</span>
                 </button>
             </div>`;
   };

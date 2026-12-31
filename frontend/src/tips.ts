@@ -11,7 +11,7 @@
 //   few seconds. Anything that does something when pressed (data-action, a link, a form
 //   control) is left alone: its tap must do its job.
 
-import { clickedByHoverPointer, isHoverPointer } from "./dom.ts";
+import { clickedByHoverPointer, isAfterTouch, isHoverPointer } from "./dom.ts";
 
 const SHOW_FOR_MS = 6000;
 const HOVER_DELAY_MS = 350;
@@ -106,7 +106,7 @@ export function initTips() {
   document.addEventListener("pointerover", (event) => {
     const elem = tipElement(event.target);
     if (elem) claimTitle(elem);
-    if (!isHoverPointer(event.pointerType)) return;
+    if (!isHoverPointer(event.pointerType) || isAfterTouch(event)) return;
     if (!elem) return hideTip();
     if (elem !== owner) showTipSoon(elem);
   });

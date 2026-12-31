@@ -1848,11 +1848,7 @@
   @apply inline-flex gap-1;
 }
 
-.lang-item-count {
-  @apply text-ink-subtle min-w-5 text-right text-xs tabular-nums;
-}
-
-/* A status in words, or beside an input the number of destinations in trouble. */
+/* A status in words, or beside an input how many of its destinations are in trouble or off. */
 .status-pill {
   @apply inline-flex min-w-5 items-center justify-center rounded-md px-1.5 text-xs leading-5 font-medium tabular-nums;
 }

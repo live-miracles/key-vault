@@ -22,16 +22,25 @@ export function isHoverPointer(pointerType: string): boolean {
 // tip would open, and no menu would close. It also calls that click a mouse's, so what was really
 // put down is remembered for clickedByHoverPointer.
 let lastPointer = "";
+let lastTouchMs = Number.NEGATIVE_INFINITY;
 export function hearTapsEverywhere() {
   document.addEventListener(
     "pointerdown",
     (event) => {
       lastPointer = event.pointerType;
+      if (lastPointer === "touch") lastTouchMs = event.timeStamp;
     },
     { capture: true },
   );
   for (const part of document.body.children)
     part.addEventListener("click", () => {});
+}
+
+// After a tap the browser also acts out a mouse arriving at the same spot. No real one follows a
+// finger that quickly.
+const AFTER_TOUCH_MS = 1000;
+export function isAfterTouch(event: Event): boolean {
+  return event.timeStamp - lastTouchMs < AFTER_TOUCH_MS;
 }
 
 // Whether a click came from a pointer that had been resting there first. A finger's did not, nor

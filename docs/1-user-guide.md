@@ -6,11 +6,12 @@ For the media team: how to add a stream destination and tell whether it is worki
 
 ## What you see
 
-- **An event** is one occasion being streamed. The first page lists your events, each with how many destinations are live or in trouble; **← All events** brings you back to it. With only one event, you go straight into it. Admins can drag an event with the mouse to change the order, for everyone.
-- **Inputs** (on the left) are the feeds of that event, such as English or Hindi. Click one to see only its destinations, or click **All**. A dot beside each says whether its signal is arriving.
+- **An event** is one occasion being streamed. The first page lists your events, each with how many destinations are live or in trouble; **← All events** brings you back to it. With only one event, you go straight into it.
+- **Dates.** An admin names an event when creating it, and can give it dates, then or later (`⋯` beside the event's name → **Edit name and date**). The last day fills in to match the first; change it if the event runs several days. Events on now or coming are listed first, soonest at the top, then those without a date. Finished ones are under them, in a group of their own called **Over**. **A week after its last day an event is removed**: it goes to **Deleted events**, where an admin can bring it back for 30 days. Until then its card says when. An event without a date is never removed.
+- **Inputs** (on the left) are the feeds of that event, such as English or Hindi. Click one to see only its destinations, or click **All**. A dot beside each says whether its signal is arriving, a red or amber number says how many of its destinations need attention, and a grey one how many are off (not started, not sending or not set up yet). No number means everything there is live, or it has no destinations.
 - **Destinations** are the cards: every place an input goes live, such as a YouTube channel, a Facebook page or a TV channel. On each card, a dot before **Main** and before **Backup** says whether that stream is on: green is live, yellow is unstable, red is a problem, and grey is off or not started yet. Hover a dot for the words. A destination with no backup has no backup dot, and while bunryu is not reporting there are no dots.
 - **Search** at the top finds a destination by name, input, platform or note. Paste a stream key into it to find who is using that key.
-- **Copy all** beside the search box is a menu, not a button that copies: point at it (or tap it) and choose **Main** or **Backup**. It copies every destination in the list so the streaming team can paste them into bunryu in one go, the way bunryu copies all the outputs of a pipeline. It copies what you see: the chosen input, every input under **All**, or the search results. A destination with no backup is left out of the Backup copy. In bunryu, open the pipeline and click **Paste** above its outputs. To copy one destination, use the three dots on its card: they copy its name or either link, as it is or ready for bunryu, and they also edit or delete it.
+- **Copy all** beside the search box is a menu, not a button that copies: point at it (or tap it) and choose **Main** or **Backup**. It copies every destination in the list so the streaming team can paste them into bunryu in one go, the way bunryu copies all the outputs of a pipeline. It copies what you see: the chosen input, every input under **All**, or the search results. A destination with no backup is left out of the Backup copy. In bunryu, open the pipeline and click **Paste** above its outputs. To copy one destination, use the three dots on its card: they copy its name, its watch link, or the Main or Backup stream URL (as it is or ready for bunryu), and they also edit or delete it.
 - **Dark or light.** Key Vault opens dark. The sun or moon button in the bar at the top switches to light (handy in a bright room) and back. It remembers your choice on that device.
 
 ## Add a destination
@@ -33,7 +34,7 @@ During an event a channel often sends a new link. Open the three dots on the car
 - **Not set up yet**, or the old status, means the streaming server does not have the new link yet. Tell the streaming team that the link has changed.
 - Once the streaming team has put the new link on the server, the card shows its real state within a minute or two. That is how you know the update arrived.
 
-Hover the small **i** on a card to see who last changed it and when.
+The last line of the same menu says who last changed the destination and when.
 
 ## What the labels mean
 
@@ -64,25 +65,29 @@ A red card says in plain words what is probably wrong. The usual ones:
 
 ## Who can do what
 
-| Role       | Can                                                                                                                                                                                                              |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                  |
-| **Editor** | Add, edit and delete destinations. Can be limited to one input.                                                                                                                                                  |
-| **Admin**  | Everything, in every event: create, rename, delete and restore events, manage inputs, share events, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
-| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                               |
+| Role       | Can                                                                                                                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                                   |
+| **Editor** | Add, edit and delete destinations, and give other people access. Can be limited to one input.                                                                                                                                     |
+| **Admin**  | Everything, in every event: create, rename, date, delete and restore events, manage inputs, change or remove access, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
+| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                                                |
 
 If a button you expect is missing, you do not have that role for this event: ask an admin to change it under **Share**.
+
+**Giving someone access.** Open the event, click **Share**, then **Add person**, and choose whether they are a viewer or an editor. Both can see the stream keys, so check the email before you save. An editor can only share what they can edit themselves: if you are limited to one input, that is the only one you can give. Only an admin can change or remove someone's access, so ask one if you added the wrong person.
 
 Under each person's email, **Share** says who gave them access ("Added by …"). It stays the person who first added them, even if someone else changes their role later. If someone changes the email itself, they become the one who added that person. People added before Key Vault recorded this show no name.
 
 ### Admins
 
-Admins see two extra buttons in the bar at the top, named **History** and **Admins** (on a narrow screen, only their icons).
+Admins see two extra buttons in the bar at the top, named **History** and **Admins**. On a phone they are in the account menu, at the top right.
 
 - **Admins** (shield) lists everyone who has every event. The owners named in the server's settings are listed first and marked **Fixed**: they cannot be removed here. Any admin can add other admins by email and remove the ones added here, but not themselves. **Share** also lists them, read only.
 - **History** (clock) lists every change of the last 30 days, newest first, grouped by day: who did it, when, and what. Choose **All events**, one event, **Deleted events** or **Admins** at the top. Several changes by one person in one event within ten minutes are folded into one line; open it to see each. Stream keys are never written out in the list.
-  - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. After 30 days it is removed for good, stream keys included.
-  - Click a change in an event that still exists to open that event's version history. **History of this event** in the `⋯` menu on an event's card opens the same view.
+  - **Deleted events** lists events deleted in the last 30 days, who deleted each, and how long is left. **Bring back event** returns it with its destinations, inputs and the people who had access. An event removed because it had ended comes back without its date, so give it a new one if it needs one. After 30 days it is removed for good, stream keys included.
+  - Click a change in an event that still exists to open that event's version history. **History of this event** in the `⋯` menu beside an event's name opens the same view.
+
+Admins also manage an event's inputs, in the list beside its destinations. On a computer, point at an input to rename or delete it, and drag it to change the order. On a phone or tablet, tap **Edit inputs** (the pen beside the inputs) and drag an input by the dots before its name.
 
 #### Going back to an earlier version
 

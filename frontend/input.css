@@ -7,16 +7,16 @@
  * use (bg-base-200, text-error, bg-accent/10 ...), so a theme change happens here only.
  */
 @theme {
-  --color-base-100: #010102; /* canvas */
-  --color-base-200: #0f1011; /* surface 1: cards, tables, menus */
-  --color-base-300: #23252a; /* hairline: borders, inset panels */
-  --color-base-content: #f7f8f8; /* ink */
+  --color-base-100: #0a0b0d; /* canvas */
+  --color-base-200: #121316; /* surface 1: cards, tables, inputs */
+  --color-base-300: #22242a; /* hairline: borders, inset panels */
+  --color-base-content: #eeeff1; /* ink */
 
-  --color-surface-2: #141516;
-  --color-surface-3: #1b1c1e;
-  --color-hairline-strong: #34343a;
-  --color-ink-muted: #d0d6e0;
-  --color-ink-subtle: #8a8f98;
+  --color-surface-2: #17181c;
+  --color-surface-3: #1e2025;
+  --color-hairline-strong: #31343c;
+  --color-ink-muted: #b6bac4;
+  --color-ink-subtle: #888d98;
 
   --color-primary: #5e6ad2;
   --color-primary-hover: #828fff;
@@ -34,12 +34,12 @@
   --color-error: #f0616d;
   --color-error-content: #010102;
 
-  --radius-box: 0.75rem;
-  --radius-field: 0.5rem;
+  --radius-box: 0.625rem;
+  --radius-field: 0.4375rem;
 
   --font-sans:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    "Inter", "Segoe UI Variable Text", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
@@ -47,17 +47,19 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --wave-fill: #010102;
-    --wave-line: #1f2331;
-    --backdrop: rgb(0 0 0 / 0.65);
+    /* The space between the page's content and the edge of the window. */
+    --page-gutter: 1.5rem;
+    --modal-pad: 1.5rem;
+    --backdrop: rgb(0 0 0 / 0.6);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25);
+    --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.45);
     --shadow-dialog: 0 24px 64px rgb(0 0 0 / 0.55);
-    /* How much status color is mixed into a card (soft: running, warning, configured;
-           strong: error, kept calm: the red note on the card already says it) and into a count pill. Light mode is gentler, because its status
-           colors are already darker and the text on them must stay readable. */
-    --tint-soft: 12%;
-    --tint-strong: 14%;
-    --pill-soft: 22%;
-    --pill-strong: 26%;
+    /* How much status color is mixed into a card and its border (tint: only trouble has one)
+           and into a status label (pill). The words on a card stay in the text color, so the
+           tint only has to be seen, not read against. */
+    --tint: 5%;
+    --tint-border: 38%;
+    --pill: 15%;
   }
 
   /* The light theme: the same names with light values (see DESIGN.md, "Light theme"). Dark is
@@ -93,14 +95,13 @@
     --color-error: #c9303e;
     --color-error-content: #ffffff;
 
-    --wave-fill: #f4f5f7;
-    --wave-line: #e1e4ee;
     --backdrop: rgb(16 18 26 / 0.4);
+    --shadow-card: 0 1px 2px rgb(16 18 26 / 0.05);
+    --shadow-popup: 0 12px 32px rgb(16 18 26 / 0.14);
     --shadow-dialog: 0 24px 64px rgb(16 18 26 / 0.18);
-    --tint-soft: 9%;
-    --tint-strong: 6%;
-    --pill-soft: 16%;
-    --pill-strong: 18%;
+    --tint: 3%;
+    --tint-border: 32%;
+    --pill: 11%;
   }
 
   html {
@@ -111,6 +112,17 @@
     font-family: var(--font-sans);
     font-feature-settings: "cv01", "ss03";
     -webkit-font-smoothing: antialiased;
+    /* No grey flash and no wait for a double tap: a pressed control has its own look. The page
+       itself never scrolls, so pulling it must not drag it about. */
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+
+  /* A slim bar with no track, so a list that scrolls does not get a grey column beside it. */
+  * {
+    scrollbar-color: var(--color-hairline-strong) transparent;
+    scrollbar-width: thin;
   }
 
   :focus-visible {
@@ -121,30 +133,6 @@
   ::selection {
     background: color-mix(in oklab, var(--color-primary) 45%, transparent);
   }
-}
-
-/* Seigaiha (blue ocean waves): a fixed layer behind the page that fades out toward the top,
-   so the table and cards sit on calm canvas. Cells are opaque and match the canvas, which
-   is what lets each row of scales cover the one before it. */
-.wave-bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  mask-image: linear-gradient(
-    to top,
-    #000 0%,
-    rgb(0 0 0 / 0.55) 22%,
-    transparent 62%
-  );
-}
-
-.wave-ring {
-  fill: var(--wave-fill);
-  stroke: var(--wave-line);
-  stroke-width: 1.25;
 }
 
 @layer components {
@@ -160,18 +148,21 @@
     border: 1px solid var(--color-hairline-strong);
     border-radius: var(--radius-field);
     background: var(--color-surface-2);
-    padding: 0 0.875rem;
+    padding: 0 0.75rem;
     color: var(--color-base-content);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     transition:
       background-color 120ms ease,
-      border-color 120ms ease;
+      border-color 120ms ease,
+      color 120ms ease;
   }
-  .btn:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .btn:hover {
+      background: var(--color-surface-3);
+    }
   }
   .btn:disabled,
   .btn[disabled] {
@@ -189,6 +180,9 @@
     padding: 0 0.75rem;
     font-size: 0.8125rem;
   }
+  .btn-sm:not(.btn-square, .btn-circle) {
+    padding: 0 0.625rem;
+  }
   .btn-square {
     width: 2rem;
     padding: 0;
@@ -204,12 +198,22 @@
     padding: 0;
     border-radius: 9999px;
   }
+  /* Quiet until pointed at: most icons on the page are this, so none of them wears the accent. */
   .btn-ghost {
     border-color: transparent;
     background: transparent;
+    color: var(--color-ink-subtle);
   }
-  .btn-ghost:hover {
-    background: var(--color-surface-2);
+  @media (hover: hover) {
+    .btn-ghost:hover {
+      background: var(--color-surface-3);
+      color: var(--color-base-content);
+    }
+  }
+  @media (hover: hover) {
+    .btn-ghost-danger:hover {
+      color: var(--color-error);
+    }
   }
   .btn-primary,
   .btn-accent {
@@ -217,21 +221,26 @@
     background: var(--color-primary);
     color: var(--color-primary-content);
   }
-  .btn-primary:hover,
-  .btn-accent:hover {
-    background: var(--color-primary-hover);
+  /* Darker, not lighter: the white words on it must stay readable. */
+  @media (hover: hover) {
+    .btn-primary:hover,
+    .btn-accent:hover {
+      background: color-mix(in oklab, var(--color-primary) 88%, black);
+    }
   }
   .btn-error {
     border-color: transparent;
     background: var(--color-error);
     color: var(--color-error-content);
   }
-  .btn-error:hover {
-    background: color-mix(
-      in oklab,
-      var(--color-error) 85%,
-      var(--color-error-content)
-    );
+  @media (hover: hover) {
+    .btn-error:hover {
+      background: color-mix(
+        in oklab,
+        var(--color-error) 85%,
+        var(--color-error-content)
+      );
+    }
   }
 
   /* ----- Form fields ----- */
@@ -257,7 +266,7 @@
   .select:focus {
     border-color: var(--color-primary);
     box-shadow: 0 0 0 3px
-      color-mix(in oklab, var(--color-primary) 30%, transparent);
+      color-mix(in oklab, var(--color-primary) 22%, transparent);
     outline: none;
   }
   .input:disabled,
@@ -272,8 +281,15 @@
     font-size: 0.8125rem;
   }
   .input-error,
-  .select-error {
+  .select-error,
+  .input-error:focus,
+  .select-error:focus {
     border-color: var(--color-error);
+  }
+  .input-error:focus,
+  .select-error:focus {
+    box-shadow: 0 0 0 3px
+      color-mix(in oklab, var(--color-error) 22%, transparent);
   }
   .select {
     appearance: none;
@@ -305,9 +321,20 @@
     font-size: 0.8125rem;
     font-weight: 500;
   }
+  /* A legend sits outside its fieldset's grid, so the gap does not reach it. */
+  legend.fieldset-legend {
+    margin-bottom: 0.375rem;
+  }
   .label {
     color: var(--color-ink-subtle);
     font-size: 0.75rem;
+  }
+  .label:empty {
+    display: none;
+  }
+  /* A button beside a field is as tall as the field. */
+  .input + .btn {
+    height: 2.25rem;
   }
 
   /* ----- Dialogs ----- */
@@ -334,6 +361,11 @@
   .modal::backdrop {
     background: var(--backdrop);
   }
+  /* A dialog without a field to fill in opens with the focus here, so a screen reader starts with
+     its name and the close button has no focus ring nobody asked for. */
+  .modal-title {
+    @apply text-lg font-semibold outline-none;
+  }
   .modal-box,
   .modal-backdrop {
     grid-column-start: 1;
@@ -348,7 +380,7 @@
     border: 1px solid var(--color-base-300);
     border-radius: var(--radius-box);
     background: var(--color-surface-2);
-    padding: 1.5rem;
+    padding: var(--modal-pad);
     box-shadow: var(--shadow-dialog);
   }
   .modal-backdrop {
@@ -362,11 +394,20 @@
     background: transparent;
     color: transparent;
   }
+  /* The buttons stay in view at the foot of a dialog while a long form scrolls above them. */
   .modal-action {
+    position: sticky;
+    bottom: calc(-1 * var(--modal-pad));
+    z-index: 30;
+    margin: 1.5rem calc(-1 * var(--modal-pad)) calc(-1 * var(--modal-pad));
+    border-top: 1px solid var(--color-base-300);
+    background: var(--color-surface-2);
+    padding: 0.875rem var(--modal-pad);
+  }
+  .modal-action form {
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
-    margin-top: 1.5rem;
   }
 
   /* ----- Share dialog: one row per person ----- */
@@ -374,18 +415,18 @@
   .trash-list,
   .admin-list {
     display: grid;
-    gap: 0.5rem;
     margin: 0;
     padding: 0;
+    overflow: clip;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background: var(--color-base-200);
     list-style: none;
   }
-  .role-row,
-  .role-edit,
-  .trash-row,
-  .admin-row {
-    border: 1px solid var(--color-base-300);
-    border-radius: var(--radius-field);
-    background: var(--color-base-200);
+  .role-list > li + li,
+  .trash-list > li + li,
+  .admin-list > li + li {
+    border-top: 1px solid var(--color-base-300);
   }
   .role-row,
   .trash-row,
@@ -393,13 +434,7 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-    transition: background-color 120ms ease;
-  }
-  .role-row:hover,
-  .trash-row:hover,
-  .admin-row:hover {
-    background: var(--color-surface-3);
+    padding: 0.625rem 0.75rem;
   }
   .role-empty,
   .trash-empty,
@@ -413,6 +448,9 @@
   .admins-heading {
     font-size: 0.8125rem;
     font-weight: 600;
+  }
+  .admins-heading + .admin-list {
+    margin-top: 0.5rem;
   }
   .admin-fixed {
     display: inline-flex;
@@ -430,17 +468,16 @@
     margin-top: 1rem;
   }
   .history-day-head {
-    margin-bottom: 0.375rem;
-    color: var(--color-ink-muted);
+    margin-bottom: 0.25rem;
+    padding: 0 0.5rem;
+    color: var(--color-ink-subtle);
     font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    font-weight: 500;
   }
   .history-list,
   .history-fold-list {
     display: grid;
-    gap: 0.25rem;
+    gap: 1px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -453,10 +490,8 @@
     align-items: center;
     gap: 0.625rem;
     width: 100%;
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--color-base-300);
+    padding: 0.4375rem 0.5rem;
     border-radius: var(--radius-field);
-    background: var(--color-base-200);
     font-size: 0.875rem;
     text-align: left;
   }
@@ -591,12 +626,9 @@
     background: var(--color-base-200);
   }
   .cmp-timeline-title {
-    padding: 0.125rem 0.5rem 0.375rem;
-    color: var(--color-ink-muted);
-    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem 0.375rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .cmp-timeline-body {
     min-height: 0;
@@ -626,9 +658,6 @@
   .cmp-day {
     margin-top: 0.5rem;
   }
-  .cmp-day .history-day-head {
-    padding: 0 0.5rem;
-  }
   .cmp-version {
     display: flex;
     align-items: center;
@@ -641,8 +670,10 @@
     text-align: left;
     cursor: pointer;
   }
-  .cmp-version:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .cmp-version:hover {
+      background: var(--color-surface-3);
+    }
   }
   .cmp-version-active {
     border-color: var(--color-primary);
@@ -770,16 +801,12 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.75rem;
+    height: 1.75rem;
     border-radius: 9999px;
-    background: color-mix(
-      in oklab,
-      var(--color-accent) 16%,
-      var(--color-base-200)
-    );
-    color: var(--color-accent);
-    font-size: 0.8125rem;
+    background: var(--color-surface-3);
+    color: var(--color-ink-muted);
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
   }
@@ -865,12 +892,12 @@
   .role-edit {
     display: grid;
     gap: 0.75rem;
-    border-color: color-mix(
+    background: color-mix(
       in oklab,
-      var(--color-primary) 60%,
-      var(--color-base-300)
+      var(--color-primary) 7%,
+      var(--color-base-200)
     );
-    padding: 0.75rem;
+    padding: 0.875rem 0.75rem;
   }
   .role-edit-grid {
     display: grid;
@@ -898,6 +925,11 @@
       grid-template-columns: minmax(0, 1fr) 15rem;
       align-items: center;
       gap: 1rem;
+    }
+    /* Kept free in a row without buttons too, or its columns would not line up. */
+    .role-list .role-actions {
+      min-width: 3.625rem;
+      justify-content: flex-end;
     }
     .role-edit-grid {
       grid-template-columns: minmax(0, 1fr) 8rem 11rem;
@@ -968,29 +1000,45 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  .link:hover {
-    color: var(--color-accent);
+  @media (hover: hover) {
+    .link:hover {
+      color: var(--color-accent);
+    }
   }
 
   /* ----- Menus ----- */
+  .popup {
+    border: 1px solid var(--color-hairline-strong);
+    border-radius: var(--radius-box);
+    background: var(--color-surface-2);
+    padding: 0.25rem;
+    box-shadow: var(--shadow-popup);
+  }
   .menu {
     display: flex;
+    min-width: 11rem;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
   }
   .menu li > * {
     display: flex;
+    width: 100%;
     cursor: pointer;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
     border-radius: 6px;
-    padding: 0.375rem 0.75rem;
-    font-size: 0.875rem;
+    padding: 0.4375rem 0.625rem;
+    font-size: 0.8125rem;
     text-align: left;
     white-space: nowrap;
   }
-  .menu li > *:hover {
-    background: var(--color-surface-3);
+  .menu li > *:not(.text-error) > svg {
+    color: var(--color-ink-subtle);
+  }
+  @media (hover: hover) {
+    .menu li > *:hover {
+      background: var(--color-surface-3);
+    }
   }
 
   /* ----- Tables ----- */
@@ -1111,10 +1159,6 @@
   @apply opacity-50;
 }
 
-.stream-url-config .label:empty {
-  @apply hidden;
-}
-
 /* ----- The guided "Add a stream" form ----- */
 @layer components {
   #key-modal .focus {
@@ -1138,7 +1182,7 @@
     align-items: center;
     gap: 0.625rem;
     margin-bottom: 0.75rem;
-    font-size: 1rem;
+    font-size: 0.9375rem;
     font-weight: 600;
   }
   .key-step-head .key-step-title {
@@ -1152,9 +1196,9 @@
     align-items: center;
     justify-content: center;
     border-radius: 9999px;
-    background: var(--color-primary);
-    color: var(--color-primary-content);
-    font-size: 0.8125rem;
+    background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+    color: var(--color-accent);
+    font-size: 0.75rem;
   }
   .key-step-num::before {
     content: counter(step);
@@ -1178,10 +1222,11 @@
   }
   .platform-tile {
     display: grid;
-    min-height: 3.5rem;
+    min-height: 3.75rem;
     cursor: pointer;
     grid-template-columns: auto 1fr;
     grid-template-rows: auto auto;
+    align-content: center;
     align-items: center;
     column-gap: 0.75rem;
     border: 1px solid var(--color-hairline-strong);
@@ -1193,37 +1238,40 @@
       background-color 120ms ease,
       border-color 120ms ease;
   }
-  .platform-tile:hover {
-    background: var(--color-surface-3);
+  @media (hover: hover) {
+    .platform-tile:hover {
+      border-color: var(--color-ink-subtle);
+    }
   }
-  .platform-tile-active {
+  .platform-tile-active,
+  .platform-tile-active:hover {
     border-color: var(--color-primary-hover);
     background: color-mix(
       in oklab,
-      var(--color-primary) 22%,
+      var(--color-primary) 12%,
       var(--color-base-200)
     );
     box-shadow: 0 0 0 1px var(--color-primary-hover);
   }
   .platform-badge {
     display: inline-flex;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2rem;
+    height: 2rem;
     grid-row: 1 / span 2;
     align-items: center;
     justify-content: center;
-    border-radius: 0.625rem;
+    border-radius: 0.5rem;
     color: #fff;
   }
   .platform-badge svg {
-    width: 1.375rem;
-    height: 1.375rem;
+    width: 1.125rem;
+    height: 1.125rem;
   }
   /* YouTube, Facebook and Instagram wear the cards' marks and colours (.platform-logo-*), which
      are drawn to fill more of their box. */
   .platform-badge[class*="platform-logo-"] svg {
-    width: 1.75rem;
-    height: 1.75rem;
+    width: 1.5rem;
+    height: 1.5rem;
   }
   .platform-vc {
     background: #12a594;
@@ -1234,8 +1282,8 @@
   }
   .platform-name {
     grid-row: 1;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
   }
   .platform-name:last-child {
     grid-row: 1 / span 2;
@@ -1266,8 +1314,8 @@
     align-items: center;
     gap: 0.375rem;
     color: var(--color-accent);
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.8125rem;
+    font-weight: 500;
     list-style: none;
   }
   .key-guide-box > summary::-webkit-details-marker {
@@ -1285,8 +1333,10 @@
     font-size: 0.6875rem;
     line-height: 1;
   }
-  .key-guide-box > summary:hover {
-    text-decoration: underline;
+  @media (hover: hover) {
+    .key-guide-box > summary:hover {
+      text-decoration: underline;
+    }
   }
   .key-guide-card {
     position: absolute;
@@ -1294,12 +1344,14 @@
     right: 0;
     left: 0;
     z-index: 20;
+    /* Clear of the dialog's foot when it is scrolled into view. */
+    scroll-margin-bottom: 5rem;
     margin-top: 0.5rem;
     border: 1px solid var(--color-hairline-strong);
     border-radius: var(--radius-box);
     background: var(--color-base-200);
     padding: 0.75rem 1rem;
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    box-shadow: var(--shadow-popup);
   }
   .key-guide-title {
     font-size: 0.875rem;
@@ -1369,7 +1421,7 @@
   }
 
   .key-form-error {
-    margin-top: 1rem;
+    margin-bottom: 0.875rem;
     border: 1px solid color-mix(in oklab, var(--color-error) 50%, transparent);
     border-radius: 0.5rem;
     background: color-mix(
@@ -1397,7 +1449,7 @@
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.75rem;
+    margin-top: 1rem;
     border: 1px dashed var(--color-hairline-strong);
     border-radius: var(--radius-box);
     background: var(--color-base-200);
@@ -1409,10 +1461,6 @@
   }
 }
 
-#key-modal .label:empty {
-  @apply hidden;
-}
-
 .key-rows-refreshing {
   opacity: 0.45;
   transition: opacity 150ms ease;
@@ -1421,85 +1469,123 @@
 /* The destinations: a grid of cards, one column on a phone, more as the window widens. Under
    All the grids are split into one section per input. */
 #key-cards {
-  padding-block: 0.75rem;
+  padding-block: 1rem 1.5rem;
   /* The scrollbar sits at the edge of the page, and the cards keep the page's own side
-       margin (0.75rem, 0.5rem on a phone) between themselves and it. */
-  margin-right: -0.75rem;
-  padding-right: 0.75rem;
+       margin between themselves and it. */
+  margin-right: calc(-1 * var(--page-gutter));
+  padding-right: var(--page-gutter);
 }
 .dest-grid {
   display: grid;
-  gap: 0.5rem;
-  /* 17rem is the least a card needs to show the longest status label with Main and Backup on one
-     line; a narrower card wraps them instead of running out. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  align-items: start;
+  gap: 0.75rem;
+  /* 18rem is the least a card needs to show the longest status label with Main and Backup on one
+     line; a narrower card wraps them instead of running out. Cards in a row share its height. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
 }
 .dest-section + .dest-section {
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
 }
 .dest-section-head {
-  @apply text-base-content mb-2 flex items-center gap-2 text-sm font-semibold;
-}
-.dest-section-head::after {
-  content: "";
-  @apply bg-base-300 h-px flex-1;
+  @apply text-base-content mb-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold;
 }
 .dest-section-name {
   @apply min-w-0 truncate;
 }
-.dest-section-pills {
-  @apply flex shrink-0 items-center gap-1;
-}
 .dest-section-count {
-  @apply text-ink-subtle order-last text-xs font-normal;
+  @apply text-ink-subtle text-xs font-normal tabular-nums;
+}
+.dest-section-states {
+  @apply ml-2 flex flex-wrap items-center gap-x-3 gap-y-1;
 }
 
-/* The color of a key's row or card: a tint mixed over the surface, never transparent, so
-   the waves behind the page cannot show through. In the components layer so the tint
-   wins over the card's own background. */
+/* A count in words after a dot in its status color: "2 Problem". Quieter than a label, because
+   a page has many of them. */
+.status-count {
+  @apply text-ink-muted inline-flex items-center gap-1.5 text-xs font-normal whitespace-nowrap tabular-nums;
+}
+.status-count-dot {
+  @apply size-1.5 shrink-0 rounded-full;
+}
+.status-count-error {
+  background-color: var(--color-error);
+}
+.status-count-warning {
+  background-color: var(--color-warning);
+}
+.status-count-running {
+  background-color: var(--color-success);
+}
+.status-count-stopped {
+  background-color: var(--color-accent);
+}
+.status-count-none {
+  background-color: var(--color-ink-subtle);
+}
+
+/* A card, and the color of one in trouble: its border, and a trace of it in the surface. In the
+   components layer so the tint wins over the card's own background. */
 @layer components {
-  .event-tile {
-    @apply border-base-300 bg-base-200 hover:border-accent flex min-h-28 min-w-0 cursor-pointer flex-col items-start gap-1 rounded-lg border p-4 text-left shadow-sm;
+  .event-tile,
+  .dest-card {
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+    background-color: var(--color-base-200);
+    box-shadow: var(--shadow-card);
   }
-  /* For an admin, who can also drag it into a new order. */
-  .event-tile[draggable="true"] {
-    @apply cursor-grab;
+  .event-tile {
+    @apply flex min-h-32 min-w-0 cursor-pointer flex-col items-start gap-1 p-4 text-left;
+    transition: border-color 120ms ease;
   }
   .dest-card {
-    @apply border-base-300 bg-base-200 flex flex-col gap-1 rounded-lg border px-2.5 py-2 shadow-sm;
+    @apply flex min-w-0 flex-col gap-2 px-3.5 py-3;
   }
   .tint-warning {
+    border-color: color-mix(
+      in oklab,
+      var(--color-warning) var(--tint-border),
+      var(--color-base-300)
+    );
     background-color: color-mix(
       in oklab,
-      var(--color-warning) var(--tint-soft),
+      var(--color-warning) var(--tint),
       var(--color-base-200)
     );
   }
   .tint-error {
+    border-color: color-mix(
+      in oklab,
+      var(--color-error) var(--tint-border),
+      var(--color-base-300)
+    );
     background-color: color-mix(
       in oklab,
-      var(--color-error) var(--tint-strong),
+      var(--color-error) var(--tint),
       var(--color-base-200)
     );
   }
+  @media (hover: hover) {
+    .event-tile:hover {
+      border-color: var(--color-ink-subtle);
+    }
+  }
 }
 
-/* Event view: on the left everything that belongs to this event alone (its name and controls,
-   then its own inputs), on the right the streams of the input chosen. */
-/* The page never scrolls: the top bar and the left column stay where they are.
+/* Event view: its name and controls across the top, then its own inputs on the left and the
+   streams of the input chosen on the right. */
+/* The page never scrolls: the top bar, the event's head and the inputs stay where they are.
    #key-table fills the space under the bar, and only the lists inside it scroll (the
    destination cards, the inputs, and in the compare view the version and the timeline). On a
-   phone the left column has no room to stay put, so the whole event view scrolls instead. */
+   phone they have no room to stay put, so the whole event view scrolls instead. */
 #key-table {
   @apply flex min-h-0 flex-1 flex-col overflow-hidden;
+  padding-inline: var(--page-gutter);
 }
 #key-table.hidden {
   display: none;
 }
 
 .event-layout {
-  @apply flex min-h-0 flex-1 flex-col gap-2 md:flex-row md:gap-3 md:pt-3;
+  @apply flex min-h-0 flex-1 flex-col;
 }
 
 /* The compare view takes its place while it is open. Its display is set outside the utilities
@@ -1508,77 +1594,92 @@
   display: none;
 }
 
-.event-side {
-  @apply flex shrink-0 flex-col gap-2 max-md:mt-2 md:min-h-0 md:w-64 md:gap-3;
+@layer components {
+  .page-title {
+    @apply min-w-0 text-xl font-semibold;
+    letter-spacing: -0.012em;
+  }
+  .event-head {
+    @apply shrink-0 pt-4 pb-4;
+  }
+  .event-head-row {
+    @apply flex items-center gap-2;
+  }
+  .event-head-title {
+    @apply flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3;
+  }
+  .event-head-date {
+    @apply text-ink-subtle text-sm;
+  }
+  .event-back {
+    @apply text-ink-subtle hover:text-base-content mb-1.5 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium;
+  }
 }
 
-.event-card,
+.event-body {
+  @apply flex min-h-0 flex-1 flex-col gap-3 md:flex-row md:gap-6;
+}
+
 .input-panel {
-  @apply bg-base-200 border-base-300 rounded-lg border;
-}
-
-.event-card {
-  @apply shrink-0 p-2.5;
-}
-
-.event-card-head {
-  @apply flex items-center gap-1.5;
-}
-
-.event-card-name {
-  @apply min-w-0 flex-1 truncate text-lg font-semibold;
-}
-
-.input-panel {
-  @apply flex min-h-0 flex-col p-1.5;
+  @apply flex shrink-0 flex-col md:min-h-0 md:w-56;
 }
 
 .input-panel-head {
-  @apply text-ink-muted flex shrink-0 items-center justify-between px-2.5 pt-1 pb-1.5 text-xs font-semibold tracking-wide uppercase;
+  @apply text-ink-subtle shrink-0 px-2.5 pb-2 text-xs font-medium max-md:hidden;
 }
 
-/* The heading and the add button above stay put; a long list scrolls here. */
+/* The heading above stays put; a long list scrolls here. */
 .input-list {
-  @apply flex min-h-0 gap-1 overflow-x-auto md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pr-1;
+  @apply flex min-h-0 gap-1.5 overflow-x-auto md:flex-col md:gap-0.5 md:overflow-x-hidden md:overflow-y-auto md:pb-4;
 }
 
 /* The "All events" page: a grid of cards, one column on a phone, that scrolls under the top bar. */
 @layer components {
   .event-list {
-    @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3;
+    @apply flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-6;
+    margin-right: calc(-1 * var(--page-gutter));
+    padding-right: var(--page-gutter);
   }
   .event-grid {
     display: grid;
-    gap: 0.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+  .event-group-head {
+    @apply mt-4 mb-2.5 text-sm font-semibold;
   }
   .event-tile-name {
-    @apply max-w-full truncate text-lg font-semibold;
+    @apply max-w-full truncate text-base font-semibold;
   }
+  .event-tile-date,
   .event-tile-total {
-    @apply text-ink-muted text-sm;
+    @apply text-ink-subtle text-sm;
+  }
+  .event-tile-over {
+    @apply text-sm font-medium;
   }
   .event-tile-counts {
-    @apply mt-auto flex flex-wrap gap-1 pt-2;
+    @apply mt-auto flex flex-wrap gap-x-3 gap-y-1 pt-3;
   }
 }
 
-/* "Add input" and "New event": the way to make one more of what sits right beside it, a dashed
-   line that looks like an empty slot, so it is never mistaken for one of the items. The one
-   filled button on the page is Add destination, the thing most people come here to do. */
+/* "Add input" and "New event": the way to make one more of what sits right beside it. New event
+   is a dashed outline that looks like an empty slot; Add input is a quiet line at the end of its
+   list. The one filled button on the page is Add destination, the thing most people come here
+   to do. */
 @layer components {
   .add-row {
-    @apply text-ink-muted hover:bg-surface-3 hover:text-base-content flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-dashed px-2.5 py-1.5 text-sm whitespace-nowrap;
-    border-color: var(--color-hairline-strong);
+    @apply text-ink-subtle hover:bg-surface-3 hover:text-base-content rounded-field flex shrink-0 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-sm whitespace-nowrap;
   }
   .add-row.hidden {
     display: none;
   }
   .input-list .add-row {
-    @apply md:mt-1 md:w-full;
+    @apply md:w-full;
   }
   .event-add {
-    @apply min-h-28 justify-center rounded-lg;
+    @apply rounded-box min-h-32 justify-center border border-dashed;
+    border-color: var(--color-hairline-strong);
   }
 }
 
@@ -1593,18 +1694,29 @@
   @apply min-h-0 shrink flex-1 overflow-y-auto;
 }
 
-/* On a phone the event card, the inputs, search and the add buttons would take half the screen if
-   they stayed pinned above the cards. So there the whole event view scrolls as one page, and only
-   the top bar stays. The scrollbar sits at the page's edge, like the cards' did. */
-@media (max-width: 767px) {
-  .event-layout {
+/* On a phone, upright or on its side, the event's head, the inputs and search would take half the
+   screen if they stayed pinned above the cards. So there the whole event view scrolls as one page,
+   and only the top bar and the inputs stay. The scrollbar sits at the page's edge, like the cards'
+   did. */
+@media (max-width: 767px), (max-height: 500px) {
+  .event-layout,
+  .compare {
     overflow-y: auto;
-    margin-right: -0.75rem;
-    padding-right: 0.75rem;
+    margin-right: calc(-1 * var(--page-gutter));
+    padding-right: var(--page-gutter);
   }
-  .event-side,
-  .event-main {
+  .event-body,
+  .cmp-layout {
     flex: none;
+  }
+  /* As tall as its contents, and as wide as there is room for. */
+  .event-main,
+  .cmp-main {
+    flex: 1 0 0;
+  }
+  .cmp-main {
+    overflow-y: visible;
+    padding-right: 0;
   }
   .event-main > #key-cards {
     flex: none;
@@ -1612,16 +1724,103 @@
     margin-right: 0;
     padding-right: 0;
   }
+  .input-panel {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    align-self: flex-start;
+    max-height: 100%;
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --page-gutter: 1rem;
+  }
+  .event-main,
+  .cmp-main {
+    flex: none;
+  }
+  .event-head {
+    padding-bottom: 0.5rem;
+  }
+  .event-body {
+    gap: 0.25rem;
+  }
+  /* The inputs are a row of chips that runs off the edge, so it is plain there are more. */
+  .input-panel {
+    flex-direction: row;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.5rem;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 0.5rem var(--page-gutter) 0.5rem 0;
+    background-color: var(--color-base-100);
+  }
+  .input-panel:has(> .edit-inputs-btn.hidden) {
+    padding-right: 0;
+  }
+  .input-list {
+    flex: 1;
+    min-width: 0;
+    padding-inline: var(--page-gutter) 0.25rem;
+    scrollbar-width: none;
+  }
+  .lang-row {
+    border: 1px solid var(--color-base-300);
+  }
+  .lang-row-active {
+    border-color: var(--color-hairline-strong);
+  }
 }
 
 /* One input of the list: the button that picks it, and (for the event's admins) rename and
    delete beside it, shown on the one chosen or hovered. They also drag into a new order. */
 .lang-row {
-  @apply flex shrink-0 items-center rounded-md md:w-full;
+  @apply rounded-field hover:bg-surface-3 flex shrink-0 items-center md:w-full;
+}
+.lang-row-active {
+  @apply bg-surface-3;
 }
 
-.lang-row[draggable="true"] {
-  @apply cursor-grab;
+.lang-row[data-movable] {
+  @apply cursor-grab select-none;
+}
+
+/* A list being put in a new order (drag-reorder.ts): the others slide aside, and the one held is
+   lifted above them. */
+.reordering {
+  cursor: grabbing;
+  user-select: none;
+}
+.reordering > :not(.reorder-lifted) {
+  transition: transform 150ms ease;
+}
+.reorder-lifted {
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-surface-3);
+  box-shadow: var(--shadow-popup);
+}
+
+/* The dialog for a touch screen: each input with a grip to move it by. */
+@layer components {
+  .inputs-row {
+    @apply flex items-center gap-1 py-1 pr-1.5;
+  }
+  .inputs-name {
+    @apply min-w-0 flex-1 truncate text-sm;
+  }
+  /* A finger on the grip drags; anywhere else on the row it scrolls. */
+  .inputs-grip {
+    @apply text-ink-subtle rounded-field flex size-11 shrink-0 cursor-grab items-center justify-center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+.edit-inputs-btn,
+.edit-inputs-label {
+  display: none;
 }
 
 .lang-tools {
@@ -1634,12 +1833,11 @@
 }
 
 .lang-item {
-  @apply text-ink-muted hover:bg-surface-3 flex min-w-0 flex-1 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm whitespace-nowrap;
+  @apply text-ink-muted hover:text-base-content rounded-field flex min-w-0 flex-1 shrink-0 cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left text-sm whitespace-nowrap;
 }
 
 .lang-item-active {
-  @apply bg-surface-3 text-base-content font-medium;
-  box-shadow: inset 2px 0 0 var(--color-accent);
+  @apply text-base-content font-medium;
 }
 
 .lang-item-name {
@@ -1650,18 +1848,14 @@
   @apply inline-flex gap-1;
 }
 
-.lang-item-count {
-  @apply text-ink-subtle min-w-5 text-right text-xs tabular-nums;
-}
-
-/* A count in a status color: the number of keys in that state. */
+/* A status in words, or beside an input how many of its destinations are in trouble or off. */
 .status-pill {
-  @apply inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums;
+  @apply inline-flex min-w-5 items-center justify-center rounded-md px-1.5 text-xs leading-5 font-medium tabular-nums;
 }
 .status-running {
   background-color: color-mix(
     in oklab,
-    var(--color-success) var(--pill-soft),
+    var(--color-success) var(--pill),
     var(--color-base-200)
   );
   color: var(--color-success);
@@ -1669,7 +1863,7 @@
 .status-warning {
   background-color: color-mix(
     in oklab,
-    var(--color-warning) var(--pill-soft),
+    var(--color-warning) var(--pill),
     var(--color-base-200)
   );
   color: var(--color-warning);
@@ -1677,7 +1871,7 @@
 .status-error {
   background-color: color-mix(
     in oklab,
-    var(--color-error) var(--pill-strong),
+    var(--color-error) var(--pill),
     var(--color-base-200)
   );
   color: var(--color-error);
@@ -1685,7 +1879,7 @@
 .status-stopped {
   background-color: color-mix(
     in oklab,
-    var(--color-accent) var(--pill-soft),
+    var(--color-accent) var(--pill),
     var(--color-base-200)
   );
   color: var(--color-accent);
@@ -1712,8 +1906,18 @@
   background-color: var(--color-ink-subtle);
 }
 .input-banner {
-  @apply bg-base-200 text-ink-muted mb-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-sm;
+  @apply bg-base-200 text-ink-muted rounded-box mb-3 flex items-start gap-2.5 border px-3.5 py-2.5 text-sm;
   border-color: var(--color-base-300);
+}
+/* Beside the label the words would have half a phone's width, so there they go under it. */
+@media (max-width: 767px) {
+  .input-banner {
+    @apply flex-col gap-1.5;
+  }
+}
+/* On its own above the cards, whose space already keeps them apart from it. */
+.event-main > .input-banner {
+  @apply mt-4 mb-0;
 }
 /* Its flex display is unlayered, so it would beat the hidden utility: hide it explicitly. */
 .input-banner.hidden,
@@ -1727,8 +1931,10 @@
 .status-pill-hint {
   @apply h-3 w-3 shrink-0 opacity-70;
 }
-.status-pill-has-hint:hover .status-pill-hint {
-  @apply opacity-100;
+@media (hover: hover) {
+  .status-pill-has-hint:hover .status-pill-hint {
+    @apply opacity-100;
+  }
 }
 .input-banner .status-pill {
   @apply shrink-0 px-2 whitespace-nowrap;
@@ -1736,23 +1942,20 @@
 .input-banner-error {
   border-color: color-mix(
     in oklab,
-    var(--color-error) 60%,
+    var(--color-error) var(--tint-border),
     var(--color-base-300)
   );
 }
 .input-banner-warning {
   border-color: color-mix(
     in oklab,
-    var(--color-warning) 60%,
+    var(--color-warning) var(--tint-border),
     var(--color-base-300)
   );
 }
 
 /* The search box above the destination cards. A search looks through the whole event, and the
    line under the box says how many it found. */
-.dest-search {
-  @apply mb-2;
-}
 .dest-search.hidden {
   display: none;
 }
@@ -1760,15 +1963,41 @@
   @apply flex flex-wrap items-center gap-2;
 }
 .dest-search-field {
-  @apply bg-base-200 min-w-0 flex-[1_1_12rem] border-hairline-strong rounded-field text-ink-subtle flex h-9 items-center gap-2 border px-2.5;
+  @apply bg-base-200 border-hairline-strong rounded-field text-ink-subtle mr-auto flex h-8 min-w-0 flex-[1_1_12rem] items-center gap-2 border px-2.5 max-md:h-9 max-md:flex-1 md:max-w-md;
 }
 .dest-search-field:focus-within {
   @apply border-primary;
   box-shadow: 0 0 0 3px
-    color-mix(in oklab, var(--color-primary) 30%, transparent);
+    color-mix(in oklab, var(--color-primary) 22%, transparent);
 }
 .dest-search-icon {
   @apply shrink-0;
+}
+@media (max-width: 767px) {
+  #copy-all-btn {
+    @apply size-11 p-0;
+  }
+  .dest-search-field {
+    height: 2.75rem;
+  }
+  /* Adding a destination floats in reach of the thumb however far the cards are scrolled. The
+     cards end above it, so it never covers the last one. */
+  #add-key-btn {
+    @apply fixed z-20 h-12 rounded-full px-5 text-sm;
+    right: calc(var(--page-gutter) + env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-popup);
+  }
+  .event-main:has(#add-key-btn:not(.hidden)) > #key-cards {
+    padding-bottom: 5rem;
+  }
+  /* While someone types, the space above the keyboard is for the results. */
+  .dest-search:has(.dest-search-input:focus) #add-key-btn {
+    display: none;
+  }
+  #copied-notification {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 .dest-search-input {
   @apply text-base-content min-w-0 flex-1 bg-transparent text-sm outline-none;
@@ -1784,17 +2013,7 @@
   @apply text-ink-subtle px-1 pt-1 text-xs empty:hidden;
 }
 
-/* One destination card: status first, then name and actions, what the status means, links. */
-.dest-card {
-  transition: border-color 120ms ease;
-}
-.dest-card:hover {
-  border-color: color-mix(
-    in oklab,
-    var(--color-base-content) 40%,
-    var(--color-base-300)
-  );
-}
+/* One destination card: name and actions, then the status and links, then what to do. */
 .dest-card-head {
   @apply flex items-center gap-2;
 }
@@ -1804,14 +2023,14 @@
 /* With a watch link the name is the link: it turns to the accent color and underlines on hover
    or focus, and a small arrow says it opens in a new tab. */
 .dest-card-name-link {
-  @apply hover:text-accent focus-visible:text-accent inline-flex max-w-full items-center gap-1 hover:underline focus-visible:underline;
+  @apply hover:text-accent focus-visible:text-accent inline-flex max-w-full items-center gap-1.5;
 }
 .dest-card-name-link svg {
   @apply text-ink-subtle;
 }
 /* Keep the small icon buttons from making the head row taller than its text. */
 .dest-card .btn-xs {
-  @apply size-6 min-h-0 p-0;
+  @apply -mr-1.5 size-6 min-h-0 p-0;
 }
 /* A small brand tile: the platform's own color behind a white mark. */
 .platform-logo {
@@ -1840,12 +2059,13 @@
   @apply shrink-0 px-2 whitespace-nowrap;
 }
 .dest-card-note {
-  @apply text-ink-muted flex items-start gap-1 text-xs leading-snug;
+  @apply text-ink-muted flex items-start gap-1.5 text-[0.8125rem] leading-snug;
 }
-.dest-card-note-error {
-  @apply text-error font-medium;
+/* The mark is in the status color; the words are not, so a long note stays easy to read. */
+.dest-card-note-error > svg {
+  @apply text-error;
 }
-.dest-card-note-warning {
+.dest-card-note-warning > svg {
   @apply text-warning;
 }
 .dest-card-note > svg {
@@ -1862,16 +2082,16 @@
   @apply inline-flex items-center;
 }
 .dest-link-name {
-  @apply text-ink-muted text-xs font-medium underline decoration-dotted underline-offset-4;
+  @apply text-ink-muted hover:text-base-content text-xs;
 }
 .dest-card-remarks {
-  @apply text-ink-muted truncate text-xs;
+  @apply text-ink-subtle truncate text-xs;
 }
 .dest-card-warning {
-  @apply text-warning flex items-start gap-1.5 text-xs leading-snug;
+  @apply text-ink-muted flex items-start gap-1.5 text-[0.8125rem] leading-snug;
 }
 .dest-card-warning svg {
-  @apply mt-px;
+  @apply text-warning mt-px;
 }
 /* In a card's menu: a divider between groups, and the "Edited by" line, which is only text. */
 .menu-separator {
@@ -1880,10 +2100,16 @@
 .menu-note {
   @apply text-ink-subtle px-3 py-1 text-xs whitespace-nowrap;
 }
+/* Only a phone shows these two, where a menu is a sheet at the foot of the screen. */
+.menu-title,
+.menu-backdrop {
+  display: none;
+}
 
 /* The tip bubble, for hover, focus and touch alike (see tips.ts). */
 .tap-tip {
-  @apply bg-surface-3 text-ink-muted border-hairline-strong pointer-events-none fixed z-[1000] max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border px-3 py-2 text-sm leading-snug whitespace-pre-line shadow-lg;
+  @apply bg-surface-3 text-base-content border-hairline-strong rounded-field pointer-events-none fixed z-[1000] max-w-[min(20rem,calc(100vw-1rem))] border px-2.5 py-1.5 text-xs leading-relaxed whitespace-pre-line;
+  box-shadow: var(--shadow-popup);
   /* An address has no spaces to break at, so it breaks anywhere instead of running out. */
   overflow-wrap: anywhere;
 }
@@ -1891,28 +2117,34 @@
 /* The top bar, on every screen size: the name, bunryu's state, History and Admins, theme, refresh
    and the account menu. Events are a page of their own (.event-list). */
 .top-bar {
-  @apply border-base-300 border-b;
+  @apply border-base-300 bg-base-200 border-b;
 }
 .app-controls {
-  @apply flex min-h-11 items-center gap-1 px-3 py-1;
+  @apply flex min-h-13 items-center gap-1 py-1.5;
+  padding-inline: var(--page-gutter);
 }
 .app-brand {
-  @apply mr-auto flex min-w-0 items-center gap-2;
+  @apply mr-auto flex min-w-0 items-center gap-2.5;
 }
-/* History and Admins say their name on a wide screen, where they have room; on a narrower one they
-   shrink back to an icon (the title and aria-label still name them). */
-.app-action-label {
-  @apply max-md:hidden;
+/* A phone has no room for the names of History and Admins, and an icon alone does not say what
+   they are: there they are lines of the account menu, with the theme. */
+.profile-menu-items {
+  display: none;
 }
 @media (max-width: 767px) {
-  .app-action {
-    @apply w-7 px-0;
+  .app-action,
+  .theme-action,
+  .app-controls .app-controls-divider {
+    display: none !important;
+  }
+  .profile-menu-items {
+    @apply border-base-300 -mx-1 my-1 flex border-y py-1;
   }
 }
 /* A thin line between the admin buttons and the three everyone has. It only shows when an admin
    button does, and the status button's own margin keeps the gap otherwise. */
 .app-controls-divider {
-  @apply bg-base-300 mx-1 hidden h-4 w-px;
+  @apply bg-hairline-strong mx-2 hidden h-4 w-px;
 }
 .app-controls:has(.app-action:not([hidden])) .app-controls-divider {
   @apply block;
@@ -1923,7 +2155,7 @@
   display: none;
 }
 .profile-menu {
-  @apply bg-surface-2 border-hairline-strong absolute top-[calc(100%+0.5rem)] right-0 z-60 hidden w-56 flex-col gap-1 rounded-lg border p-3 shadow-lg;
+  @apply absolute top-[calc(100%+0.5rem)] right-0 z-60 hidden w-56 flex-col gap-1 p-3;
 }
 .profile-menu.open {
   display: flex;
@@ -1933,17 +2165,50 @@
 }
 
 @media (max-width: 640px) {
-  #key-table {
-    @apply px-2;
+  :root {
+    --modal-pad: 1rem;
   }
 
-  .event-layout {
-    margin-right: -0.5rem;
-    padding-right: 0.5rem;
+  /* A dialog is a sheet that rises from the foot of the screen, in reach of a thumb. */
+  .modal {
+    place-items: end center;
   }
-
   .modal-box {
-    @apply max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] overflow-y-auto p-4;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top));
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+    padding-bottom: calc(var(--modal-pad) + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+  .modal-box:has(> .modal-action),
+  #key-modal .modal-box {
+    padding-bottom: var(--modal-pad);
+  }
+  /* The long form keeps its size while steps come and go. */
+  #key-modal .modal-box {
+    height: 100dvh;
+  }
+  .modal-action {
+    padding-bottom: calc(0.875rem + env(safe-area-inset-bottom));
+  }
+  .modal-action .btn {
+    flex: 1;
+  }
+  .modal[open] > .modal-box {
+    animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* bunryu's link and secret: the name above the value, which then has the width to be read. */
+  #bunryu-body tr {
+    @apply flex flex-wrap items-center;
+  }
+  #bunryu-body th {
+    @apply w-full pb-0;
+  }
+  #bunryu-body td:first-of-type {
+    @apply min-w-0 flex-1;
   }
 
   #key-modal .focus {
@@ -1953,13 +2218,87 @@
   .srt-grid {
     @apply grid-cols-2;
   }
+}
 
-  .modal-action form {
-    @apply flex w-full justify-end gap-2;
+@keyframes sheet-in {
+  from {
+    transform: translateY(2rem);
+    opacity: 0;
   }
+}
 
-  .modal-action .btn {
-    @apply mx-0;
+/* On a phone the small menus are sheets too, over a backdrop that takes the tap that closes them,
+   so it never lands on what is underneath. menu.ts sets a place for them that is not used here. */
+@media (max-width: 767px) {
+  .menu-backdrop:not(.hidden) {
+    @apply fixed inset-0 z-[999] block;
+    background: var(--backdrop);
+    touch-action: none;
+  }
+  #key-links-menu {
+    inset: auto 0 0 !important;
+    max-height: 85dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+    padding: 0.5rem 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #key-links-menu .menu {
+    width: 100%;
+  }
+  #key-links-menu .menu li > * {
+    font-size: 0.9375rem;
+  }
+  .menu-title {
+    @apply block truncate px-2.5 pt-2 pb-1.5 text-sm font-semibold;
+  }
+  .menu-note {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal[open] > .modal-box,
+  #key-links-menu {
+    animation: none;
+  }
+  .reordering > :not(.reorder-lifted) {
+    transition: none;
+  }
+}
+
+/* A phone with a notch, or on its side: nothing sits under the camera or the home bar. */
+.top-bar {
+  padding-top: env(safe-area-inset-top);
+}
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+#key-cards,
+.event-list {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* Renaming, deleting and moving inputs has its own dialog where the list cannot offer it: on a
+   touch screen, and where the list is a row of chips. */
+@media (max-width: 767px), (pointer: coarse) {
+  .edit-inputs-btn:not(.hidden) {
+    display: inline-flex;
+  }
+  .lang-row > .lang-tools,
+  .input-list > .add-row {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  .edit-inputs-btn {
+    width: auto;
+    margin-block: 0.5rem;
+  }
+  .edit-inputs-label {
+    display: inline;
   }
 }
 
@@ -1978,6 +2317,44 @@
   .dest-card .btn-xs {
     @apply size-10 min-h-10;
   }
+  /* The larger button reaches into the card's padding instead of pushing its rows apart. */
+  .dest-card .btn-xs {
+    @apply -my-2;
+  }
+  .btn:active,
+  .lang-item:active,
+  .add-row:active,
+  .menu li > button:active,
+  .event-tile:active,
+  .platform-tile:active,
+  .history-row-link:active {
+    opacity: 0.7;
+  }
+  .btn-square {
+    min-width: 2.75rem;
+  }
+  .history-row,
+  .cmp-version,
+  .cmp-toggle {
+    min-height: 2.75rem;
+  }
+  .cmp-toggle input {
+    @apply size-5;
+  }
+  /* The whole height of the head row opens the watch link, not only the words. */
+  .dest-card-name,
+  .dest-card-name-link {
+    @apply -my-2.5 py-2.5;
+  }
+  /* A dot is all bunryu's button is on a phone. */
+  #bunryu-status {
+    position: relative;
+  }
+  #bunryu-status::after {
+    content: "";
+    position: absolute;
+    inset: -1.125rem -0.875rem;
+  }
   .btn-sm.btn-square,
   .btn-sm.btn-circle,
   .btn-xs.btn-square,
@@ -1985,12 +2362,16 @@
     min-width: 2.5rem;
   }
   #key-links-menu .menu li > *,
-  #role-context-menu .menu li > * {
+  #role-context-menu .menu li > *,
+  .profile-menu-items li > * {
     min-height: 2.75rem;
     align-items: center;
   }
   .dest-link-name {
     @apply py-2;
+  }
+  .event-back {
+    min-height: 2.25rem;
   }
   input,
   select,

@@ -8,7 +8,7 @@ export type Theme = "dark" | "light";
 
 export const THEME_KEY = "key-vault-theme";
 const THEME_COLORS: Record<Theme, string> = {
-  dark: "#010102",
+  dark: "#0a0b0d",
   light: "#f4f5f7",
 };
 
@@ -62,10 +62,12 @@ export function applyTheme(theme: Theme) {
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", THEME_COLORS[theme]);
+  const label =
+    theme === "light" ? "Switch to dark mode" : "Switch to light mode";
+  const menuLabel = document.getElementById("theme-menu-label");
+  if (menuLabel) menuLabel.textContent = label;
   const button = document.getElementById("theme-btn");
   if (button) {
-    const label =
-      theme === "light" ? "Switch to dark mode" : "Switch to light mode";
     button.title = label;
     button.setAttribute("aria-label", label);
   }

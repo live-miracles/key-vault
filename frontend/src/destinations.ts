@@ -18,7 +18,13 @@ import {
   lastEditText,
   renderDestinationList,
 } from "./cards.ts";
-import { $, confirmAction, copyTextValue, isHoverPointer } from "./dom.ts";
+import {
+  $,
+  clickedByHoverPointer,
+  confirmAction,
+  copyTextValue,
+  isHoverPointer,
+} from "./dom.ts";
 import { escapeHtml } from "./html.ts";
 import { keyMenu } from "./key-menu.ts";
 import type { KeyMenuItem } from "./key-menu.ts";
@@ -259,6 +265,7 @@ function showLinksMenu(
     name: key.name,
     main: mainUrl(key),
     backup: backupUrl(key),
+    watchLink: key.link ?? "",
   });
   const line = (item: KeyMenuItem) =>
     menuItemHtml(
@@ -280,6 +287,7 @@ function showLinksMenu(
   if (!copy.length && !manage.length) return hideMenu();
   openMenu(
     KEY_MENU,
+    key.name,
     parts.join('<li class="menu-separator" role="separator"></li>'),
     event,
     anchor,
@@ -291,8 +299,9 @@ export async function copySelectedKeyItem(type: string | undefined) {
   const key = app.data.keys.find((k) => k.id === menuKeyId);
   if (!key) return;
   if (type === "name") return copyTextValue(key.name);
-  if (type === "main-link") return copyTextValue(mainUrl(key));
-  if (type === "backup-link") return copyTextValue(backupUrl(key));
+  if (type === "watch-link") return copyTextValue(key.link);
+  if (type === "main-url") return copyTextValue(mainUrl(key));
+  if (type === "backup-url") return copyTextValue(backupUrl(key));
   if (type !== "main" && type !== "backup") return;
   const json = bunryuOutputJson(key, type);
   if (json) await copyTextValue(json);
@@ -314,9 +323,7 @@ function isCopyAllMenuOpen(): boolean {
 // leaves it open instead of closing it again.
 export function toggleCopyAllMenu(button: HTMLElement, event: Event) {
   if (isCopyAllMenuOpen()) {
-    const byMouse =
-      event instanceof PointerEvent && isHoverPointer(event.pointerType);
-    return byMouse ? undefined : hideMenu();
+    return clickedByHoverPointer(event) ? undefined : hideMenu();
   }
   showCopyAllMenu(button);
 }
@@ -368,6 +375,7 @@ function showCopyAllMenu(button: HTMLElement) {
   if (!items.length) return hideMenu();
   openMenu(
     COPY_ALL_MENU,
+    "Copy all",
     items.join(""),
     { clientX: 0, clientY: 0 },
     button.getBoundingClientRect(),

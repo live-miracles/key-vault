@@ -1,4 +1,4 @@
-// What the event card's "more" menu offers. The server's answer (`can`) says what this person may
+// What the event's "more" menu offers. The server's answer (`can`) says what this person may
 // do; this only turns it into menu lines. DOM-free, so a test can check it.
 
 export interface EventMenuItem {
@@ -25,7 +25,7 @@ export function eventMenuItems(
   if (event.can.rename)
     items.push({
       action: "edit-event",
-      label: "Rename event",
+      label: "Edit name and date",
       icon: "pen",
       danger: false,
     });

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import test from "node:test";
 
 import {
@@ -6,6 +7,43 @@ import {
   bunryuOutputsJson,
   withLink,
 } from "./bunryu-outputs.ts";
+import type { OutputSide } from "./bunryu-outputs.ts";
+import { buildSrtUrl } from "../../supabase/functions/_shared/platforms.ts";
+import type {
+  Destination,
+  SrtSettings,
+} from "../../supabase/functions/_shared/platforms.ts";
+
+// Shared with bunryu (its test/fixtures/key-vault-clipboard-vectors.json), whose Paste must
+// accept each of these. A change here goes to both files.
+interface ClipboardVector {
+  description: string;
+  copy: "all" | "one";
+  side: OutputSide;
+  srt?: SrtSettings;
+  destinations: [CopiedDestination, ...CopiedDestination[]];
+  clipboard: unknown;
+}
+type CopiedDestination = Destination & { name: string; link?: string };
+
+const { vectors } = JSON.parse(
+  fs.readFileSync(
+    new URL("./bunryu-clipboard-vectors.json", import.meta.url),
+    "utf8",
+  ),
+) as { vectors: ClipboardVector[] };
+
+for (const vector of vectors) {
+  test(`clipboard vector: ${vector.description}`, () => {
+    const { copy, side, destinations, srt } = vector;
+    const text =
+      copy === "all"
+        ? bunryuOutputsJson(destinations, side)
+        : bunryuOutputJson(destinations[0], side);
+    assert.deepEqual(JSON.parse(text), vector.clipboard);
+    if (srt) assert.equal(buildSrtUrl(srt), destinations[0].streamKey);
+  });
+}
 
 const youtube = {
   name: "Hindi YouTube",
@@ -30,26 +68,6 @@ const facebook = {
   backupStreamKey: "FB-backup",
 };
 
-test("copies main links as the list bunryu pastes into a pipeline", () => {
-  const outputs: unknown = JSON.parse(
-    bunryuOutputsJson([youtube, facebook], "main"),
-  );
-  assert.deepEqual(outputs, [
-    {
-      name: "Hindi YouTube",
-      videoEncoding: "copy",
-      url: "rtmp://a.rtmp.youtube.com/live2/abcd-1234",
-      watchUrl: "https://youtu.be/x",
-    },
-    {
-      name: "Hindi Facebook",
-      videoEncoding: "copy",
-      url: "rtmps://live-api-s.facebook.com:443/rtmp/FB-main",
-      watchUrl: "",
-    },
-  ]);
-});
-
 test("copies backup links, leaving out destinations with none", () => {
   const outputs = JSON.parse(
     bunryuOutputsJson([youtube, instagram, facebook], "backup"),
@@ -62,14 +80,6 @@ test("copies backup links, leaving out destinations with none", () => {
     ],
   );
   assert.deepEqual(withLink([instagram], "backup"), []);
-});
-
-test("copying one destination brings its watch link", () => {
-  assert.deepEqual(JSON.parse(bunryuOutputJson(youtube, "backup")), {
-    name: "Hindi YouTube",
-    url: "rtmp://b.rtmp.youtube.com/live2?backup=1/abcd-1234",
-    watchUrl: "https://youtu.be/x",
-  });
 });
 
 test("copying one destination with no link on that side copies nothing", () => {

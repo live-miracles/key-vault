@@ -35,6 +35,7 @@ import {
 import {
   $,
   copyTextValue,
+  hearTapsEverywhere,
   hydrateIcons,
   setSaving,
   showErrorAlert,
@@ -43,6 +44,7 @@ import {
   addEventBtn,
   deleteEventBtn,
   editEventBtn,
+  initEventForm,
   renderEventList,
   renderEventPage,
   saveEventForm,
@@ -56,8 +58,10 @@ import {
   addInputBtn,
   deleteInputById,
   editInputById,
+  initInputsDialog,
   saveInputForm,
   selectInput,
+  showInputsModal,
 } from "./inputs.ts";
 import {
   addRoleBtn,
@@ -191,6 +195,7 @@ function handleClick(event: MouseEvent) {
     "compare-diff-only": () => toggleDiffOnly(),
     "compare-reveal": () => toggleReveal(target.dataset.reveal),
     "add-input": () => addInputBtn(),
+    "show-inputs": () => showInputsModal(),
     "edit-input-by-id": () => editInputById(inputId),
     "delete-input-by-id": () => deleteInputById(inputId),
     "save-input": () => saveInputForm(event),
@@ -248,12 +253,15 @@ const startBackend = () =>
 
 async function start() {
   hydrateIcons();
+  hearTapsEverywhere();
   initTheme();
   initControls();
   initTips();
   initCopyAllHover();
   initKeyForm();
   initBunryuModal();
+  initEventForm();
+  initInputsDialog();
 
   document.addEventListener("click", handleClick);
   document.addEventListener("click", (event) => {

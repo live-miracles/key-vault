@@ -1,13 +1,18 @@
 // The Share dialog: who has access to the open event, and adding, changing and removing them.
-// What a person may do is the server's answer (`canChange` on each role, `addRoleTypes` on the
-// event); nothing here works a permission out.
+// What a person may do is the server's answer (`canChange` on each role, `addRoleTypes` and
+// `addRoleInputs` on the event); nothing here works a permission out.
 
 import type { RoleType } from "../../supabase/functions/_shared/types.ts";
-import { inputLabelHtml } from "./cards.ts";
 import { actions, app } from "./app.ts";
 import { $, $$, confirmAction } from "./dom.ts";
 import { addedByHtml, escapeHtml, iconSvg } from "./html.ts";
-import { ROLE_LABELS, inputPosition, inputsOf } from "./model.ts";
+import {
+  ROLE_LABELS,
+  hasMissingInput,
+  inputName,
+  inputPosition,
+  inputsOf,
+} from "./model.ts";
 import type { RoleItem } from "./model.ts";
 import { route } from "./route.ts";
 
@@ -43,7 +48,8 @@ export function compareRoles(
 // docs/1-user-guide.md ("Who can do what"); the server enforces them (see ADR 0003).
 const ROLE_HINTS: Record<RoleType, string> = {
   viewer: "Sees destinations and their status. Can be limited to one input.",
-  editor: "Adds, edits and deletes destinations. Can be limited to one input.",
+  editor:
+    "Adds, edits and deletes destinations, and gives other people access. Can be limited to one input.",
 };
 
 function roleHint(type: string): string {
@@ -52,7 +58,9 @@ function roleHint(type: string): string {
 
 function roleInputLabel(input: string | null): string {
   if (input === null) return "All inputs";
-  return `<span class="text-ink-subtle">Only</span> ${inputLabelHtml(app.data, input)}`;
+  // The server names only the inputs you can open; a colleague may be limited to another one.
+  if (hasMissingInput(app.data, input)) return "Another input";
+  return `<span class="text-ink-subtle">Only</span> ${escapeHtml(inputName(app.data, input))}`;
 }
 
 // The role types the open event lets this person give, highest first.
@@ -67,8 +75,15 @@ function roleTypeOptions(selectedType: string): string {
     .join("");
 }
 
+// The inputs the open event lets this person give; "All inputs" only to someone who has them all.
 function roleInputOptions(selectedInput: string | null): string {
-  return [{ id: "", name: "All inputs" }, ...inputsOf(app.data, eventId())]
+  const event = app.data.events.find((e) => e.id === eventId());
+  const allowed = event?.can.addRoleInputs ?? null;
+  const inputs = inputsOf(app.data, eventId());
+  const offered = allowed
+    ? inputs.filter((i) => allowed.includes(i.id))
+    : [{ id: "", name: "All inputs" }, ...inputs];
+  return offered
     .map(
       (input) =>
         `<option value="${escapeHtml(input.id)}" ${input.id === (selectedInput ?? "") ? "selected" : ""}>${escapeHtml(input.name)}</option>`,
@@ -121,10 +136,10 @@ function renderRoleRow(r: RoleItem, isCurrentUser: boolean) {
     ? '<span class="loading loading-dots loading-xs" role="status" aria-label="Saving"></span>'
     : r.canChange
       ? `
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-accent" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm" aria-label="Change ${escapeHtml(r.email)}'s role" data-action="edit-role-by-id">
                     ${iconSvg("pen")}
                 </button>
-                <button type="button" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
+                <button type="button" class="btn btn-ghost btn-square btn-sm btn-ghost-danger" aria-label="Remove ${escapeHtml(r.email)}" data-action="delete-role-by-id">
                     ${iconSvg("trash")}
                 </button>
             `
@@ -168,6 +183,7 @@ function renderEveryEventRow(
                     <span>Every event <span class="text-ink-subtle">· ${why}</span></span>
                 </span>
             </div>
+            <div class="role-actions"></div>
         </li>
     `;
 }

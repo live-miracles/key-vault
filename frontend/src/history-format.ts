@@ -158,7 +158,13 @@ export function describeChange(change: ChangeView): string {
       if (change.action === "added") return `added the event ${name}`;
       if (change.action === "deleted") return `deleted the event ${name}`;
       if (change.action === "restored") return `brought back the event ${name}`;
-      return `renamed the event ${quote(before?.name)} to ${name}`;
+      const redated =
+        !same(before?.date, after?.date) ||
+        !same(before?.lastDay, after?.lastDay);
+      if (redated && before?.name === after?.name) {
+        return `changed the date of ${name}`;
+      }
+      return `renamed the event ${quote(before?.name)} to ${name}${redated ? " and changed its date" : ""}`;
     case "input":
       if (change.action === "added") return `added the input ${name}`;
       if (change.action === "deleted") return `deleted the input ${name}`;

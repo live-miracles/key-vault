@@ -11,6 +11,24 @@ export function showsBunryu(data: {
   return data.isAppOwner || data.events.length > 0;
 }
 
+// The calendar day where the person is, as "YYYY-MM-DD".
+export function localDay(nowMs = Date.now()): string {
+  const at = new Date(nowMs);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+}
+
+// "3 Jan" for a "YYYY-MM-DD" day, with the year only when it is not this one.
+export function formatDate(day: string, nowMs = Date.now()): string {
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
+  const sameYear = year === new Date(nowMs).getFullYear();
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(sameYear ? {} : { year: "numeric" }),
+  });
+}
+
 // "3 min ago", "2 h ago", "5 d ago".
 export function formatAgo(ms: number): string {
   const minutes = Math.floor(Math.max(0, ms) / 60000);

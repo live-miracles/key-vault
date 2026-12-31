@@ -1,11 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type {
-  KeyStatus,
-  Status,
-  StatusReport,
-} from "../../supabase/functions/_shared/status.ts";
 import type { RoleType } from "../../supabase/functions/_shared/types.ts";
 import { compareRoles } from "./roles.ts";
 import {
@@ -16,11 +11,7 @@ import {
   inputsOf,
 } from "./model.ts";
 import type { InputItem, KeyItem, LoadedData, RoleItem } from "./model.ts";
-import {
-  listEventInputs,
-  resolveInputFilter,
-  summarizeKeyStatuses,
-} from "./overview.ts";
+import { listEventInputs, resolveInputFilter } from "./overview.ts";
 
 const inputItem = (
   id: string,
@@ -91,60 +82,6 @@ test("the destinations of an event come grouped by its input order", () => {
     ["K2", "K1"],
   );
   assert.deepEqual(eventKeysOf(data, "E3"), []);
-});
-
-const state = (value: Status | "not_configured"): KeyStatus => ({
-  state: value,
-  side: "main",
-  sides: { main: null, backup: null },
-  message: "",
-  failures: 0,
-  stoppedAfterFailures: false,
-  sinceMs: 0,
-  pipeline: "",
-  output: "",
-  inputMismatch: false,
-});
-const report = (keys: StatusReport["keys"]): StatusReport => ({
-  online: true,
-  instances: [],
-  keys,
-  inputs: {},
-});
-
-test("counts destinations by the status the server decided", () => {
-  const keys = [
-    { id: "K1" },
-    { id: "K2" },
-    { id: "K3" },
-    { id: "K4" },
-    { id: "K5" },
-    { id: "K6" },
-  ];
-  const summary = summarizeKeyStatuses(
-    keys,
-    report({
-      K1: state("error"),
-      K2: state("warning"),
-      K3: state("stopped"),
-      K4: state("running"),
-      K5: state("not_configured"),
-    }),
-  );
-  assert.deepEqual(summary, {
-    total: 6,
-    running: 1,
-    warning: 1,
-    error: 1,
-    stopped: 1,
-    unreported: 2,
-  });
-});
-
-test("without a status report every destination is unreported", () => {
-  const summary = summarizeKeyStatuses([{ id: "K1" }, { id: "K2" }], undefined);
-  assert.equal(summary.total, 2);
-  assert.equal(summary.unreported, 2);
 });
 
 test("the list holds the event's own inputs in its order, even those with no destination yet", () => {

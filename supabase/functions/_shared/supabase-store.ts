@@ -127,15 +127,14 @@ function keyColumns(key: Omit<KeyRow, "id" | "event">) {
   };
 }
 
-// Events an admin has put in order come first, in that order; the rest follow, oldest first.
-function byPlace(
-  a: { sort_order: number | null; created_at: string; id: string },
-  b: { sort_order: number | null; created_at: string; id: string },
-) {
-  const place = (e: { sort_order: number | null }) =>
-    e.sort_order ?? Number.MAX_SAFE_INTEGER;
-  return place(a) - place(b) || byCreated(a, b);
-}
+const EVENT_COLUMNS = "id, name, event_date, last_day";
+
+const toEvent = (e: any): EventRow => ({
+  id: e.id,
+  name: e.name,
+  date: e.event_date ?? "",
+  lastDay: e.last_day ?? "",
+});
 
 export function createSupabaseStore(db: SupabaseClient): Store {
   return {
@@ -144,7 +143,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
         fetchAll((from, to) =>
           db
             .from("events")
-            .select("id, name, sort_order, created_at, deleted_at")
+            .select(`${EVENT_COLUMNS}, created_at, deleted_at`)
             .order("id")
             .range(from, to),
         ),
@@ -177,9 +176,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       const live = events.filter((e) => !e.deleted_at);
       const liveIds = new Set(live.map((e) => e.id));
       return {
-        events: [...live]
-          .toSorted(byPlace)
-          .map((e): EventRow => ({ id: e.id, name: e.name })),
+        events: [...live].toSorted(byCreated).map(toEvent),
         roles: roles
           .filter((r) => liveIds.has(r.event_id))
           .toSorted(byCreated)
@@ -264,24 +261,33 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       check(await db.rpc("replace_bunryu_secret", { p_secret: secret }));
     },
 
-    async createEvent(name) {
+    async createEvent({ name, date, lastDay }) {
       const row = check(
-        await db.from("events").insert({ name }).select("id, name").single(),
+        await db
+          .from("events")
+          .insert({
+            name,
+            event_date: date || null,
+            last_day: lastDay || null,
+          })
+          .select(EVENT_COLUMNS)
+          .single(),
       );
-      return { id: row.id, name: row.name };
+      return toEvent(row);
     },
-    async updateEvent(id, name) {
+    async updateEvent(id, { name, date, lastDay }) {
       check(
         await db
           .from("events")
-          .update({ name })
+          .update({
+            name,
+            event_date: date || null,
+            last_day: lastDay || null,
+          })
           .eq("id", id)
           .select("id")
           .single(),
       );
-    },
-    async reorderEvents(ids) {
-      check(await db.rpc("reorder_events", { p_ids: ids }));
     },
     async trashEvent(id, deletedBy, deletedAt) {
       check(
@@ -294,11 +300,15 @@ export function createSupabaseStore(db: SupabaseClient): Store {
           .single(),
       );
     },
-    async restoreEvent(id) {
+    async restoreEvent(id, clearDates) {
       check(
         await db
           .from("events")
-          .update({ deleted_at: null, deleted_by: "" })
+          .update({
+            deleted_at: null,
+            deleted_by: "",
+            ...(clearDates ? { event_date: null, last_day: null } : {}),
+          })
           .eq("id", id)
           .not("deleted_at", "is", null)
           .select("id")
@@ -309,7 +319,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
       const events = await fetchAll((from, to) =>
         db
           .from("events")
-          .select("id, name, deleted_at, deleted_by")
+          .select(`${EVENT_COLUMNS}, deleted_at, deleted_by`)
           .not("deleted_at", "is", null)
           .order("id")
           .range(from, to),
@@ -338,8 +348,7 @@ export function createSupabaseStore(db: SupabaseClient): Store {
         rows.filter((r) => r.event_id === id).length;
       return events.map(
         (e): TrashRow => ({
-          id: e.id,
-          name: e.name,
+          ...toEvent(e),
           deletedAt: new Date(e.deleted_at).toISOString(),
           deletedBy: e.deleted_by,
           destinations: count(keys, e.id),

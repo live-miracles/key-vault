@@ -1,6 +1,9 @@
 // The one small popup menu (#key-links-menu) that three buttons share: a destination's "more",
-// "Copy all" and the event card's "more". Only one is open at a time. Whoever opens it says who
+// "Copy all" and the event's "more". Only one is open at a time. Whoever opens it says who
 // it is for (its owner), so a second press on the same button can close it.
+//
+// On a phone it is a sheet at the foot of the screen (input.css): the place worked out here is
+// not used, the title says what the menu is about, and a tap on the backdrop closes it.
 
 import { $ } from "./dom.ts";
 import { escapeHtml, iconSvg } from "./html.ts";
@@ -10,6 +13,7 @@ let owner: string | null = null;
 export function hideMenu() {
   owner = null;
   $("#key-links-menu")?.classList.add("hidden");
+  $("#menu-backdrop")?.classList.add("hidden");
 }
 
 // Who the open menu belongs to, or null when none is open.
@@ -36,12 +40,15 @@ export function menuItemHtml(
 // Fills the menu and puts it by the click, or under the button when there is one.
 export function openMenu(
   menuFor: string,
+  title: string,
   itemsHtml: string,
   event: Pick<MouseEvent, "clientX" | "clientY">,
   anchor?: DOMRect,
 ) {
   owner = menuFor;
+  $("#key-links-menu-title").textContent = title;
   $("#key-links-menu-options").innerHTML = itemsHtml;
+  $("#menu-backdrop").classList.remove("hidden");
 
   const menu = $("#key-links-menu");
   menu.classList.remove("hidden");

@@ -59,7 +59,7 @@ const role = (id: string, email: string): RoleRow => ({
   addedBy: "",
 });
 const state = (extra: Partial<EventState> = {}): EventState => ({
-  event: { id: EVENT, name: "Event" },
+  event: { id: EVENT, name: "Event", date: "", lastDay: "" },
   inputs: [],
   keys: [],
   ...extra,
@@ -252,7 +252,7 @@ test("an event added after a point did not exist then", () => {
 
 test("differences are matched by id, and say what changed", () => {
   const then = state({
-    event: { id: EVENT, name: "Old" },
+    event: { id: EVENT, name: "Old", date: "", lastDay: "" },
     inputs: [input(A, "English", 1), input(B, "Hindi", 2)],
     keys: [key(K), key(uuid(22), { name: "Gone" })],
   });
@@ -305,7 +305,7 @@ test("who last edited a destination, and when, is not a difference", () => {
 
 test("the steps back list only what differs, with the earlier rows to write and the later to delete", () => {
   const then = state({
-    event: { id: EVENT, name: "Old" },
+    event: { id: EVENT, name: "Old", date: "", lastDay: "" },
     inputs: [input(A, "English", 1)],
     keys: [key(K), key(uuid(22), { name: "Gone" })],
   });

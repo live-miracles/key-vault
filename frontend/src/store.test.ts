@@ -285,7 +285,11 @@ test("listeners are told whether the data or only the status changed", async () 
   const kinds: ChangeKind[] = [];
   store.subscribe((kind) => kinds.push(kind));
   await store.refreshStatus();
-  await actions.renameEvent(store.data.events[0].id, "Winter");
+  await actions.editEvent(store.data.events[0].id, {
+    name: "Winter",
+    date: "",
+    lastDay: "",
+  });
   assert.equal(kinds[0], "status");
   assert.ok(kinds.slice(1).every((kind) => kind === "data"));
   assert.ok(kinds.length >= 3);

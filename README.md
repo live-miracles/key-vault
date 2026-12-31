@@ -102,10 +102,11 @@ their free plans.
 
 ## Roles
 
-- **Editor**: can add and edit destinations, and can be limited to one input.
+- **Editor**: can add and edit destinations, and give other people viewer or editor access to what they edit
+  themselves. Can be limited to one input.
 - **Viewer**: can only view destinations, and can be limited to one input.
-- **Admin**: has every event and can do everything: create, rename, delete and restore events, manage inputs,
-  share events, and add or remove other admins.
+- **Admin**: has every event and can do everything: create, rename, date, delete and restore events, manage inputs,
+  change or remove anyone's access, and add or remove other admins.
 - **Owner**: an admin named in `KEY_VAULT_OWNER_EMAILS`. Owners cannot be added or removed in the app, and also
   open the bunryu settings and read bunryu's technical report.
 
@@ -113,6 +114,7 @@ Editor and viewer are given per event, in **Share**. Admin is not: admins are li
 **Admins** dialog (top bar), where the owners are shown as fixed. Share lists them too, read only.
 
 - Any admin can add and remove the other admins in that dialog, except themselves.
+- An event with a date is deleted by itself a week after its last day.
 - A deleted event is kept for 30 days, and an admin brings it back from **History** (top bar, admins only).
 - **History** (admins only) keeps every change of the last 30 days: who, when, and the row before and after. An admin
   can open an event as it was right after any change, see every difference from now, and restore the whole event to

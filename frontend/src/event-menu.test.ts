@@ -5,7 +5,7 @@ import { eventMenuItems } from "./event-menu.ts";
 const owner = { can: { rename: true, delete: true } };
 const editor = { can: { rename: false, delete: false } };
 
-test("an admin's event menu lists History, Rename and Delete, Delete last and marked as risky", () => {
+test("an admin's event menu lists History, Edit and Delete, Delete last and marked as risky", () => {
   const items = eventMenuItems(owner, true);
   assert.deepEqual(
     items.map((item) => item.action),

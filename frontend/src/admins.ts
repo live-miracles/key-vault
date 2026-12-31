@@ -5,7 +5,7 @@
 
 import type { AdminRow } from "../../supabase/functions/_shared/types.ts";
 import { app } from "./app.ts";
-import { $ } from "./dom.ts";
+import { $, $$ } from "./dom.ts";
 import { addedByHtml, escapeHtml, iconSvg } from "./html.ts";
 
 interface AdminList {
@@ -16,7 +16,9 @@ interface AdminList {
 let list: AdminList | null = null;
 
 export function renderAdminsButton() {
-  $("#admins-btn").hidden = !app.data.canManageAdmins;
+  // In the top bar, and in the account menu on a phone.
+  for (const button of $$('[data-action="show-admins"]'))
+    button.hidden = !app.data.canManageAdmins;
 }
 
 function avatar(email: string) {
@@ -47,7 +49,7 @@ export function adminRowsHtml(current: AdminList): {
     // Removing yourself would leave you locked out of this dialog, so the server refuses it.
     const remove = isMe(admin.email)
       ? ""
-      : `<button type="button" class="btn btn-ghost btn-square btn-sm text-error" aria-label="Remove ${escapeHtml(admin.email)}" data-action="remove-admin">${iconSvg("trash")}</button>`;
+      : `<button type="button" class="btn btn-ghost btn-square btn-sm btn-ghost-danger" aria-label="Remove ${escapeHtml(admin.email)}" data-action="remove-admin">${iconSvg("trash")}</button>`;
     return `
         <li class="admin-row" data-admin-id="${escapeHtml(admin.id)}">
             ${avatar(admin.email)}

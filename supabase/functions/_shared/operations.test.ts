@@ -76,8 +76,8 @@ const key = (
 function seed() {
   return createMemoryStore({
     events: [
-      { id: E1, name: "Event one" },
-      { id: E2, name: "Event two" },
+      { id: E1, name: "Event one", date: "", lastDay: "" },
+      { id: E2, name: "Event two", date: "", lastDay: "" },
     ],
     inputs: [
       { id: ENGLISH, event: E1, name: "English", position: 1 },
@@ -192,7 +192,13 @@ test("what the user may do is sent with each item, so the browser works nothing 
   assert.equal(asEditor.events[0].can.manageInputs, false);
   assert.equal(asEditor.events[0].can.rename, false);
   assert.equal(asEditor.events[0].can.viewRoles, true);
-  assert.deepEqual(asEditor.events[0].can.addRoleTypes, []);
+  // They can share the one input they edit, but not change who has access.
+  assert.deepEqual(asEditor.events[0].can.addRoleTypes, ["viewer", "editor"]);
+  assert.deepEqual(asEditor.events[0].can.addRoleInputs, [ENGLISH]);
+  assert.equal(
+    asEditor.roles.some((r) => r.canChange),
+    false,
+  );
   assert.equal(asEditor.events[0].can.seeTechnicalStatus, false);
 
   const asViewer = await ops.getAllData(store, viewer);
@@ -322,6 +328,8 @@ test("events: admins create, edit and delete any; editors and strangers cannot",
     {
       id: E2,
       name: "by admin",
+      date: "",
+      lastDay: "",
     },
   );
   assert.deepEqual(
@@ -329,11 +337,15 @@ test("events: admins create, edit and delete any; editors and strangers cannot",
     {
       id: E2,
       name: "by owner",
+      date: "",
+      lastDay: "",
     },
   );
   assert.deepEqual(await ops.editEvent(store, admin, { id: E1, name: "ok" }), {
     id: E1,
     name: "ok",
+    date: "",
+    lastDay: "",
   });
 
   await ops.deleteEvent(store, admin, { id: E1 });
@@ -405,6 +417,8 @@ test("a deleted event goes to the trash with everything it holds, out of sight",
     {
       id: E1,
       name: "Event one",
+      date: "",
+      lastDay: "",
       deletedAt: new Date(NOW).toISOString(),
       deletedBy: "admin@example.test",
       destinations: 2,
@@ -813,7 +827,7 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
       }),
     );
 
-  assert.equal(await refused(add(editor)), "denied");
+  assert.equal(await refused(add(viewer)), "denied");
   const added = await add(admin);
   assert.equal(added.email, "new@example.test");
 
@@ -851,6 +865,47 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
   assert.equal(
     await refused(ops.deleteRole(store, admin, { id: uuid(404) })),
     "not_found",
+  );
+});
+
+test("roles: an editor shares the input they edit, and only that", async () => {
+  const store = seed();
+  const add = (extra: object) =>
+    ops.addRole(
+      store,
+      editor,
+      malformed({
+        event: E1,
+        email: "colleague@example.test",
+        type: "editor",
+        input: ENGLISH,
+        ...extra,
+      }),
+    );
+
+  const added = await add({});
+  assert.equal(added.type, "editor");
+  assert.equal(added.addedBy, "editor@example.test");
+  assert.equal((await add({ type: "viewer" })).type, "viewer");
+  assert.equal(must(store.state.changes[0]).by, "editor@example.test");
+
+  assert.equal(await refused(add({ input: HINDI })), "denied");
+  assert.equal(await refused(add({ input: null })), "denied");
+  assert.equal(await refused(add({ event: E2, input: ENGLISH2 })), "denied");
+  assert.equal(await refused(add({ type: "admin" })), "invalid");
+
+  // Not even someone they added themselves can be widened or removed by them.
+  assert.equal(added.canChange, false);
+  const widened = {
+    id: added.id,
+    email: "colleague@example.test",
+    type: "editor" as const,
+    input: null,
+  };
+  assert.equal(await refused(ops.editRole(store, editor, widened)), "denied");
+  assert.equal(
+    await refused(ops.deleteRole(store, editor, { id: added.id })),
+    "denied",
   );
 });
 
@@ -1225,7 +1280,6 @@ test("only the listed operations are callable", async () => {
     "getStatus",
     "getTrash",
     "removeAdmin",
-    "reorderEvents",
     "reorderInputs",
     "replaceBunryuSecret",
     "restoreEvent",
@@ -1469,7 +1523,7 @@ test("events, admins and the trash are recorded, with who did it and when", asyn
       rowId: created.id,
       action: "added",
       before: null,
-      after: { id: created.id, name: "Event three" },
+      after: { id: created.id, name: "Event three", date: "", lastDay: "" },
       ...none,
     },
     {
@@ -1478,8 +1532,8 @@ test("events, admins and the trash are recorded, with who did it and when", asyn
       kind: "event",
       rowId: E1,
       action: "edited",
-      before: { id: E1, name: "Event one" },
-      after: { id: E1, name: "First" },
+      before: { id: E1, name: "Event one", date: "", lastDay: "" },
+      after: { id: E1, name: "First", date: "", lastDay: "" },
       ...none,
     },
     // A deleted event keeps its rows, so only how much it held is recorded.
@@ -1699,6 +1753,8 @@ test("a change that fails records nothing, and a failed record does not fail the
       {
         id: E1,
         name: "Renamed",
+        date: "",
+        lastDay: "",
       },
     );
   } finally {
@@ -2151,51 +2207,130 @@ test("a restore that cannot be applied changes nothing", async () => {
   assert.deepEqual(store.state, before);
 });
 
+const setDates = (store: ReturnType<typeof seed>, date: string, lastDay = "") =>
+  ops.editEvent(store, admin, { id: E1, name: "Event one", date, lastDay });
+
 const eventIds = async (store: ReturnType<typeof seed>, who: ops.Context) =>
   (await ops.getAllData(store, who)).events.map((e) => e.id);
 
-test("an admin's order of the events is the order they are listed in", async () => {
+test("an admin gives an event its dates, and the history records it", async () => {
   const store = seed();
 
-  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+  assert.deepEqual(await setDates(store, "2026-11-20", "2026-11-22"), {
+    id: E1,
+    name: "Event one",
+    date: "2026-11-20",
+    lastDay: "2026-11-22",
+  });
 
-  assert.deepEqual(await eventIds(store, owner), [E2, E1]);
+  const [event] = (await ops.getAllData(store, viewer)).events;
+  assert.equal(must(event).date, "2026-11-20");
+  assert.equal(must(event).lastDay, "2026-11-22");
+  const [change] = await ops.getHistory(store, admin, {});
+  assert.equal(must(change).action, "edited");
+  assert.equal(must(must(change).after).date, "2026-11-20");
 });
 
-test("an event added after a reorder goes to the end", async () => {
+test("renaming an event without saying its dates keeps them", async () => {
   const store = seed();
-  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+  await setDates(store, "2026-11-20");
 
-  const added = await ops.addEvent(store, admin, { name: "Event three" });
+  await ops.editEvent(store, admin, { id: E1, name: "Renamed" });
 
-  assert.deepEqual(await eventIds(store, admin), [E2, E1, added.id]);
+  assert.equal(must(store.state.events[0]).date, "2026-11-20");
 });
 
-test("only admins can reorder events, and only they are offered it", async () => {
+test("dates that would remove the event at once are refused", async () => {
   const store = seed();
-  const reorder = (who: ops.Context) =>
-    ops.reorderEvents(store, who, { ids: [E2, E1] });
 
-  assert.equal(await refused(reorder(editor)), "denied");
-  assert.equal(await refused(reorder(stranger)), "denied");
-  assert.equal((await ops.getAllData(store, editor)).canReorderEvents, false);
-  assert.equal((await ops.getAllData(store, admin)).canReorderEvents, true);
-  assert.deepEqual(await eventIds(store, admin), [E1, E2]);
+  assert.equal(await refused(setDates(store, "2025-11-20")), "invalid");
+  assert.equal(await refused(setDates(store, "2026-11-06")), "invalid");
+  assert.equal(
+    await refused(setDates(store, "2026-11-20", "2026-11-19")),
+    "invalid",
+  );
+  assert.equal(must(store.state.events[0]).date, "");
 });
 
-test("a new order has to list every event once", async () => {
+test("an event can be created with its dates, held to the same rules", async () => {
   const store = seed();
-  const reorder = (ids: string[]) => ops.reorderEvents(store, admin, { ids });
+  const create = (date: string, lastDay: string) =>
+    ops.addEvent(store, admin, { name: "Camp", date, lastDay });
 
-  assert.equal(await refused(reorder([E2])), "conflict");
-  assert.equal(await refused(reorder([E2, E2])), "conflict");
-  assert.equal(await refused(reorder([E2, uuid(99)])), "conflict");
+  assert.equal(await refused(create("2025-11-20", "")), "invalid");
+  assert.equal(await refused(create("", "2026-11-22")), "invalid");
+  assert.equal(await refused(create("2026-11-20", "2026-11-19")), "invalid");
+  assert.equal(store.state.events.length, 2);
+
+  const created = await create("2026-11-20", "2026-11-22");
+  assert.equal(created.date, "2026-11-20");
+  assert.equal(created.lastDay, "2026-11-22");
+  assert.equal(must(store.state.events[2]).date, "2026-11-20");
+  const [change] = await ops.getHistory(store, admin, {});
+  assert.equal(must(must(change).after).lastDay, "2026-11-22");
 });
 
-test("reordering events adds nothing to the history", async () => {
+test("renaming a one-day event saved without a last day is not a date change", async () => {
+  const store = seed();
+  must(store.state.events[0]).date = "2026-11-20";
+
+  await ops.editEvent(store, admin, {
+    id: E1,
+    name: "Renamed",
+    date: "2026-11-20",
+    lastDay: "2026-11-20",
+  });
+
+  assert.equal(must(store.state.events[0]).lastDay, "2026-11-20");
+  const [change] = await ops.getHistory(store, admin, {});
+  assert.equal(must(must(change).before).lastDay, "2026-11-20");
+});
+
+test("a finished event stays a week, then goes to Deleted events", async () => {
+  const store = seed();
+  await setDates(store, "2026-11-12", "2026-11-13");
+
+  assert.deepEqual(await eventIds(store, inDays(admin, 6)), [E1, E2]);
+
+  const data = await ops.getAllData(store, inDays(editor, 7));
+  assert.deepEqual(data.events, []);
+  assert.deepEqual(data.keys, []);
+  assert.deepEqual(data.inputs, []);
+  const [trashed] = await ops.getTrash(store, inDays(admin, 7));
+  assert.equal(must(trashed).deletedBy, "Key Vault");
+  assert.equal(must(trashed).destinations, 2);
+  assert.equal(must(trashed).expiresAt, new Date(NOW + 37 * DAY).toISOString());
+  const [change] = await ops.getHistory(store, inDays(admin, 7), {});
+  assert.equal(must(change).action, "deleted");
+  assert.equal(must(change).by, "Key Vault");
+});
+
+test("an event without a date is never removed", async () => {
   const store = seed();
 
-  await ops.reorderEvents(store, admin, { ids: [E2, E1] });
+  assert.deepEqual(await eventIds(store, inDays(admin, 1000)), [E1, E2]);
+});
 
-  assert.deepEqual(await ops.getHistory(store, admin, {}), []);
+test("a long finished event is brought back without its date, so it stays", async () => {
+  const store = seed();
+  await setDates(store, "2026-11-13");
+  await ops.getAllData(store, inDays(admin, 7));
+
+  await ops.restoreEvent(store, inDays(admin, 8), { id: E1 });
+
+  assert.deepEqual(await eventIds(store, inDays(admin, 9)), [E2, E1]);
+  assert.equal(must(store.state.events.find((e) => e.id === E1)).date, "");
+});
+
+test("an event deleted before its week is over keeps its date when brought back", async () => {
+  const store = seed();
+  await setDates(store, "2026-11-20");
+  await ops.deleteEvent(store, admin, { id: E1 });
+
+  await ops.restoreEvent(store, admin, { id: E1 });
+
+  assert.equal(
+    must(store.state.events.find((e) => e.id === E1)).date,
+    "2026-11-20",
+  );
 });

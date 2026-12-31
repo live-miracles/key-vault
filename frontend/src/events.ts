@@ -1,12 +1,23 @@
-// The list of events and the open event's own card: opening, adding, renaming and deleting.
+// The list of events and the open event's own card: opening, adding, editing and deleting.
 
+import {
+  cleanDates,
+  datesProblem,
+} from "../../supabase/functions/_shared/schedule.ts";
 import { TRASH_DAYS } from "../../supabase/functions/_shared/types.ts";
 import { actions, app } from "./app.ts";
 import { $, confirmAction } from "./dom.ts";
-import { bindDragReorder } from "./drag-reorder.ts";
-import { eventTileHtml, hasEventList } from "./event-list.ts";
+import { lastDayAfterStart } from "./event-form.ts";
+import {
+  describeDates,
+  eventTileHtml,
+  groupEvents,
+  hasEventList,
+} from "./event-list.ts";
 import { eventMenuItems } from "./event-menu.ts";
+import { localDay } from "./format.ts";
 import { hideMenu, menuItemHtml, menuOwner, openMenu } from "./menu.ts";
+import type { EventItem } from "./model.ts";
 import { route } from "./route.ts";
 
 const NAME_PATTERN = /^[a-zA-Z0-9_\- ]*$/;
@@ -27,34 +38,12 @@ export function showAllEvents() {
 // The "All events" page, one card for each event.
 export function renderEventList() {
   const ctx = { data: app.data, report: app.status, nowMs: Date.now() };
-  $("#event-tiles").innerHTML = app.data.events
-    .map((event) => eventTileHtml(event, ctx))
-    .join("");
-
-  // The grid around the cards, so letting go in a gap between two still counts.
-  const grid = $("#event-tiles").parentElement as HTMLElement;
-  bindDragReorder({
-    area: grid,
-    selector: '.event-tile[draggable="true"]',
-    idOf: (tile) => tile.dataset.eventId ?? "",
-    across: () =>
-      getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1,
-    onDrop: (ids) => void reorderEvents(ids),
-    onCancel: () => route.refresh(),
-  });
-}
-
-async function reorderEvents(ids: string[]) {
-  const { events } = app.data;
-  // While an event is still being saved the list is not complete, so it cannot be ordered.
-  if (
-    ids.join("|") === events.map((e) => e.id).join("|") ||
-    events.some((e) => e.pending)
-  ) {
-    route.refresh();
-    return;
-  }
-  await actions.reorderEvents(ids);
+  const { current, over } = groupEvents(app.data.events, ctx.nowMs);
+  const tiles = (events: typeof current) =>
+    events.map((event) => eventTileHtml(event, ctx)).join("");
+  $("#event-tiles").innerHTML = tiles(current);
+  $("#over-tiles").innerHTML = tiles(over);
+  show("#over-events", over.length > 0);
 }
 
 // Shows the open event, or with none ("") the list of events.
@@ -67,9 +56,17 @@ export function renderEventPage(eventId: string) {
   // Someone who can add events starts on the list even while it is empty.
   const nothing = !hasEvents && !data.canCreateEvents;
 
-  // An event is named in its own card, beside the controls that act on it alone.
+  // An event is named at the top of its page, beside the controls that act on it alone.
   $("#event-card-name").innerText = event?.name || "";
   $("#event-card-name").title = event?.name || "";
+
+  const dates = event
+    ? describeDates(event, Date.now())
+    : { when: "", over: "" };
+  $("#event-card-date").innerText = [dates.when, dates.over]
+    .filter(Boolean)
+    .join(" · ");
+  show("#event-card-date", Boolean(dates.when));
 
   $<HTMLButtonElement>("#add-event-btn").disabled = !data.canCreateEvents;
   show("#add-event-btn", data.canCreateEvents);
@@ -94,7 +91,7 @@ export function renderEventPage(eventId: string) {
   show("#add-key-btn", Boolean(event?.can.addKeys));
 }
 
-// Rename, Delete and History live in one menu on the event card, so the card is not a row of
+// Edit, Delete and History live in one menu beside the event's name, so the head is not a row of
 // icons. What it offers is the server's answer for this person.
 const EVENT_MENU = "event";
 
@@ -109,6 +106,7 @@ export function toggleEventMenu(button: HTMLElement) {
   if (!items.length) return;
   openMenu(
     EVENT_MENU,
+    $("#event-card-name").innerText,
     items
       .map((item) =>
         menuItemHtml(item.action, "", item.label, {
@@ -122,19 +120,43 @@ export function toggleEventMenu(button: HTMLElement) {
   );
 }
 
-export async function addEventBtn() {
-  if (!app.data.canCreateEvents) return;
-  $<HTMLButtonElement>("#add-event-btn").disabled = true;
-  await actions.addEvent((id) => selectEvent(id));
-  $<HTMLButtonElement>("#add-event-btn").disabled = !app.data.canCreateEvents;
+// The first day as it was before the latest change to it.
+let formDate = "";
+
+export function initEventForm() {
+  const dateInput = $<HTMLInputElement>("#event-date-input");
+  const lastDayInput = $<HTMLInputElement>("#event-last-day-input");
+  dateInput.addEventListener("input", () => {
+    lastDayInput.value = lastDayAfterStart(
+      lastDayInput.value,
+      formDate,
+      dateInput.value,
+    );
+    formDate = dateInput.value;
+  });
+}
+
+// One form adds and edits an event. With no event it opens empty, for a new one.
+function openEventForm(event?: EventItem) {
+  const dates = cleanDates(event?.date ?? "", event?.lastDay ?? "");
+  formDate = dates.date;
+  $<HTMLInputElement>("#event-id-input").value = event?.id ?? "";
+  $<HTMLInputElement>("#event-name-input").value = event?.name ?? "";
+  $<HTMLInputElement>("#event-date-input").value = dates.date;
+  $<HTMLInputElement>("#event-last-day-input").value = dates.lastDay;
+  $("#event-modal-title").innerText = event ? "Edit event" : "New event";
+  ($("#event-name-input").nextElementSibling as HTMLElement).innerText = "";
+  $("#event-date-error").innerText = "";
+  $<HTMLDialogElement>("#event-modal").showModal();
+}
+
+export function addEventBtn() {
+  if (app.data.canCreateEvents) openEventForm();
 }
 
 export function editEventBtn() {
   const event = app.data.events.find((e) => e.id === route.event());
-  if (!event) return;
-  $<HTMLInputElement>("#event-id-input").value = event.id;
-  $<HTMLInputElement>("#event-name-input").value = event.name;
-  $<HTMLDialogElement>("#event-modal").showModal();
+  if (event) openEventForm(event);
 }
 
 export async function saveEventForm(evt: Event) {
@@ -154,7 +176,30 @@ export async function saveEventForm(evt: Event) {
   }
   errorElem.innerText = "";
 
-  await actions.renameEvent(id, name);
+  const dateInput = $<HTMLInputElement>("#event-date-input");
+  const lastDayInput = $<HTMLInputElement>("#event-last-day-input");
+  const dates = { date: dateInput.value, lastDay: lastDayInput.value };
+  const event = app.data.events.find((e) => e.id === id);
+  const before = cleanDates(event?.date ?? "", event?.lastDay ?? "");
+  const redated =
+    dates.date !== before.date || dates.lastDay !== before.lastDay;
+  // A date typed only in part reads as empty, which would clear it unnoticed.
+  const problem =
+    dateInput.validity.badInput || lastDayInput.validity.badInput
+      ? "Finish typing the date, or clear it."
+      : dates.date && !dates.lastDay
+        ? "Add the last day too. For one day, use the first day."
+        : redated
+          ? datesProblem(dates, localDay())
+          : "";
+  $("#event-date-error").innerText = problem;
+  if (problem) {
+    evt.preventDefault();
+    return;
+  }
+
+  if (id) await actions.editEvent(id, { name, ...dates });
+  else await actions.addEvent({ name, ...dates }, selectEvent);
 }
 
 export async function deleteEventBtn() {

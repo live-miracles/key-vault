@@ -35,6 +35,7 @@ const CANNOT: EventCan = {
   manageInputs: false,
   viewRoles: false,
   addRoleTypes: [],
+  addRoleInputs: [],
   addKeys: false,
   seeTechnicalStatus: false,
 };

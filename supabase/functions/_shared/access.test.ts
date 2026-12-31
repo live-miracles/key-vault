@@ -24,7 +24,7 @@ test("an owner has access to every event, with no role in any of them", () => {
   assert.equal(access.canChangeEvent("e2"), true);
   assert.equal(access.canCreateEvent(), true);
   assert.equal(access.canManageInputs("e2"), true);
-  assert.equal(access.canAddRole("e2"), true);
+  assert.equal(access.canAddRole("e2", null), true);
   assert.equal(access.canChangeRole("e2"), true);
   assert.equal(access.canChangeKey("e2", "i9"), true);
   assert.equal(access.canManageAdmins(), true);
@@ -38,7 +38,7 @@ test("an admin can do everything an owner can, except see the technical status",
   assert.equal(access.canChangeEvent("e2"), true);
   assert.equal(access.canCreateEvent(), true);
   assert.equal(access.canManageInputs("e2"), true);
-  assert.equal(access.canAddRole("e2"), true);
+  assert.equal(access.canAddRole("e2", null), true);
   assert.equal(access.canChangeRole("e2"), true);
   assert.equal(access.canViewRoles("e2"), true);
   assert.equal(access.canViewKey("e2", "i9"), true);
@@ -68,7 +68,30 @@ test("someone with no role sees nothing and can do nothing", () => {
   assert.equal(access.canViewKey("e1", "i1"), false);
   assert.equal(access.canChangeKey("e1", null), false);
   assert.equal(access.canViewRoles("e1"), false);
-  assert.equal(access.canAddRole("e1"), false);
+  assert.equal(access.canAddRole("e1", "i1"), false);
+});
+
+test("an editor can give access to what they can edit, and nothing more", () => {
+  const whole = createAccess(ME, null, [role("e1", ME, "editor")]);
+  assert.equal(whole.canAddRole("e1", null), true);
+  assert.equal(whole.canAddRole("e1", "i1"), true);
+  assert.equal(whole.canAddRole("e2", "i1"), false);
+
+  // Editor of one input, viewer of all of them: only the first can be shared.
+  const limited = createAccess(ME, null, [
+    role("e1", ME, "editor", "i1"),
+    role("e1", ME, "viewer"),
+  ]);
+  assert.equal(limited.canAddRole("e1", "i1"), true);
+  assert.equal(limited.canAddRole("e1", "i2"), false);
+  assert.equal(limited.canAddRole("e1", null), false);
+  assert.deepEqual(limited.describeEvent("e1").addRoleInputs, ["i1"]);
+});
+
+test("a viewer cannot give anyone access", () => {
+  const access = createAccess(ME, null, [role("e1", ME, "viewer")]);
+  assert.equal(access.canAddRole("e1", null), false);
+  assert.equal(access.canAddRole("e1", "i1"), false);
 });
 
 test("editors and viewers cannot rename, delete or manage an event", () => {
@@ -76,7 +99,6 @@ test("editors and viewers cannot rename, delete or manage an event", () => {
     const access = createAccess(ME, null, [role("e1", ME, type)]);
     assert.equal(access.canChangeEvent("e1"), false);
     assert.equal(access.canManageInputs("e1"), false);
-    assert.equal(access.canAddRole("e1"), false);
     assert.equal(access.canChangeRole("e1"), false);
   }
 });
@@ -135,6 +157,7 @@ test("what the browser is told about an event follows the same rules", () => {
     manageInputs: true,
     viewRoles: true,
     addRoleTypes: ["viewer", "editor"],
+    addRoleInputs: null,
     addKeys: true,
   };
   assert.deepEqual(createAccess(ME, "admin", []).describeEvent("e1"), {
@@ -153,6 +176,7 @@ test("what the browser is told about an event follows the same rules", () => {
       manageInputs: false,
       viewRoles: false,
       addRoleTypes: [],
+      addRoleInputs: [],
       addKeys: false,
       seeTechnicalStatus: false,
     },

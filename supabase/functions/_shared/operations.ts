@@ -695,7 +695,7 @@ export async function addRole(
   const { data, access } = await load(store, ctx);
   if (!data.events.some((e) => e.id === event)) throw notFound("The event");
   requireInput(data, event, role.input);
-  if (!access.canAddRole(event)) throw denied();
+  if (!access.canAddRole(event, role.input)) throw denied();
 
   const created = await store.createRole({
     event,

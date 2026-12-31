@@ -192,7 +192,13 @@ test("what the user may do is sent with each item, so the browser works nothing 
   assert.equal(asEditor.events[0].can.manageInputs, false);
   assert.equal(asEditor.events[0].can.rename, false);
   assert.equal(asEditor.events[0].can.viewRoles, true);
-  assert.deepEqual(asEditor.events[0].can.addRoleTypes, []);
+  // They can share the one input they edit, but not change who has access.
+  assert.deepEqual(asEditor.events[0].can.addRoleTypes, ["viewer", "editor"]);
+  assert.deepEqual(asEditor.events[0].can.addRoleInputs, [ENGLISH]);
+  assert.equal(
+    asEditor.roles.some((r) => r.canChange),
+    false,
+  );
   assert.equal(asEditor.events[0].can.seeTechnicalStatus, false);
 
   const asViewer = await ops.getAllData(store, viewer);
@@ -821,7 +827,7 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
       }),
     );
 
-  assert.equal(await refused(add(editor)), "denied");
+  assert.equal(await refused(add(viewer)), "denied");
   const added = await add(admin);
   assert.equal(added.email, "new@example.test");
 
@@ -859,6 +865,47 @@ test("roles: admins manage roles, emails are validated and lowercased", async ()
   assert.equal(
     await refused(ops.deleteRole(store, admin, { id: uuid(404) })),
     "not_found",
+  );
+});
+
+test("roles: an editor shares the input they edit, and only that", async () => {
+  const store = seed();
+  const add = (extra: object) =>
+    ops.addRole(
+      store,
+      editor,
+      malformed({
+        event: E1,
+        email: "colleague@example.test",
+        type: "editor",
+        input: ENGLISH,
+        ...extra,
+      }),
+    );
+
+  const added = await add({});
+  assert.equal(added.type, "editor");
+  assert.equal(added.addedBy, "editor@example.test");
+  assert.equal((await add({ type: "viewer" })).type, "viewer");
+  assert.equal(must(store.state.changes[0]).by, "editor@example.test");
+
+  assert.equal(await refused(add({ input: HINDI })), "denied");
+  assert.equal(await refused(add({ input: null })), "denied");
+  assert.equal(await refused(add({ event: E2, input: ENGLISH2 })), "denied");
+  assert.equal(await refused(add({ type: "admin" })), "invalid");
+
+  // Not even someone they added themselves can be widened or removed by them.
+  assert.equal(added.canChange, false);
+  const widened = {
+    id: added.id,
+    email: "colleague@example.test",
+    type: "editor" as const,
+    input: null,
+  };
+  assert.equal(await refused(ops.editRole(store, editor, widened)), "denied");
+  assert.equal(
+    await refused(ops.deleteRole(store, editor, { id: added.id })),
+    "denied",
   );
 });
 

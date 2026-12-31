@@ -65,14 +65,16 @@ A red card says in plain words what is probably wrong. The usual ones:
 
 ## Who can do what
 
-| Role       | Can                                                                                                                                                                                                                    |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                        |
-| **Editor** | Add, edit and delete destinations. Can be limited to one input.                                                                                                                                                        |
-| **Admin**  | Everything, in every event: create, rename, date, delete and restore events, manage inputs, share events, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
-| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                                     |
+| Role       | Can                                                                                                                                                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Viewer** | See destinations and their status. Can be limited to one input.                                                                                                                                                                   |
+| **Editor** | Add, edit and delete destinations, and give other people access. Can be limited to one input.                                                                                                                                     |
+| **Admin**  | Everything, in every event: create, rename, date, delete and restore events, manage inputs, change or remove access, and add or remove other admins. Not given under **Share**: admins are listed once, in the **Admins** dialog. |
+| **Owner**  | An admin named in the server's settings, so nobody can remove them in the app. Also opens the bunryu settings and reads bunryu's technical report.                                                                                |
 
 If a button you expect is missing, you do not have that role for this event: ask an admin to change it under **Share**.
+
+**Giving someone access.** Open the event, click **Share**, then **Add person**, and choose whether they are a viewer or an editor. Both can see the stream keys, so check the email before you save. An editor can only share what they can edit themselves: if you are limited to one input, that is the only one you can give. Only an admin can change or remove someone's access, so ask one if you added the wrong person.
 
 Under each person's email, **Share** says who gave them access ("Added by …"). It stays the person who first added them, even if someone else changes their role later. If someone changes the email itself, they become the one who added that person. People added before Key Vault recorded this show no name.
 

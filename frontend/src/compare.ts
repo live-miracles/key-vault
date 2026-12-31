@@ -44,6 +44,7 @@ const NO_RIGHTS = {
   manageInputs: false,
   viewRoles: false,
   addRoleTypes: [],
+  addRoleInputs: [],
   addKeys: false,
   seeTechnicalStatus: false,
 };

@@ -102,10 +102,11 @@ their free plans.
 
 ## Roles
 
-- **Editor**: can add and edit destinations, and can be limited to one input.
+- **Editor**: can add and edit destinations, and give other people viewer or editor access to what they edit
+  themselves. Can be limited to one input.
 - **Viewer**: can only view destinations, and can be limited to one input.
 - **Admin**: has every event and can do everything: create, rename, date, delete and restore events, manage inputs,
-  share events, and add or remove other admins.
+  change or remove anyone's access, and add or remove other admins.
 - **Owner**: an admin named in `KEY_VAULT_OWNER_EMAILS`. Owners cannot be added or removed in the app, and also
   open the bunryu settings and read bunryu's technical report.
 

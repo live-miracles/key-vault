@@ -175,6 +175,8 @@ export interface EventCan {
   // See who has access, and add people of these types.
   viewRoles: boolean;
   addRoleTypes: RoleType[];
+  // The inputs a new person can be given: null is any of them, or all at once.
+  addRoleInputs: string[] | null;
   addKeys: boolean;
   // Read bunryu's technical detail (the redacted message) in the status hover.
   seeTechnicalStatus: boolean;
